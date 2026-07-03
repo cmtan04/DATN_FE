@@ -1,6 +1,7 @@
 import { Col, Row, Typography } from "antd";
 import { LocationCard } from "@/shared/components/LocationCard";
-import type { LocationListItem } from "../../types";
+import type { LocationListItem } from "../../../types";
+import "./style.scss";
 
 interface SimilarLocationsSectionProps {
   locations: LocationListItem[];

@@ -1,8 +1,9 @@
 import { SearchOutlined } from "@ant-design/icons";
 import { Button, Input, Select } from "antd";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import "./styles.scss";
+
 export function SearchBar() {
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -16,6 +17,7 @@ export function SearchBar() {
     params.set("guestCount", guests);
     setSearchParams(params);
   };
+
   return (
     <div className="searchBar">
       <div className="inner">
@@ -32,9 +34,9 @@ export function SearchBar() {
           value={guests}
           onChange={setGuests}
           size="large"
-          options={["1", "2", "3", "4", "5", "6+"].map((value) => ({
+          options={["1", "2", "3", "4", "5", "6"].map((value) => ({
             value,
-            label: `${value} khách`,
+            label: value === "6" ? "6+ khách" : `${value} khách`,
           }))}
         />
 

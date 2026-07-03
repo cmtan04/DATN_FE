@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "prebuild": "node clean-deprecated.js",
     "build": "tsc -b && vite build",
+    "prelint": "node clean-deprecated.js",
     "lint": "eslint .",
     "preview": "vite preview"
   },

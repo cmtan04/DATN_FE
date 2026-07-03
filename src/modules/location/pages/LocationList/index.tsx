@@ -10,9 +10,9 @@ import { useLocationMapLocations } from "../../hooks/useLocationMapLocations";
 
 import { SearchBar } from "../../components/SearchBar";
 import "./style.scss";
-type LocationViewMode = "grid" | "list" | "map";
+type LocationViewMode = "grid" | "map";
 
-const DEFAULT_MESSAGE = "Da co loi xay ra. Vui long thu lai.";
+const DEFAULT_MESSAGE = "Đã có lỗi xảy ra. Vui lòng thử lại.";
 
 export const LocationList = () => {
   const {
@@ -87,13 +87,7 @@ export const LocationList = () => {
               xl={viewMode === "grid" ? 6 : 24}
               key={index}
             >
-              <div
-                className={`location-page__card-skeleton ${
-                  viewMode === "list"
-                    ? "location-page__card-skeleton--list"
-                    : ""
-                }`}
-              />
+              <div className={`location-page__card-skeleton`} />
             </Col>
           ))}
         </Row>
@@ -104,7 +98,7 @@ export const LocationList = () => {
       return (
         <div className="location-page__state">
           <p className="location-page__state-title">
-            Khong the tai danh sach dia diem
+            Không thể tải danh sách địa điểm
           </p>
           <p>{errorMessage}</p>
           <Button onClick={() => void refetch()}>Thu lai</Button>
@@ -116,9 +110,9 @@ export const LocationList = () => {
       return (
         <div className="location-page__state">
           <p className="location-page__state-title">
-            Khong tim thay dia diem nao phu hop
+            Không tìm thấy địa điểm nào phù hợp
           </p>
-          <p>Hay thu thay doi tu khoa tim kiem hoac bo loc.</p>
+          <p>Hãy thử thay đổi từ khóa tìm kiếm hoặc bộ lọc.</p>
         </div>
       );
     }
@@ -129,7 +123,7 @@ export const LocationList = () => {
           <>
             {isFetchingMapLocations && (
               <p className="location-page__status">
-                Dang cap nhat du lieu ban do...
+                Đang cập nhật dữ liệu bản đồ...
               </p>
             )}
             <LocationListMap
@@ -152,7 +146,7 @@ export const LocationList = () => {
 
         {viewMode !== "map" && (
           <div ref={loadMoreRef} className="location-page__load-more">
-            {isFetchingNextPage && <span>Dang tai them ket qua...</span>}
+            {isFetchingNextPage && <span>Đang tải thêm kết quả...</span>}
           </div>
         )}
       </>
@@ -176,7 +170,7 @@ export const LocationList = () => {
 
           <Col xs={24} lg={16}>
             <div className="location-page__toolbar">
-              <h2>Tong so dia diem: {total}</h2>
+              <h2>Tổng số địa điểm: {total}</h2>
 
               <div className="location-page__actions">
                 <Button
@@ -197,7 +191,7 @@ export const LocationList = () => {
             </div>
             {isFetching && !isLoading && !isFetchingNextPage && (
               <p className="location-page__status">
-                Dang cap nhat danh sach...
+                Đang cập nhật danh sách...
               </p>
             )}
             <div className="location-page__content">{renderContent()}</div>

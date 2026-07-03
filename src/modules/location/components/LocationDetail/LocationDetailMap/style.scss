@@ -1,0 +1,73 @@
+@use "@/variables.scss" as *;
+
+.location-detail {
+  &__map {
+    position: relative;
+    z-index: 0;
+    isolation: isolate;
+    width: 100%;
+    height: 320px;
+    margin-bottom: 16px;
+    overflow: hidden;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    border-radius: 8px;
+  }
+
+  &__map-canvas {
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  &__map {
+    .leaflet-top,
+    .leaflet-bottom {
+      z-index: 675;
+    }
+  }
+
+  &__map-empty {
+    margin-bottom: 16px;
+    padding: 24px 16px;
+    border: 1px dashed #d9d9d9;
+    border-radius: 8px;
+    background: #fff;
+  }
+
+  &__map-popup {
+    width: 240px;
+
+    h3 {
+      margin: 0 0 8px;
+      color: #00293a;
+      font-size: 16px;
+      line-height: 1.35;
+    }
+
+    p {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      margin: 0 0 8px;
+      color: rgba(0, 0, 0, 0.68);
+      font-size: 13px;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+
+    span {
+      color: rgba(0, 0, 0, 0.55);
+      font-size: 12px;
+    }
+  }
+
+  @media (max-width: 768px) {
+    &__map {
+      height: 260px;
+    }
+
+    &__map-popup {
+      width: 200px;
+    }
+  }
+}

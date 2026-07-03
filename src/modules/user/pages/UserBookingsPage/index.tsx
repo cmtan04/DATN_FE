@@ -2,15 +2,11 @@ import { useState } from "react";
 import {
   Button,
   Input,
-  Tag,
   Modal,
   DatePicker,
   InputNumber,
   Popconfirm,
   message,
-  Badge,
-  Tooltip,
-  Empty,
   Spin,
 } from "antd";
 import {
@@ -25,7 +21,7 @@ import {
   PlusOutlined,
   HistoryOutlined,
 } from "@ant-design/icons";
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import { useMutation } from "@tanstack/react-query";
 import { useUserBookings } from "../../hooks/useUserBookings";
 import { userApi } from "../../api/user.api";
@@ -57,128 +53,7 @@ export type Booking = {
   confirmationCode: string;
 };
 
-export const mockBookings: Booking[] = [
-  {
-    id: "bk-001",
-    hotelId: 1,
-    hotelName: "The Ritz-Carlton Bali",
-    hotelImg:
-      "https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?w=400&h=280&fit=crop&auto=format",
-    hotelLocation: "Nusa Dua, Bali",
-    roomName: "Ocean View Suite",
-    roomSize: "78m²",
-    checkIn: "2025-08-10",
-    checkOut: "2025-08-14",
-    nights: 4,
-    guests: 2,
-    pricePerNight: 480,
-    subtotal: 1920,
-    tax: 192,
-    total: 2112,
-    status: "confirmed",
-    bookedAt: "2025-06-12T09:24:00Z",
-    confirmationCode: "VJA-887654",
-  },
-  {
-    id: "bk-002",
-    hotelId: 5,
-    hotelName: "Caldera Bay Retreat",
-    hotelImg:
-      "https://images.unsplash.com/photo-1623718649591-311775a30c43?w=400&h=280&fit=crop&auto=format",
-    hotelLocation: "Oia, Santorini",
-    roomName: "Infinity Cliff Villa",
-    roomSize: "140m²",
-    checkIn: "2025-09-20",
-    checkOut: "2025-09-25",
-    nights: 5,
-    guests: 2,
-    pricePerNight: 890,
-    subtotal: 4450,
-    tax: 445,
-    total: 4895,
-    status: "pending",
-    bookedAt: "2025-06-10T14:30:00Z",
-    confirmationCode: "VJA-773421",
-  },
-  {
-    id: "bk-003",
-    hotelId: 3,
-    hotelName: "Hôtel Plaza Athénée",
-    hotelImg:
-      "https://images.unsplash.com/photo-1549294413-26f195200c16?w=400&h=280&fit=crop&auto=format",
-    hotelLocation: "Paris 8ème, Pháp",
-    roomName: "Luxury Room",
-    roomSize: "40m²",
-    checkIn: "2025-04-01",
-    checkOut: "2025-04-04",
-    nights: 3,
-    guests: 1,
-    pricePerNight: 860,
-    subtotal: 2580,
-    tax: 258,
-    total: 2838,
-    status: "completed",
-    bookedAt: "2025-03-10T11:00:00Z",
-    confirmationCode: "VJA-612309",
-  },
-  {
-    id: "bk-004",
-    hotelId: 4,
-    hotelName: "Four Seasons Kyoto",
-    hotelImg:
-      "https://images.unsplash.com/photo-1582719508461-905c673771fd?w=400&h=280&fit=crop&auto=format",
-    hotelLocation: "Higashiyama, Kyoto",
-    roomName: "Ikeniwa Suite",
-    roomSize: "110m²",
-    checkIn: "2025-02-14",
-    checkOut: "2025-02-17",
-    nights: 3,
-    guests: 2,
-    pricePerNight: 1100,
-    subtotal: 3300,
-    tax: 330,
-    total: 3630,
-    status: "completed",
-    bookedAt: "2025-01-20T08:45:00Z",
-    confirmationCode: "VJA-498765",
-  },
-  {
-    id: "bk-005",
-    hotelId: 2,
-    hotelName: "Burj Al Arab Jumeirah",
-    hotelImg:
-      "https://images.unsplash.com/photo-1561501900-3701fa6a0864?w=400&h=280&fit=crop&auto=format",
-    hotelLocation: "Dubai, UAE",
-    roomName: "Deluxe Suite",
-    roomSize: "170m²",
-    checkIn: "2025-01-05",
-    checkOut: "2025-01-08",
-    nights: 3,
-    guests: 2,
-    pricePerNight: 1250,
-    subtotal: 3750,
-    tax: 375,
-    total: 4125,
-    status: "cancelled",
-    bookedAt: "2024-12-01T16:20:00Z",
-    confirmationCode: "VJA-334521",
-  },
-];
 
-export const mockUser = {
-  firstName: "Nguyễn",
-  lastName: "Văn Minh",
-  email: "nguyenvanminh@gmail.com",
-  phone: "+84 912 345 678",
-  dob: "1992-05-15",
-  gender: "male",
-  nationality: "Việt Nam",
-  address: "123 Nguyễn Huệ, Quận 1, TP. Hồ Chí Minh",
-  avatar: "https://i.pravatar.cc/150?img=12",
-  memberSince: "2023-01-10",
-  tier: "Gold",
-  points: 12400,
-};
 
 const statusConfig: Record<BookingStatus, { label: string; color: string }> = {
   confirmed: { label: "Đã xác nhận", color: "blue" },
@@ -236,8 +111,9 @@ export function UserBookingsPage() {
       );
       void refetch();
     },
-    onError: (err: any) => {
-      msgApi.error("Không thể hủy đặt phòng: " + err.message);
+    onError: (err: unknown) => {
+      const errMsg = err instanceof Error ? err.message : String(err);
+      msgApi.error("Không thể hủy đặt phòng: " + errMsg);
     },
   });
 

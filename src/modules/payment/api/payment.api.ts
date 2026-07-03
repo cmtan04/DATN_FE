@@ -19,19 +19,10 @@ export const createCheckout = async (
 
 export const checkPaymentUpdate = async (
   token: string,
+  cancel?: boolean,
 ): Promise<PaymentCheckUpdateResponse> => {
   const response = await axiosClient.get<PaymentCheckUpdateResponse>(
-    PaymentEndpoint.CHECK_UPDATE(token),
-  );
-
-  return response.data;
-};
-
-export const simulatePaymentSuccess = async (
-  token: string,
-): Promise<PaymentCheckUpdateResponse> => {
-  const response = await axiosClient.post<PaymentCheckUpdateResponse>(
-    `/payments/simulate-success/${token}`,
+    PaymentEndpoint.CHECK_UPDATE(token, cancel),
   );
 
   return response.data;

@@ -24,7 +24,6 @@ export interface CheckoutPaymentRequest {
   locationId: number;
   startDate: string;
   endDate: string;
-  guestCount: number;
   contactName: string;
   contactPhone: string;
   contactEmail: string;

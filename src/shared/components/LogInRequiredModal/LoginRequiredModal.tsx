@@ -25,6 +25,7 @@ export const LoginRequiredModal = () => {
     const from = loginRequiredRoute;
 
     closeLoginRequired();
+    console.log("from:", from);
     navigate(path, { state: from ? { from } : undefined });
   };
 

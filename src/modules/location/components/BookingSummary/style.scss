@@ -1,0 +1,148 @@
+@use "@/variables.scss" as *;
+.summary {
+  position: sticky;
+  top: 84px;
+  border-radius: $radius-xl;
+  border: 1px solid $border;
+  box-shadow: 0 8px 32px rgba(11, 61, 107, 0.08);
+  overflow: hidden;
+
+  .summaryImg {
+    height: 160px;
+    overflow: hidden;
+    background: $muted;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  }
+
+  .summaryBody {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+}
+
+.summaryHotel {
+  h3 {
+    font-family: $font-display;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: $foreground;
+    margin: 0 0 6px;
+    line-height: 1.3;
+  }
+
+  .sMeta {
+    font-family: $font-body;
+    font-size: 0.8rem;
+    color: $muted-fg;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 4px;
+  }
+}
+
+.selectedRoom {
+  padding-top: 14px;
+  border-top: 1px solid $border;
+
+  p {
+    font-family: $font-body;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: $muted-fg;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 6px;
+  }
+
+  h4 {
+    font-family: $font-display;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: $foreground;
+    margin: 0 0 2px;
+  }
+
+  span {
+    font-family: $font-body;
+    font-size: 0.78rem;
+    color: $muted-fg;
+  }
+}
+
+.priceBreakdown {
+  border-top: 1px solid $border;
+  padding-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  .pRow {
+    display: flex;
+    justify-content: space-between;
+
+    span {
+      font-family: $font-body;
+      font-size: 0.82rem;
+      color: $muted-fg;
+    }
+
+    strong {
+      font-family: $font-body;
+      font-size: 0.82rem;
+      color: $foreground;
+    }
+  }
+
+  .pTotal {
+    display: flex;
+    justify-content: space-between;
+    border-top: 1px solid $border;
+    padding-top: 10px;
+    margin-top: 4px;
+
+    span {
+      font-family: $font-body;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: $foreground;
+    }
+
+    strong {
+      font-family: $font-display;
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: $primary;
+    }
+  }
+}
+
+.cancelTag {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px;
+  border-radius: $radius-md;
+  background: $accent-light;
+
+  .icon {
+    color: $accent;
+    font-size: 14px;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  p {
+    font-family: $font-body;
+    font-size: 0.78rem;
+    color: $foreground;
+    margin: 0;
+  }
+}

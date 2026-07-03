@@ -8,12 +8,11 @@ import {
   LocationList,
   LocationMap,
 } from "@modules/location";
-import { PaymentCheckoutResult } from "@modules/payment";
-import { ProfilePage, UserBookingsPage } from "@modules/user";
+import { PaymentCheckoutResult, PaymentRedirecting, PaymentCancelled } from "@modules/payment";
+import { ProfilePage, UserBookingsPage, UserFavoritesPage } from "@modules/user";
+import { SupportPage } from "@modules/support";
 import { ProtectedRoute } from "./ProtectedRoute";
 import { ROUTER_NAME, ROUTER_PATH } from "./routes";
-
-const UserFavoritesPlaceholder = () => <div>Danh sach phong yeu thich</div>;
 
 export const WebRouter = () => (
   <Routes>
@@ -26,6 +25,7 @@ export const WebRouter = () => (
       <Route path={ROUTER_NAME.LOCATIONS} element={<LocationList />} />
       <Route path={ROUTER_NAME.LOCATION_DETAIL} element={<LocationDetail />} />
       <Route path={ROUTER_NAME.MAP} element={<LocationMap />} />
+      <Route path={ROUTER_NAME.SUPPORT} element={<SupportPage />} />
 
       <Route element={<ProtectedRoute />}>
         <Route
@@ -36,6 +36,14 @@ export const WebRouter = () => (
           path={ROUTER_NAME.PAYMENT_CHECKOUT}
           element={<PaymentCheckoutResult />}
         />
+        <Route
+          path={ROUTER_NAME.PAYMENT_REDIRECTING}
+          element={<PaymentRedirecting />}
+        />
+        <Route
+          path={ROUTER_NAME.PAYMENT_CANCELLED}
+          element={<PaymentCancelled />}
+        />
         <Route path={ROUTER_NAME.PROFILE} element={<ProfilePage />} />
         <Route path={ROUTER_NAME.USER_PROFILE} element={<ProfilePage />} />
         <Route
@@ -44,7 +52,7 @@ export const WebRouter = () => (
         />
         <Route
           path={ROUTER_NAME.USER_FAVORITES}
-          element={<UserFavoritesPlaceholder />}
+          element={<UserFavoritesPage />}
         />
         <Route path={ROUTER_NAME.CHAT} element={<div>Chat</div>} />
         <Route

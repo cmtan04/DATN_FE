@@ -8,6 +8,45 @@ import type {
 } from "../type";
 import dayjs from "dayjs";
 
+interface BackendBooking {
+  id: number;
+  bookingCode: string;
+  startDate: string;
+  endDate: string;
+  status: string;
+  totalAmount: number;
+  createdAt: string;
+  location: {
+    id: number;
+    name: string;
+    thumbnailUrl?: string | null;
+    address?: string | null;
+    area: number;
+    price: number;
+  };
+}
+
+interface UserBookingListItem {
+  id: string;
+  hotelId: number;
+  hotelName: string;
+  hotelImg: string;
+  hotelLocation: string;
+  roomName: string;
+  roomSize: string;
+  checkIn: string;
+  checkOut: string;
+  nights: number;
+  guests: number;
+  pricePerNight: number;
+  subtotal: number;
+  tax: number;
+  total: number;
+  status: "pending" | "completed" | "confirmed" | "cancelled";
+  bookedAt: string;
+  confirmationCode: string;
+}
+
 export const userApi = {
   async getCurrentUser() {
     const { data } = await axiosClient.get<User>(USER_ENDPOINTS.CURRENT_USER);
@@ -51,15 +90,15 @@ export const userApi = {
     return data;
   },
 
-  async getUserBookings(): Promise<any[]> {
-    const { data } = await axiosClient.get<any[]>("/booking");
+  async getUserBookings(): Promise<UserBookingListItem[]> {
+    const { data } = await axiosClient.get<BackendBooking[]>("/booking");
 
     return data.map((b) => {
       const checkInDate = dayjs(b.startDate);
       const checkOutDate = dayjs(b.endDate);
       const nights = Math.max(1, checkOutDate.diff(checkInDate, "day"));
 
-      let mappedStatus: any = "pending";
+      let mappedStatus: "pending" | "completed" | "confirmed" | "cancelled" = "pending";
       const upperStatus = b.status.toUpperCase();
       if (upperStatus === "CONFIRMED") {
         if (dayjs().isAfter(checkOutDate)) {
@@ -84,7 +123,7 @@ export const userApi = {
         checkIn: checkInDate.format("YYYY-MM-DD"),
         checkOut: checkOutDate.format("YYYY-MM-DD"),
         nights: nights,
-        guests: b.guestCount || 1,
+        guests: 1,
         pricePerNight: b.location.price,
         subtotal: b.totalAmount,
         tax: 0,

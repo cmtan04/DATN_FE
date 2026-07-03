@@ -1,0 +1,245 @@
+@use "@/_variables.scss" as *;
+
+/* ── Hero Banner ────────────────────────────────────────────────────────── */
+.support-page {
+  min-height: 100vh;
+  background: $background;
+}
+
+.support-page__hero {
+  background: linear-gradient(135deg, $primary 0%, $primary-dark 100%);
+  padding: 72px 24px 56px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+      circle at 30% 20%,
+      rgba(255, 255, 255, 0.08) 0%,
+      transparent 60%
+    );
+    pointer-events: none;
+  }
+}
+
+.support-page__hero-content {
+  position: relative;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.support-page__hero-icon {
+  font-size: 48px;
+  color: $accent;
+  margin-bottom: 16px;
+}
+
+.support-page__hero-title {
+  &.ant-typography {
+    font-family: $font-display;
+    color: #fff;
+    font-size: 2.2rem;
+    font-weight: 700;
+    margin-bottom: 12px;
+  }
+}
+
+.support-page__hero-desc {
+  &.ant-typography {
+    color: rgba(255, 255, 255, 0.82);
+    font-family: $font-body;
+    font-size: 1.05rem;
+    line-height: 1.7;
+    margin: 0;
+  }
+}
+
+/* ── FAQ Section ────────────────────────────────────────────────────────── */
+.support-page__faq {
+  max-width: $bp-xl;
+  margin: 0 auto;
+  padding: 48px 24px;
+}
+
+.support-page__faq-card {
+  border-radius: $radius-lg;
+  box-shadow: $shadow-card;
+  background: $card;
+  height: 100%;
+  transition: box-shadow 0.25s ease;
+
+  &:hover {
+    box-shadow: $shadow-hover;
+  }
+}
+
+.support-page__faq-header {
+  margin-bottom: 8px;
+}
+
+.support-page__faq-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: $radius-sm;
+  background: $secondary;
+  color: $primary;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.support-page__faq-title {
+  &.ant-typography {
+    font-family: $font-display;
+    font-weight: 600;
+    color: $foreground;
+    margin: 0;
+    font-size: 1.1rem;
+  }
+}
+
+.support-page__collapse {
+  .ant-collapse-item {
+    border-bottom: 1px solid $border;
+
+    &:last-child {
+      border-bottom: none;
+    }
+  }
+
+  .ant-collapse-header {
+    padding: 14px 0 !important;
+    align-items: center !important;
+  }
+
+  .ant-collapse-content-box {
+    padding: 0 0 14px !important;
+  }
+}
+
+.support-page__question {
+  font-family: $font-body;
+  font-size: 0.92rem;
+  color: $foreground;
+  line-height: 1.5;
+}
+
+.support-page__answer {
+  &.ant-typography {
+    font-family: $font-body;
+    font-size: 0.88rem;
+    color: $muted-fg;
+    line-height: 1.7;
+    margin: 0;
+  }
+}
+
+/* ── Contact Block ──────────────────────────────────────────────────────── */
+.support-page__contact {
+  max-width: $bp-xl;
+  margin: 0 auto;
+  padding: 0 24px 64px;
+}
+
+.support-page__contact-card {
+  border-radius: $radius-lg;
+  background: linear-gradient(135deg, $primary 0%, $primary-dark 100%);
+  text-align: center;
+  padding: 20px 12px;
+}
+
+.support-page__contact-title {
+  &.ant-typography {
+    font-family: $font-display;
+    color: #fff;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+}
+
+.support-page__contact-desc {
+  &.ant-typography {
+    color: rgba(255, 255, 255, 0.78);
+    font-family: $font-body;
+    font-size: 0.95rem;
+    max-width: 480px;
+    margin: 0 auto 28px;
+  }
+}
+
+.support-page__contact-channels {
+  max-width: 680px;
+  margin: 0 auto;
+}
+
+.support-page__channel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 24px 16px;
+  border-radius: $radius-md;
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(8px);
+  transition: background 0.2s ease;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.18);
+  }
+
+  &--link {
+    cursor: pointer;
+    text-decoration: none;
+  }
+}
+
+.support-page__channel-icon {
+  font-size: 28px;
+  color: $accent;
+}
+
+.support-page__channel-label {
+  &.ant-typography {
+    color: #fff;
+    font-family: $font-body;
+    font-size: 0.95rem;
+  }
+}
+
+.support-page__channel .ant-typography-secondary {
+  color: rgba(255, 255, 255, 0.7) !important;
+  font-size: 0.85rem;
+}
+
+/* ── Responsive ─────────────────────────────────────────────────────────── */
+@media (max-width: #{$bp-md}) {
+  .support-page__hero {
+    padding: 56px 20px 40px;
+  }
+
+  .support-page__hero-title {
+    &.ant-typography {
+      font-size: 1.6rem;
+    }
+  }
+
+  .support-page__hero-desc {
+    &.ant-typography {
+      font-size: 0.95rem;
+    }
+  }
+
+  .support-page__faq {
+    padding: 32px 16px;
+  }
+
+  .support-page__contact {
+    padding: 0 16px 48px;
+  }
+}

@@ -1,0 +1,23 @@
+@use "@/variables.scss" as *;
+
+.location-detail {
+  &__owner {
+    width: 100%;
+    margin-bottom: 18px;
+
+    h4 {
+      margin: 0 0 6px;
+      color: #00293a;
+    }
+
+    p {
+      margin: 0 0 4px;
+      color: rgba(0, 0, 0, 0.62);
+      line-height: 1.45;
+    }
+  }
+
+  &__contact {
+    width: 100%;
+  }
+}

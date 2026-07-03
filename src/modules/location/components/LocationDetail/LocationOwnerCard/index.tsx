@@ -1,6 +1,7 @@
 import { PhoneOutlined } from "@ant-design/icons";
 import { Avatar, Button, Card, Space, Typography } from "antd";
-import type { LocationOwner } from "../../types";
+import type { LocationOwner } from "../../../types";
+import "./style.scss";
 
 interface LocationOwnerCardProps {
   isOwner: boolean;

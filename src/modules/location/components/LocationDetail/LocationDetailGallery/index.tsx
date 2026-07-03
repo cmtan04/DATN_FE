@@ -6,7 +6,8 @@ import {
 import { Button, Empty, Modal, Tag } from "antd";
 import type { SyntheticEvent } from "react";
 import { useMemo, useState } from "react";
-import type { LocationMedia } from "../../types";
+import type { LocationMedia } from "@shared/types";
+import "./style.scss";
 
 interface LocationDetailGalleryProps {
   galleryItems: LocationMedia[];
@@ -252,7 +253,9 @@ export const LocationDetailGallery = ({
 
                 <div className="location-detail__gallery-viewer-media">
                   {getMediaLabel(activeViewerItem.type) ? (
-                    <Tag color="blue">{getMediaLabel(activeViewerItem.type)}</Tag>
+                    <Tag color="blue">
+                      {getMediaLabel(activeViewerItem.type)}
+                    </Tag>
                   ) : null}
 
                   {activeViewerItem.type === "video" ? (

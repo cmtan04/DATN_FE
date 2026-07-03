@@ -1,14 +1,14 @@
 import { Breadcrumb, Button, Col, Result, Row, Spin } from "antd";
 import { Link, useParams } from "react-router-dom";
 import { LocationBookingSummary } from "../../components/LocationBookingSummary";
-import { LocationDetailGallery } from "../../components/LocationDetailGallery";
-import { LocationOwnerCard } from "../../components/LocationOwnerCard";
-import { SimilarLocationsSection } from "../../components/SimilarLocationsSection";
+import { LocationDetailGallery } from "../../components/LocationDetail/LocationDetailGallery";
+import { LocationOwnerCard } from "../../components/LocationDetail/LocationOwnerCard";
+import { SimilarLocationsSection } from "../../components/LocationDetail/SimilarLocationsSection";
 import { useLocationDetail } from "../../hooks/useLocationDetail";
 import type { LocationDetail as LocationDetailData } from "../../types";
 import "./style.scss";
-import { LocationDetailMap } from "../../components/LocationDetailMap";
-import { LocationAmenitiesCard } from "../../components/LocationAmenitiesCard";
+import { LocationDetailMap } from "../../components/LocationDetail/LocationDetailMap";
+import { LocationAmenitiesCard } from "../../components/LocationDetail/LocationAmenitiesCard";
 import { LocationDetailTags } from "../../components/LocationDetail/Tags";
 import { LocationDetailHeader } from "../../components/LocationDetail/Header";
 

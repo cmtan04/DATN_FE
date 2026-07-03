@@ -8,12 +8,14 @@ export const LOCATION_QUERY_KEYS = {
       "list",
       filter.searchValue ?? filter.keyword,
       filter.locationTypeId,
+      filter.guestCount,
       filter.minPrice,
       filter.maxPrice,
       filter.minArea,
       filter.maxArea,
       filter.sortBy,
       filter.sortOrder,
+      filter.isFavourite,
     ] as const,
   map: (filter: LocationQueryFilter, total: number) =>
     [
@@ -21,7 +23,7 @@ export const LOCATION_QUERY_KEYS = {
       "map",
       filter.searchValue ?? filter.keyword,
       filter.locationTypeId,
-
+      filter.guestCount,
       filter.minPrice,
       filter.maxPrice,
       filter.minArea,

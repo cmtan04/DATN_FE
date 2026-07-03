@@ -10,7 +10,8 @@ import {
 } from "react-leaflet";
 import icon from "leaflet/dist/images/marker-icon.png";
 import iconShadow from "leaflet/dist/images/marker-shadow.png";
-import type { LocationDetail } from "../../types";
+import type { LocationDetail } from "../../../types";
+import "./style.scss";
 
 const DefaultIcon = L.icon({
   iconUrl: icon,

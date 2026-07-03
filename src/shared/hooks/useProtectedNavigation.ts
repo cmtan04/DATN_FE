@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, type NavigateOptions } from "react-router-dom";
 import { useAuth } from "@/shared/hooks/useAuth";
 import type { AuthRedirectLocation } from "@modules/auth/types";
 
@@ -21,9 +21,9 @@ export const useProtectedNavigation = () => {
   const { isAuthenticated, openLoginRequired } = useAuth();
 
   return useCallback(
-    (targetPath: string) => {
+    (targetPath: string, options?: NavigateOptions) => {
       if (isAuthenticated) {
-        navigate(targetPath);
+        navigate(targetPath, options);
         return;
       }
 

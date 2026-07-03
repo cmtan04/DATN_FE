@@ -1,0 +1,40 @@
+.payment-redirecting {
+  width: min(600px, calc(100% - 32px));
+  margin: 80px auto;
+  padding: 48px 32px;
+  text-align: center;
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+
+  &__spinner {
+    margin-bottom: 24px;
+  }
+
+  &__title {
+    font-size: 22px;
+    font-weight: 600;
+    margin-bottom: 12px;
+    color: #1f1f1f;
+  }
+
+  &__countdown {
+    font-size: 16px;
+    color: #595959;
+    margin-bottom: 32px;
+  }
+
+  &__progress {
+    margin: 20px auto 32px;
+    max-width: 320px;
+    .ant-progress-bg {
+      transition: width 1s linear !important;
+    }
+  }
+
+  &__actions {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+  }
+}

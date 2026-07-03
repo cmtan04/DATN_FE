@@ -1,0 +1,42 @@
+@use "@/variables.scss" as *;
+
+.location-detail {
+  &__amenities-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+  }
+
+  &__amenity-card {
+    display: flex;
+    min-width: 0;
+    min-height: 104px;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 14px;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    border-radius: 8px;
+    background: #fff;
+  }
+
+  &__amenity-name {
+    color: #00293a;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
+  &__amenity-price {
+    width: fit-content;
+    max-width: 100%;
+    margin-inline-end: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 768px) {
+    &__amenities-grid {
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    }
+  }
+}

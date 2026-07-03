@@ -19,6 +19,7 @@ export interface GetLocationsQuery {
   lat?: number;
   lng?: number;
   radiusKm?: number;
+  isFavourite?: boolean;
 }
 
 export interface LocationAddress {
@@ -128,7 +129,10 @@ export interface CreateBookingRequest {
   startDate: string | Date;
   endDate: string | Date;
   roomNumber: number;
-  note?: string; // Dấu ? giữ nguyên vì đây là trường optional
+  contactName?: string;
+  contactPhone?: string;
+  contactEmail?: string;
+  note?: string;
   totalAmount: number;
   currency: string;
 }

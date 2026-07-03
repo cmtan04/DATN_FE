@@ -1,0 +1,15 @@
+.payment-cancelled {
+  width: min(600px, calc(100% - 32px));
+  margin: 80px auto;
+  padding: 48px 32px;
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+
+  &__actions {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 24px;
+  }
+}

@@ -1,5 +1,4 @@
 import {
-  Alert,
   App as AntdApp,
   Button,
   Checkbox,
@@ -7,6 +6,13 @@ import {
   Typography,
 } from "antd";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+
+const hasHistoryEntry = () => {
+  const historyState = globalThis.history.state as { idx?: number } | null;
+
+  return typeof historyState?.idx === "number" && historyState.idx > 0;
+};
+
 import { ROUTER_PATH } from "@app/router";
 import { useAuth } from "@/shared/hooks/useAuth";
 import { FormInput } from "@shared/components/FormInput/formInput";
@@ -21,17 +27,17 @@ export const SignIn = () => {
   const { message } = AntdApp.useApp();
   const { isSigningIn, signIn } = useAuth();
   const locationState = location.state as SignInLocationState | null;
-  const redirectPath = locationState?.from?.pathname
-    ? `${locationState.from.pathname}${locationState.from.search ?? ""}${
-        locationState.from.hash ?? ""
-      }`
-    : ROUTER_PATH.HOME;
 
   const handleSubmit = async (values: LoginRequest) => {
     try {
       await signIn(values);
       message.success("Đăng nhập thành công.");
-      navigate(redirectPath, { replace: false });
+      
+      if (hasHistoryEntry()) {
+        navigate(-1);
+      } else {
+        navigate(ROUTER_PATH.HOME, { replace: true });
+      }
     } catch {
       // AuthProvider already normalizes auth errors for a consistent Alert.
       message.error(
@@ -109,7 +115,7 @@ export const SignIn = () => {
 
       <Typography.Paragraph className="auth-page__switch">
         Chưa có tài khoản?{" "}
-        <Link to={ROUTER_PATH.SIGNUP} state={locationState}>
+        <Link to={ROUTER_PATH.SIGNUP} state={locationState} replace>
           Đăng ký ngay
         </Link>
       </Typography.Paragraph>

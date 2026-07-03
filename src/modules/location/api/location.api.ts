@@ -2,10 +2,8 @@ import { axiosClient } from "@shared/services/axiosClient";
 import type {
   GetLocationsQuery,
   GetLocationsResponse,
-  BookingStatus,
   LocationDetail,
   LocationType,
-  Booking,
   LocationRadiusSearchParam,
   CreateBookingRequest,
 } from "../types";
@@ -35,6 +33,7 @@ const toLocationQueryParams = (filter: LocationQueryFilter) => ({
   limit: filter.limit,
   sortBy: filter.sortBy,
   sortOrder: filter.sortOrder,
+  isFavourite: filter.isFavourite,
 });
 
 export const getAllLocationType = async (): Promise<LocationType[]> => {
@@ -42,7 +41,7 @@ export const getAllLocationType = async (): Promise<LocationType[]> => {
     LocationEndpoint.GET_ALL_LOCATION_TYPE,
   );
 
-  return [{ id: 0, name: "Tat ca", code: "ALL" }, ...response.data];
+  return [{ id: 0, name: "Tất cả", code: "ALL" }, ...response.data];
 };
 
 export const getLocationByFilter = async (
@@ -90,7 +89,7 @@ export const getRelatedLocations = async (
 export const toggleFavoriteLocation = async (
   id: string | number,
 ): Promise<{ isFavourite: boolean }> => {
-  const response = await axiosClient.post<any>(
+  const response = await axiosClient.post<{ isFavourite: boolean }>(
     LocationEndpoint.TOGGLE_FAVORITE_LOCATION(id),
   );
   return { isFavourite: response.data.isFavourite };
@@ -101,7 +100,7 @@ export const getAvailableRooms = async (params: {
   startDate: string;
   endDate: string;
 }): Promise<number> => {
-  const response = await axiosClient.get<any>(
+  const response = await axiosClient.get<{ availableRooms: number }>(
     LocationEndpoint.GET_AVAILABLE_ROOMS,
     { params },
   );
@@ -110,24 +109,10 @@ export const getAvailableRooms = async (params: {
 
 export const createBooking = async (
   params: CreateBookingRequest,
-): Promise<Booking> => {
+): Promise<{ checkoutUrl: string; bookingId: number }> => {
   const response = await axiosClient.post(
     LocationEndpoint.CREATE_BOOKING,
     params,
   );
   return response.data;
 };
-
-export const updateBookingStatus = async (params: {
-  bookingId: string | number;
-  status: BookingStatus;
-}): Promise<void> => {
-  await axiosClient.patch(
-    LocationEndpoint.UPDATE_BOOKING_STATUS.replace(
-      ":id",
-      String(params.bookingId),
-    ),
-    { status: params.status },
-  );
-};
-

@@ -1,6 +1,7 @@
 import {  Empty, Tag, Typography } from "antd";
-import type { LocationServiceItem } from "../../types";
-import { formatLocationPrice } from "../../utils/locationDetailFormatters";
+import type { LocationServiceItem } from "../../../types";
+import { formatLocationPrice } from "../../../utils/locationDetailFormatters";
+import "./style.scss";
 
 interface LocationAmenitiesCardProps {
   services: LocationServiceItem[];

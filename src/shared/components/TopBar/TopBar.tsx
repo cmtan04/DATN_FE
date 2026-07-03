@@ -66,9 +66,9 @@ export const TopBar = () => {
 
   const profile = user?.profile;
   const displayName =
-    profile?.fullName ?? (user as any)?.fullName ?? user?.email ?? "Tai khoan";
+    profile?.fullName ?? (user as unknown as { fullName?: string })?.fullName ?? user?.email ?? "Tai khoan";
   const phoneNumber =
-    profile?.phoneNumber ?? (user as any)?.phoneNumber ?? "Chua cap nhat";
+    profile?.phoneNumber ?? (user as unknown as { phoneNumber?: string })?.phoneNumber ?? "Chua cap nhat";
   const avatarUrl = profile?.avatarUrl;
   const avatarText = displayName.trim().charAt(0).toUpperCase() || "U";
   const ownerRequestStatus = user?.ownerRequestStatus ?? 0;

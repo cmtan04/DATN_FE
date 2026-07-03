@@ -54,7 +54,7 @@ export function ProfilePage() {
         phoneNumber: user?.profile?.phoneNumber,
       });
     }
-  }, [user]);
+  }, [user, infoForm]);
 
   const role = user?.userRole ?? 0;
   const roleName = RoleOptions[role] || "Người dùng";

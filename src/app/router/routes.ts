@@ -9,6 +9,8 @@ export const ROUTER_NAME = {
   LOCATION_DETAIL: "locations/:id",
   LOCATION_BOOKING: "locations/:id/booking",
   PAYMENT_CHECKOUT: "checkout/:token",
+  PAYMENT_REDIRECTING: "payment/redirecting",
+  PAYMENT_CANCELLED: "payment/cancelled",
   MAP: "map",
   PROFILE: "profile",
   USER_PROFILE: "user/profile",
@@ -17,6 +19,7 @@ export const ROUTER_NAME = {
   CHAT: "chat",
   MY_LOCATIONS: "profile/locations",
   PACKAGE: "profile/package",
+  SUPPORT: "support",
 };
 
 export const ROUTER_PATH = {
@@ -28,6 +31,8 @@ export const ROUTER_PATH = {
   LOCATION_DETAIL: `${ROUTER}/${ROUTER_NAME.LOCATION_DETAIL}`,
   LOCATION_BOOKING: `${ROUTER}/${ROUTER_NAME.LOCATION_BOOKING}`,
   PAYMENT_CHECKOUT: `${ROUTER}/${ROUTER_NAME.PAYMENT_CHECKOUT}`,
+  PAYMENT_REDIRECTING: `${ROUTER}/${ROUTER_NAME.PAYMENT_REDIRECTING}`,
+  PAYMENT_CANCELLED: `${ROUTER}/${ROUTER_NAME.PAYMENT_CANCELLED}`,
   MAP: `${ROUTER}/${ROUTER_NAME.MAP}`,
   PROFILE: `${ROUTER}/${ROUTER_NAME.PROFILE}`,
   USER_PROFILE: `${ROUTER}/${ROUTER_NAME.USER_PROFILE}`,
@@ -36,4 +41,6 @@ export const ROUTER_PATH = {
   CHAT: `${ROUTER}/${ROUTER_NAME.CHAT}`,
   MY_LOCATIONS: `${ROUTER}/${ROUTER_NAME.MY_LOCATIONS}`,
   PACKAGE: `${ROUTER}/${ROUTER_NAME.PACKAGE}`,
+  SUPPORT: `${ROUTER}/${ROUTER_NAME.SUPPORT}`,
 };
+

@@ -1,5 +1,4 @@
 import {
-  Alert,
   App as AntdApp,
   Button,
   Checkbox,
@@ -34,7 +33,7 @@ export const SignUp = () => {
       message.success(
         "Đăng ký tài khoản thành công. Giờ đây, bạn có thể đăng nhập bằng tài khoản vừa tạo.",
       );
-      navigate(ROUTER_PATH.SIGNIN, { state: locationState });
+      navigate(ROUTER_PATH.SIGNIN, { state: locationState, replace: true });
     } catch {
       // AuthProvider already normalizes auth errors for a consistent Alert.
       message.error(
@@ -173,7 +172,7 @@ export const SignUp = () => {
 
       <Typography.Paragraph className="auth-page__switch">
         Đã có tài khoản?{" "}
-        <Link to={ROUTER_PATH.SIGNIN} state={locationState}>
+        <Link to={ROUTER_PATH.SIGNIN} state={locationState} replace>
           Đăng nhập
         </Link>
       </Typography.Paragraph>

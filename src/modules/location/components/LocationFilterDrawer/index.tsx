@@ -126,7 +126,7 @@ export const LocationFilterDrawer = ({
       <div className="location-filter__section">
         <Typography.Title level={5}>Sắp xếp theo</Typography.Title>
         <Form.Item name="sort" noStyle>
-          <Select placeholder="Chon kieu sap xep" options={SORT_OPTIONS} />
+          <Select placeholder="Chọn kiểu sắp xếp" options={SORT_OPTIONS} />
         </Form.Item>
       </div>
 
@@ -136,7 +136,7 @@ export const LocationFilterDrawer = ({
         <Typography.Title level={5}>Loại hình chỗ ở</Typography.Title>
         <Form.Item name="locationTypeId" noStyle>
           <Select
-            placeholder="Chon loai hinh"
+            placeholder="Chọn loại hình"
             options={locationTypes?.map((type) => ({
               label: type.name,
               value: type.id,
@@ -147,7 +147,7 @@ export const LocationFilterDrawer = ({
 
       <Divider />
 
-      <Form.Item label="Khoang gia (VND)" name="priceRange">
+      <Form.Item label="Khoảng giá (VND)" name="priceRange">
         <Slider
           range
           min={0}
@@ -161,13 +161,13 @@ export const LocationFilterDrawer = ({
       <div className="location-filter__range-label">
         {priceRange[0].toLocaleString()}d -{" "}
         {priceRange[1] >= 20000000
-          ? "Tren 20.000.000d"
+          ? "Trên 20.000.000d"
           : `${priceRange[1].toLocaleString()}d`}
       </div>
 
       <Divider />
 
-      <Form.Item label="Dien tich su dung (m2)" name="areaRange">
+      <Form.Item label="Diện tích sử dụng (m2)" name="areaRange">
         <Slider
           range
           min={0}
@@ -180,7 +180,7 @@ export const LocationFilterDrawer = ({
       </Form.Item>
       <div className="location-filter__range-label">
         {areaRange[0]} m2 -{" "}
-        {areaRange[1] >= 200 ? "Tren 200 m2" : `${areaRange[1]} m2`}
+        {areaRange[1] >= 200 ? "Trên 200 m2" : `${areaRange[1]} m2`}
       </div>
     </Form>
   );
@@ -189,9 +189,9 @@ export const LocationFilterDrawer = ({
     return (
       <aside className="location-filter">
         <div className="location-filter__head">
-          <h3>Bo loc tim kiem</h3>
+          <h3>Bộ lọc tìm kiếm</h3>
           <Button type="link" onClick={handleReset}>
-            Dat lai
+            Đặt lại
           </Button>
         </div>
         {formContent}
@@ -201,16 +201,16 @@ export const LocationFilterDrawer = ({
 
   return (
     <Drawer
-      title="Bo loc & Sap xep"
+      title="Bộ lọc & Sắp xếp"
       placement="right"
       onClose={onClose}
       open={open}
       width={400}
       extra={
         <Space>
-          <Button onClick={handleReset}>Xoa bo loc</Button>
+          <Button onClick={handleReset}>Xóa bộ lọc</Button>
           <Button type="primary" onClick={handleApply}>
-            Ap dung
+            Áp dụng
           </Button>
         </Space>
       }

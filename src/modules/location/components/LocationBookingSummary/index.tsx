@@ -15,11 +15,11 @@ import type { Dayjs } from "dayjs";
 import dayjs from "dayjs";
 import { useEffect, useMemo, useState } from "react";
 import type { LocationDetail } from "../../types";
-import { createBooking, getAvailableRooms } from "../../api/location.api";
+import { getAvailableRooms } from "../../api/location.api";
 import "./styles.scss";
 import { ROUTER_PATH } from "@/app/router/routes";
 import { useProtectedNavigation } from "@shared/hooks/useProtectedNavigation";
-import { useLocationBooking } from "../../hooks/useLocationBooking";
+import { useBookingStore } from "../../store/useBookingStore";
 
 interface LocationBookingSummaryProps {
   isOwner: boolean;
@@ -35,19 +35,39 @@ export const LocationBookingSummary = ({
   isOwner,
   location,
 }: LocationBookingSummaryProps) => {
-  const [dates, setDates] = useState<BookingDateRange>(null);
-  const [rooms, setRooms] = useState(1);
-  const [availableRooms, setAvailableRooms] = useState(0);
-  // 1. Thêm flag kiểm soát xem người dùng đã bấm nút "Kiểm tra" hay chưa
-  const [isSearched, setIsSearched] = useState(false);
-  const [loading, setLoading] = useState(false);
   const navigateToProtectedRoute = useProtectedNavigation();
-  const { createBooking } = useLocationBooking(location.id);
+
+  const {
+    locationId,
+    startDate,
+    endDate,
+    rooms,
+    availableRooms,
+    isSearched,
+    setDates: setStoreDates,
+    setRooms,
+    setAvailableRooms,
+    setIsSearched,
+    setBookingParams,
+    setLocationId,
+  } = useBookingStore();
+
+  useEffect(() => {
+    if (locationId !== location.id) {
+      setLocationId(location.id);
+      setStoreDates(null, null);
+    }
+  }, [location.id, locationId, setLocationId, setStoreDates]);
+
+  const dates: BookingDateRange = useMemo(() => {
+    return startDate && endDate ? [dayjs(startDate), dayjs(endDate)] : null;
+  }, [startDate, endDate]);
+
+  const [loading, setLoading] = useState(false);
 
   const pricing = useMemo(() => {
-    const [startDate, endDate] = dates ?? [];
-    const nights =
-      startDate && endDate ? Math.max(endDate.diff(startDate, "day"), 1) : 0;
+    const [start, end] = dates ?? [];
+    const nights = start && end ? Math.max(end.diff(start, "day"), 1) : 0;
     const subtotal = location.price * nights * rooms;
     const tax = Math.round(subtotal * 0.1);
 
@@ -67,7 +87,6 @@ export const LocationBookingSummary = ({
   const formatMoney = (value: number) =>
     `${value.toLocaleString()} ${moneyUnit}`;
 
-  // 2. Hàm xử lý khi bấm nút "Kiểm tra"
   const handleCheckAvailability = async () => {
     if (!dates?.[0] || !dates?.[1]) return;
 
@@ -81,41 +100,32 @@ export const LocationBookingSummary = ({
 
       const roomsResult = await getAvailableRooms(params);
       setAvailableRooms(roomsResult);
-      setIsSearched(true); // Đánh dấu đã check thành công để mở khóa các ô tiếp theo
+      setIsSearched(true);
       if (roomsResult > 0) {
         setRooms(1);
       }
     } catch (error) {
-      console.error("Lỗi kiểm tra phòng trống:", error);
+      console.error("Lỗi kiểm tra số lượng trống:", error);
     } finally {
       setLoading(false);
     }
   };
 
-  // 3. Reset trạng thái tìm kiếm nếu người dùng thay đổi lại ngày tháng
-  useEffect(() => {
-    setIsSearched(false);
-  }, [dates]);
-
-  //Hàm xử lí tạo booking
-  const handleCreateBooking = async () => {
+  const handleCreateBooking = () => {
     if (!canBook) return;
 
-    try {
-      const params = {
-        locationId: location.id,
-        startDate: dates?.[0]?.format("YYYY-MM-DD") || "",
-        endDate: dates?.[1]?.format("YYYY-MM-DD") || "",
-        totalAmount: pricing.total,
-        roomNumber: rooms,
-      };
+    setBookingParams({
+      locationId: location.id,
+      startDate: dates?.[0]?.format("YYYY-MM-DD") || null,
+      endDate: dates?.[1]?.format("YYYY-MM-DD") || null,
+      totalAmount: pricing.total,
+      rooms,
+      currency: location.priceUnit || "VND",
+    });
 
-      await createBooking(params);
-      console.log("Booking created successfully!");
-      navigateToProtectedRoute(
-        `/${ROUTER_PATH.LOCATION_BOOKING.replace(":id", String(location.id))}`,
-      );
-    } catch {}
+    navigateToProtectedRoute(
+      `/${ROUTER_PATH.LOCATION_BOOKING.replace(":id", String(location.id))}`,
+    );
   };
 
   return (
@@ -138,26 +148,29 @@ export const LocationBookingSummary = ({
             placeholder={["Nhận phòng", "Trả phòng"]}
             format="DD/MM/YYYY"
             value={dates}
-            onChange={(value) => setDates(value as BookingDateRange)}
+            onChange={(value) => {
+              setStoreDates(
+                value?.[0]?.toISOString() || null,
+                value?.[1]?.toISOString() || null,
+              );
+            }}
             disabledDate={(current) =>
               Boolean(current && current < dayjs().startOf("day"))
             }
           />
         </div>
 
-        {/* Nút kiểm tra phòng */}
         <Button
           className="checkAvailabilityBtn"
-          type="primary" // Đổi sang primary nhìn cho nổi bật kích thích click
+          type="primary"
           block
           loading={loading}
           onClick={handleCheckAvailability}
           disabled={!dates?.[0] || !dates?.[1]}
         >
-          Kiểm tra phòng trống
+          Kiểm tra số lượng trống
         </Button>
 
-        {/* 4. LUỒNG THAY ĐỔI: Chỉ khi đã bấm kiểm tra mới hiển thị đống bên dưới */}
         {isSearched && (
           <>
             <Text
@@ -165,24 +178,21 @@ export const LocationBookingSummary = ({
               className="availableRooms"
               style={{ marginTop: 8 }}
             >
-              {availableRooms > 0
-                ? `Số lượng phòng còn trống: ${availableRooms} `
-                : "Rất tiếc, khoảng thời gian này đã hết phòng trống!"}
+              Số lượng còn trống: {availableRooms}
             </Text>
 
             {availableRooms > 0 && (
               <>
-                {/* Hiện ô chọn số phòng và giới hạn max chính bằng số phòng còn trống */}
                 <Row gutter={16}>
                   <Col span={24}>
                     <div className="widgetField">
                       <label htmlFor="location-booking-rooms">
-                        Số lượng phòng muốn đặt:
+                        Số lượng muốn đặt:
                       </label>
                       <InputNumber
                         id="location-booking-rooms"
                         min={1}
-                        max={availableRooms} // 👈 Khóa không cho chọn quá số phòng đang trống
+                        max={availableRooms}
                         precision={0}
                         value={rooms}
                         onChange={(value) => setRooms(Number(value) || 1)}
@@ -191,13 +201,9 @@ export const LocationBookingSummary = ({
                   </Col>
                 </Row>
 
-                {/* Tính toán hiển thị cập nhật tổng tiền tương ứng theo số phòng */}
                 <div className="widgetSummary">
                   <div className="row">
-                    <span>
-                      {formatMoney(location.price)} x {pricing.nights}{" "}
-                      {priceUnit} x {rooms} phòng
-                    </span>
+                    <span>Giá</span>
                     <strong>{formatMoney(pricing.subtotal)}</strong>
                   </div>
 

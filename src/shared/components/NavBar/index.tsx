@@ -16,7 +16,6 @@ import {
   GlobalOutlined,
   HeartOutlined,
   HistoryOutlined,
-  IdcardOutlined,
   LogoutOutlined,
   UserAddOutlined,
   UserOutlined,
@@ -29,6 +28,7 @@ import {
   useMarkNotificationRead,
   useNotifications,
 } from "@/modules/user/hooks/useNotifications";
+import { scrollToTop } from "@/shared/components/ScrollToTop";
 
 export function NavBar() {
   const navigate = useNavigate();
@@ -47,10 +47,12 @@ export function NavBar() {
 
   const navLinks = useMemo(
     () => [
-      { key: ROUTER_PATH.LOCATIONS, label: "Kham pha" },
-      { key: ROUTER_PATH.MAP, label: "Ban do" },
-      { key: ROUTER_PATH.CHAT, label: "Tin nhan" },
-      { key: ROUTER_PATH.USER_PROFILE, label: "Ho so" },
+      { key: ROUTER_PATH.LOCATIONS, label: "Khám phá" },
+      { key: ROUTER_PATH.MAP, label: "Bản đồ" },
+      // TODO: Uncomment when ready
+      // { key: ROUTER_PATH.CHAT, label: "Tin nhắn" },
+      // { key: ROUTER_PATH.USER_PROFILE, label: "Hồ sơ" },
+      { key: ROUTER_PATH.SUPPORT, label: "Hỗ trợ" },
     ],
     [],
   );
@@ -204,7 +206,11 @@ export function NavBar() {
   return (
     <header className="navbar">
       <div className="inner">
-        <NavLink to={ROUTER_PATH.HOME} className="logo">
+        <NavLink 
+          to={ROUTER_PATH.HOME} 
+          className="logo"
+          onClick={scrollToTop}
+        >
           <div className="logoIcon">
             <GlobalOutlined />
           </div>
@@ -215,7 +221,7 @@ export function NavBar() {
           <ul className="navMenu">
             {navLinks.map((link) => (
               <li key={link.key}>
-                <NavLink to={link.key} end>
+                <NavLink to={link.key} end onClick={scrollToTop}>
                   {link.label}
                 </NavLink>
               </li>

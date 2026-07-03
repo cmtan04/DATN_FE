@@ -1,0 +1,130 @@
+@use "@/variables.scss" as *;
+
+.location-detail {
+  &__similar {
+    margin-top: 24px;
+    padding: 22px;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    border-radius: 8px;
+    background: #f5f7f8;
+  }
+
+  &__similar-head {
+    margin-bottom: 18px;
+
+    h2 {
+      margin: 0 0 6px;
+      color: #00293a;
+      font-size: 26px;
+      line-height: 1.25;
+    }
+
+    .ant-typography {
+      margin: 0;
+      font-family: $font-display;
+    }
+  }
+
+  &__similar-card {
+    height: 100%;
+    overflow: hidden;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    cursor: pointer;
+    transition:
+      border-color 0.2s ease,
+      box-shadow 0.2s ease,
+      transform 0.2s ease;
+  }
+
+  &__similar-card:hover {
+    border-color: rgba(22, 119, 255, 0.35);
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.1);
+    transform: translateY(-2px);
+  }
+
+  &__similar-card:focus-visible {
+    outline: 3px solid #1677ff;
+    outline-offset: 3px;
+  }
+
+  &__similar-image {
+    position: relative;
+    aspect-ratio: 16 / 7;
+    background: #eef2f4;
+
+    img,
+    span {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .ant-tag {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      margin: 0;
+      font-weight: 700;
+    }
+  }
+
+  &__similar-body {
+    padding: 12px;
+
+    h3 {
+      margin: 0 0 6px;
+      color: #00293a;
+      font-size: 16px;
+      line-height: 1.3;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    p {
+      min-height: 36px;
+      margin: 0 0 12px;
+      color: rgba(0, 0, 0, 0.58);
+      font-size: 13px;
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+  }
+
+  &__similar-tags {
+    margin-bottom: 12px;
+
+    .ant-tag {
+      margin-inline-end: 0;
+      border: 0;
+      border-radius: 12px;
+      background: #eef5f7;
+      color: #00293a;
+      font-weight: 600;
+    }
+  }
+
+  &__similar-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+
+    span {
+      color: #8c8c8c;
+      font-size: 13px;
+
+      .anticon {
+        color: #faad14;
+      }
+    }
+  }
+}

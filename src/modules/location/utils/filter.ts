@@ -8,13 +8,9 @@ const cleanString = (value?: string | null): string | undefined =>
 
 const parsePositiveInt = (value?: string | null): number | undefined => {
   if (!value) return undefined;
-  const n = Number(value);
+  const n = Number.parseInt(value, 10);
   return Number.isInteger(n) && n > 0 ? n : undefined;
 };
-
-
-
-
 
 export const parseFilterFromURL = (
   searchParams: URLSearchParams,
