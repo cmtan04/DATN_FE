@@ -5,7 +5,7 @@ import {
   ExclamationCircleOutlined,
   ReloadOutlined,
 } from "@ant-design/icons";
-import { Alert, Button, Card, Descriptions, Result, Spin } from "antd";
+import { Button, Card, Result, Spin } from "antd";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ROUTER_PATH } from "@app/router/routes";
 import { getPaymentErrorMessage } from "../../utils/paymentErrors";
@@ -93,11 +93,6 @@ export const PaymentCheckoutResult = () => {
   const locationsPath = toAbsolutePath(ROUTER_PATH.LOCATIONS);
   const userBookingsPath = toAbsolutePath(ROUTER_PATH.USER_BOOKINGS);
 
-  const openCheckout = (checkoutUrl?: string | null) => {
-    if (!checkoutUrl) return;
-
-    window.open(checkoutUrl, "_blank");
-  };
 
   if (!token) {
     return (
@@ -169,9 +164,6 @@ export const PaymentCheckoutResult = () => {
   }
 
   const resultCopy = getResultCopy(data);
-  const canResumeCheckout = Boolean(
-    data.checkoutUrl && data.paymentStatus === PAYMENT_STATUS.UNPAID,
-  );
   const isPaidConfirmed =
     data.paymentStatus === PAYMENT_STATUS.PAID &&
     data.bookingStatus === BOOKING_STATUS.CONFIRMED;
@@ -198,33 +190,6 @@ export const PaymentCheckoutResult = () => {
           ].filter(Boolean)}
         />
 
-        {canResumeCheckout && (
-          <Alert
-            showIcon
-            type="info"
-            message="Bạn có thể mở lại cổng thanh toán để hoàn tất giao dịch."
-            action={
-              <Button
-                type="primary"
-                size="small"
-                onClick={() => openCheckout(data.checkoutUrl)}
-                disabled={!data.checkoutUrl}
-              >
-                Mở cổng thanh toán
-              </Button>
-            }
-            className="payment-result__alert"
-          />
-        )}
-
-        {!data.checkoutUrl ? (
-          <Alert
-            showIcon
-            type="warning"
-            message="Giao dịch chưa có liên kết thanh toán để mở lại."
-            className="payment-result__alert"
-          />
-        ) : null}
       </Card>
     </main>
   );

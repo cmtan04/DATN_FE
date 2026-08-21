@@ -26,12 +26,12 @@ interface LocationFilterDrawerProps {
 }
 
 const SORT_OPTIONS = [
-  { label: "Mới nhất", value: "createdAt-DESC" },
+  { label: "Đánh giá tốt nhất", value: "averageRating-DESC" },
   { label: "Giá: Thấp đến Cao", value: "price-ASC" },
   { label: "Giá: Cao đến Thấp", value: "price-DESC" },
   { label: "Diện tích: Nhỏ đến Lớn", value: "area-ASC" },
   { label: "Diện tích: Lớn đến Nhỏ", value: "area-DESC" },
-  { label: "Đánh giá tốt nhất", value: "averageRating-DESC" },
+  { label: "Mới nhất", value: "createdAt-DESC" },
 ];
 
 const { useBreakpoint } = Grid;

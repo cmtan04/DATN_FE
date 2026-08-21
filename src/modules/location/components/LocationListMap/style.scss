@@ -19,43 +19,27 @@
     z-index: 30;
   }
 
-  &__popup {
-    width: 240px;
-  }
+  &__popup-wrapper {
+    .leaflet-popup-content-wrapper {
+      padding: 0 !important;
+      overflow: hidden;
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+      background: transparent;
+    }
 
-  &__popup-image {
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    object-fit: cover;
-    border-radius: 6px;
-    margin-bottom: 8px;
-  }
+    .leaflet-popup-content {
+      margin: 0 !important;
+      width: 240px !important;
 
-  &__popup-title {
-    margin: 0 0 8px;
-    font-size: 16px;
-    line-height: 1.35;
-    font-weight: 700;
-    color: #00293a;
-  }
-
-  &__popup-address,
-  &__popup-price {
-    display: flex;
-    align-items: flex-start;
-    gap: 6px;
-    margin: 0 0 8px;
-    font-size: 13px;
-    line-height: 1.45;
-  }
-
-  &__popup-address {
-    color: rgba(0, 0, 0, 0.68);
-  }
-
-  &__popup-price {
-    color: #ff4d4f;
-    font-weight: 700;
+      .location-card {
+        border: none;
+        box-shadow: none;
+        margin: 0;
+        width: 100%;
+        border-radius: 12px;
+      }
+    }
   }
 
   &__empty {

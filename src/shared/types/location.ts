@@ -1,3 +1,5 @@
+import type { PaymentStatus } from "@/modules/payment/types";
+
 export type LocationSortBy = "price" | "area" | "averageRating" | "createdAt";
 export type LocationSortOrder = "ASC" | "DESC";
 
@@ -38,6 +40,7 @@ export interface LocationType {
   id: number;
   name: string;
   code: string;
+  typeUnit: string;
   canHaveMultiRoom?: boolean;
 }
 
@@ -135,6 +138,19 @@ export interface CreateBookingRequest {
   note?: string;
   totalAmount: number;
   currency: string;
+}
+
+export interface CreateBookingResponse {
+  bookingId: number;
+  paymentId: number;
+  amount: number;
+  checkoutUrl: string;
+  qrCode: string;
+  status: PaymentStatus;
+  accountName: string;
+  accountNumber: string;
+  bankName?: string;
+  description?: string;
 }
 
 export interface Booking {

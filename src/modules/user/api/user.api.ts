@@ -40,11 +40,17 @@ interface UserBookingListItem {
   guests: number;
   pricePerNight: number;
   subtotal: number;
-  tax: number;
   total: number;
   status: "pending" | "completed" | "confirmed" | "cancelled";
   bookedAt: string;
   confirmationCode: string;
+}
+
+interface Meta {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
 }
 
 export const userApi = {
@@ -90,49 +96,66 @@ export const userApi = {
     return data;
   },
 
-  async getUserBookings(): Promise<UserBookingListItem[]> {
-    const { data } = await axiosClient.get<BackendBooking[]>("/booking");
+  async getUserBookings(params: {
+    page?: number;
+    limit?: number;
+    status?: string;
+    search?: string;
+  }): Promise<{ data: UserBookingListItem[]; meta: Meta }> {
+    const { data } = await axiosClient.get<{
+      data: BackendBooking[];
+      meta: Meta;
+    }>("/booking", {
+      params,
+    });
 
-    return data.map((b) => {
+    const mappedData = data.data.map((b) => {
       const checkInDate = dayjs(b.startDate);
       const checkOutDate = dayjs(b.endDate);
       const nights = Math.max(1, checkOutDate.diff(checkInDate, "day"));
 
-      let mappedStatus: "pending" | "completed" | "confirmed" | "cancelled" = "pending";
-      const upperStatus = b.status.toUpperCase();
+      let mappedStatus: "pending" | "completed" | "confirmed" | "cancelled" =
+        "pending";
+      const upperStatus = b.status ? b.status.toUpperCase() : "";
       if (upperStatus === "CONFIRMED") {
         if (dayjs().isAfter(checkOutDate)) {
           mappedStatus = "completed";
         } else {
           mappedStatus = "confirmed";
         }
-      } else if (upperStatus === "PENDING_PAYMENT" || upperStatus === "CREATED") {
+      } else if (
+        upperStatus === "PENDING_PAYMENT" ||
+        upperStatus === "CREATED"
+      ) {
         mappedStatus = "pending";
       } else if (upperStatus === "CANCELLED" || upperStatus === "EXPIRED") {
         mappedStatus = "cancelled";
       }
 
+      const loc = b.location || {};
+
       return {
         id: String(b.id),
-        hotelId: Number(b.location.id),
-        hotelName: b.location.name,
-        hotelImg: b.location.thumbnailUrl || "https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?w=400&h=280&fit=crop&auto=format",
-        hotelLocation: b.location.address || "Chua cap nhat dia chi",
-        roomName: b.location.name,
-        roomSize: `${b.location.area}m²`,
-        checkIn: checkInDate.format("YYYY-MM-DD"),
-        checkOut: checkOutDate.format("YYYY-MM-DD"),
+        hotelId: Number(loc.id || 0),
+        hotelName: loc.name || "Khách sạn",
+        hotelImg: loc.thumbnailUrl || "",
+        hotelLocation: loc.address || "Việt Nam",
+        roomName: loc.name || "Phòng",
+        roomSize: loc.area ? `${loc.area}m²` : "Standard",
+        checkIn: checkInDate.isValid() ? checkInDate.format("YYYY-MM-DD") : "",
+        checkOut: checkOutDate.isValid() ? checkOutDate.format("YYYY-MM-DD") : "",
         nights: nights,
         guests: 1,
-        pricePerNight: b.location.price,
-        subtotal: b.totalAmount,
-        tax: 0,
-        total: b.totalAmount,
+        pricePerNight: Number(loc.price || 0),
+        subtotal: Number(b.totalAmount || 0),
+        total: Number(b.totalAmount || 0),
         status: mappedStatus,
         bookedAt: b.createdAt,
-        confirmationCode: b.bookingCode,
+        confirmationCode: b.bookingCode || "",
       };
     });
+
+    return { data: mappedData, meta: data.meta };
   },
   async cancelBooking(bookingId: string | number): Promise<void> {
     await axiosClient.delete(`/booking/${bookingId}`);

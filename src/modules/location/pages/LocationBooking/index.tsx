@@ -2,7 +2,7 @@ import {
   ArrowLeftOutlined,
   SafetyCertificateOutlined,
 } from "@ant-design/icons";
-import { Button, DatePicker, Form, Input, Result, Spin, Flex } from "antd";
+import { Button, Descriptions, Form, Input, Result, Spin, Flex } from "antd";
 import dayjs from "dayjs";
 import { useParams } from "react-router-dom";
 import type { Booking } from "../../types";
@@ -89,87 +89,58 @@ export const LocationBooking = () => {
           <div className="lb-form-section">
             <h2>Thông tin đặt phòng</h2>
             <p className="subtitle">
-              Vui lòng kiểm tra thông tin trước khi thanh toán cọc
+              Vui lòng kiểm tra kỹ các thông tin dưới đây trước khi thanh toán
+              cọc
             </p>
+            <Descriptions
+              column={1}
+              bordered
+              size="middle"
+              className="lb-descriptions"
+            >
+              <Descriptions.Item label="Ngày nhận phòng">
+                {dayjs(bookingParams.startDate).format("DD/MM/YYYY")}
+              </Descriptions.Item>
+              <Descriptions.Item label="Ngày trả phòng">
+                {dayjs(bookingParams.endDate).format("DD/MM/YYYY")}
+              </Descriptions.Item>
+              <Descriptions.Item label="Số lượng">
+                {bookingParams?.roomNumber || 1} {location.type?.typeUnit}
+              </Descriptions.Item>
+              <Descriptions.Item label="Họ tên người đặt">
+                {getUserFullName(user) || "Chưa cập nhật"}
+              </Descriptions.Item>
+              <Descriptions.Item label="Email xác nhận">
+                {user?.email || "Chưa cập nhật"}
+              </Descriptions.Item>
+              <Descriptions.Item label="Số điện thoại liên hệ">
+                {getUserPhoneNumber(user) || "Chưa cập nhật"}
+              </Descriptions.Item>
+            </Descriptions>
 
-            <div className="lb-form-card">
-              <h3>Thời gian lưu trú</h3>
-              <div className="lb-form-row">
-                <div className="lb-field">
-                  <label htmlFor="lb-dates">NGÀY NHẬN & TRẢ PHÒNG</label>
-                  <DatePicker.RangePicker
-                    id="lb-dates"
-                    value={[
-                      dayjs(bookingParams.startDate),
-                      dayjs(bookingParams.endDate),
-                    ]}
-                    disabled
-                    format="DD/MM/YYYY"
-                    style={{ width: "100%" }}
+            <Form<LocationBookingFormValues>
+              form={form}
+              layout="vertical"
+              onFinish={handleConfirmAndPay}
+              style={{ marginTop: 24 }}
+            >
+              <div className="lb-field">
+                <label htmlFor="note" style={{ marginBottom: "12px" }}>
+                  YÊU CẦU ĐẶC BIỆT (TÙY CHỌN)
+                </label>
+                <Form.Item name="note" style={{ marginBottom: 0 }}>
+                  <Input.TextArea
+                    id="note"
+                    rows={4}
+                    maxLength={2000}
+                    showCount
+                    placeholder="Phòng tầng cao, giường đôi, dị ứng thực phẩm..."
                   />
-                </div>
-                <div className="lb-field">
-                  <label htmlFor="lb-rooms">SỐ PHÒNG</label>
-                  <Input
-                    id="lb-rooms"
-                    value={`${bookingParams?.roomNumber || 1} phòng`}
-                    disabled
-                  />
-                </div>
+                </Form.Item>
               </div>
-            </div>
+            </Form>
 
-            <div className="lb-form-card">
-              <h3>Thông tin khách hàng</h3>
-              <div className="lb-form-row">
-                <div className="lb-field" style={{ gridColumn: "1 / -1" }}>
-                  <label htmlFor="lb-name">HỌ TÊN</label>
-                  <Input
-                    id="lb-name"
-                    value={getUserFullName(user) || "Chưa cập nhật"}
-                    disabled
-                  />
-                </div>
-                <div className="lb-field" style={{ gridColumn: "1 / -1" }}>
-                  <label htmlFor="lb-email">EMAIL</label>
-                  <Input
-                    id="lb-email"
-                    value={user?.email || "Chưa cập nhật"}
-                    disabled
-                  />
-                </div>
-                <div className="lb-field" style={{ gridColumn: "1 / -1" }}>
-                  <label htmlFor="lb-phone">SỐ ĐIỆN THOẠI</label>
-                  <Input
-                    id="lb-phone"
-                    value={getUserPhoneNumber(user) || "Chưa cập nhật"}
-                    disabled
-                  />
-                </div>
-              </div>
-
-              <Form<LocationBookingFormValues>
-                form={form}
-                layout="vertical"
-                onFinish={handleConfirmAndPay}
-                style={{ marginTop: 20 }}
-              >
-                <div className="lb-field">
-                  <label htmlFor="note">YÊU CẦU ĐẶC BIỆT (TÙY CHỌN)</label>
-                  <Form.Item name="note" style={{ marginBottom: 0 }}>
-                    <Input.TextArea
-                      id="note"
-                      rows={4}
-                      maxLength={2000}
-                      showCount
-                      placeholder="Phòng tầng cao, giường đôi, dị ứng thực phẩm..."
-                    />
-                  </Form.Item>
-                </div>
-              </Form>
-            </div>
-
-            <Flex justify="flex-end">
+            <Flex justify="flex-end" style={{ marginTop: "24px" }}>
               <Button
                 type="primary"
                 size="large"

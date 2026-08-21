@@ -28,9 +28,14 @@ export const axiosClient = axios.create({
 let isRefreshing = false;
 let pendingRequests: PendingRequest[] = [];
 
-const redirectToSignIn = () => {
+export const AUTH_SESSION_EXPIRED_EVENT = "auth:session-expired";
+
+const handleSessionExpired = () => {
+  console.log("Phien dang nhap da het han");
   authStorage.clearAuthToken();
-  window.location.href = ROUTER_PATH.SIGNIN;
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent(AUTH_SESSION_EXPIRED_EVENT));
+  }
 };
 
 const setAuthorizationHeader = (
@@ -120,7 +125,7 @@ axiosClient.interceptors.response.use(
     const refreshToken = authStorage.getRefreshToken();
 
     if (!refreshToken) {
-      redirectToSignIn();
+      handleSessionExpired();
       return Promise.reject(error);
     }
 
@@ -147,7 +152,7 @@ axiosClient.interceptors.response.use(
       return axiosClient(originalRequest);
     } catch (refreshError) {
       flushPendingRequests(refreshError);
-      redirectToSignIn();
+      handleSessionExpired();
       return Promise.reject(refreshError);
     } finally {
       isRefreshing = false;

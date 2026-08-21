@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { getAccessToken } from "@modules/auth";
+import { getAccessToken } from "@shared/services/auth.storage";
 import type { NotificationItem } from "../type";
 import { notificationsQueryKey } from "./useNotifications";
 

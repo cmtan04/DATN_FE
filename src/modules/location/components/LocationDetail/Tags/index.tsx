@@ -17,7 +17,7 @@ export const LocationDetailTags = ({
       <Tag color="green">{area} m²</Tag>
       {maxGuestCount !== undefined && maxGuestCount > 0 && (
         <Tag color="default" icon={<TeamOutlined />}>
-          Toi da {maxGuestCount} khach
+          Tối đa {maxGuestCount} khách
         </Tag>
       )}
     </div>

@@ -11,13 +11,16 @@ type LocationBookingFormValues = {
   note?: string;
 };
 
-const toAbsolutePath = (path: string) => (path.startsWith("/") ? path : `/${path}`);
+const toAbsolutePath = (path: string) =>
+  path.startsWith("/") ? path : `/${path}`;
 
-const getUserFullName = (user: ReturnType<typeof useAuth>["user"]): string | undefined =>
-  user?.profile?.fullName;
+const getUserFullName = (
+  user: ReturnType<typeof useAuth>["user"],
+): string | undefined => user?.profile?.fullName;
 
-const getUserPhoneNumber = (user: ReturnType<typeof useAuth>["user"]): string | undefined =>
-  user?.profile?.phoneNumber;
+const getUserPhoneNumber = (
+  user: ReturnType<typeof useAuth>["user"],
+): string | undefined => user?.profile?.phoneNumber;
 
 export const useBookingFlow = (id: string | undefined) => {
   const { message } = AntdApp.useApp();
@@ -30,19 +33,24 @@ export const useBookingFlow = (id: string | undefined) => {
     endDate,
     rooms,
     totalAmount,
+    deposit,
     currency,
   } = useBookingStore();
 
-  const isBookingValid = locationId === Number(id) && startDate && endDate && rooms > 0;
+  const isBookingValid =
+    locationId === Number(id) && startDate && endDate && rooms > 0;
 
-  const { location, errorMessage, isError, isLoading, refetch } = useLocationDetail(id, {
-    includeSimilar: false,
-  });
+  const { location, errorMessage, isError, isLoading, refetch } =
+    useLocationDetail(id, {
+      includeSimilar: false,
+    });
   const { createBooking } = useLocationBooking();
 
   const [isUpdating, setIsUpdating] = useState(false);
 
-  const detailPath = toAbsolutePath(id ? ROUTER_PATH.LOCATION_DETAIL.replace(":id", id) : ROUTER_PATH.LOCATIONS);
+  const detailPath = toAbsolutePath(
+    id ? ROUTER_PATH.LOCATION_DETAIL.replace(":id", id) : ROUTER_PATH.LOCATIONS,
+  );
   const locationsPath = toAbsolutePath(ROUTER_PATH.LOCATIONS);
 
   useEffect(() => {
@@ -72,17 +80,25 @@ export const useBookingFlow = (id: string | undefined) => {
         totalAmount,
         currency,
       });
+      console.log(checkoutData);
 
-      if (checkoutData?.checkoutUrl) {
-        navigate(toAbsolutePath(ROUTER_PATH.PAYMENT_REDIRECTING), {
+      if (checkoutData?.qrCode) {
+        navigate(toAbsolutePath(ROUTER_PATH.PAYMENT_QR_CODE), {
           state: {
-            checkoutUrl: checkoutData.checkoutUrl,
+            qrCode: checkoutData.qrCode,
             bookingId: checkoutData.bookingId,
+            paymentId: checkoutData.paymentId,
+            amount: checkoutData.amount,
+            currency,
             locationId: location.id,
+            accountName: checkoutData.accountName,
+            accountNumber: checkoutData.accountNumber,
+            bankName: checkoutData.bankName,
+            description: checkoutData.description,
           },
         });
       } else {
-        message.error("Không thể tạo link thanh toán.");
+        message.error("Không thể tạo mã QR thanh toán.");
       }
     } catch {
       message.error("Có lỗi xảy ra khi tạo đơn đặt phòng. Vui lòng thử lại.");

@@ -1,0 +1,31 @@
+@use "@/_variables.scss" as *;
+
+.notificationButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  color: $primary;
+  font-size: 20px;
+}
+
+.navbarNotifications {
+  width: min(360px, calc(100vw - 48px));
+  max-height: 360px;
+  overflow-y: auto;
+
+  .ant-list-item {
+    padding-inline: 10px;
+    border-radius: 10px;
+    cursor: pointer;
+
+    &:hover {
+      background: rgba($primary, 0.06);
+    }
+  }
+}
+
+.navbarNotificationUnread {
+  background: rgba($primary, 0.1);
+}

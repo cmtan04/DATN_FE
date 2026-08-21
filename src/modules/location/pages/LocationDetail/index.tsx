@@ -50,13 +50,6 @@ const LocationDetailView = ({ detail }: LocationDetailViewProps) => {
               <LocationDetailMap location={location} />
               {/* Description */}
               <div className="contentSection">
-                {location.description && (
-                  <>
-                    <h2>Giới thiệu</h2>
-                    <p className="description">{location.description}</p>
-                  </>
-                )}
-
                 <h2>Tiện nghi & Dịch vụ</h2>
                 <LocationAmenitiesCard services={location.services ?? []} />
               </div>
@@ -69,8 +62,6 @@ const LocationDetailView = ({ detail }: LocationDetailViewProps) => {
             isOwner={detail.isOwner}
             location={location}
           />
-
-          <LocationOwnerCard isOwner={detail.isOwner} owner={location.owner} />
         </Col>
       </Row>
       <SimilarLocationsSection

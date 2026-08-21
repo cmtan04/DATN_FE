@@ -1,6 +1,8 @@
-import { Col, Empty, Row, Skeleton } from "antd";
+import { Col, Empty, Row, Skeleton, Button } from "antd";
+import { ArrowRightOutlined } from "@ant-design/icons";
 import { LocationCard } from "@/shared/components/LocationCard";
 import type { HomeOverviewData } from "../../types";
+import { useNavigate } from "react-router";
 import "./styles.scss";
 
 export type RecommendLocationProps = {
@@ -14,6 +16,7 @@ export const RecommendLocation = ({
   locations,
   onViewDetail,
 }: RecommendLocationProps) => {
+  const navigate = useNavigate();
   const popularLocations = locations?.featuredLocations ?? [];
   const newLocations = locations?.newLocations ?? [];
 
@@ -24,6 +27,16 @@ export const RecommendLocation = ({
           <p className="eyebrow">GỢI Ý CHO BẠN</p>
           <h2>Phòng nổi bật</h2>
         </div>
+        <Button
+          type="link"
+          icon={<ArrowRightOutlined />}
+          iconPlacement="end"
+          onClick={() =>
+            navigate("/locations?sortBy=averageRating&sortOrder=DESC")
+          }
+        >
+          Xem thêm
+        </Button>
       </div>
       <div style={{ marginBottom: 40 }}>
         {isLoading ? (
@@ -50,6 +63,14 @@ export const RecommendLocation = ({
         <div className="left">
           <h2>Phòng mới</h2>
         </div>
+        <Button
+          type="link"
+          icon={<ArrowRightOutlined />}
+          iconPlacement="end"
+          onClick={() => navigate("/locations?sortBy=createdAt&sortOrder=DESC")}
+        >
+          Xem thêm
+        </Button>
       </div>
       {isLoading ? (
         <Row gutter={[14, 14]}>

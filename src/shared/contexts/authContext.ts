@@ -19,6 +19,8 @@ export interface AuthContextValue {
   loginRequiredRoute: AuthRedirectLocation | null;
   loginRequiredSource: LoginRequiredSource | null;
   suppressedLoginRequiredRoute: AuthRedirectLocation | null;
+  isSessionExpiredOpen: boolean;
+  closeSessionExpiredModal: () => void;
   setUser: (user: User | null) => void;
   signIn: (values: LoginRequest) => Promise<AuthResponse>;
   signUp: (values: RegisterRequest) => Promise<AuthResponse>;

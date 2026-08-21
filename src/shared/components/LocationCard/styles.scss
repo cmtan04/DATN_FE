@@ -158,11 +158,24 @@
   }
 
   &__footer {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    padding-top: 10px;
     border-top: 1px solid $border;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    .widgetPrice {
+      .main {
+        color: $primary;
+        font-family: $font-display;
+        font-size: 1.2rem;
+        font-weight: 700;
+      }
+
+      .per {
+        color: $muted-fg;
+        font-family: $font-body;
+        font-size: 0.75rem;
+      }
+    }
   }
 }
 

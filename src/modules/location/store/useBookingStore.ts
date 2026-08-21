@@ -9,6 +9,7 @@ interface BookingState {
   availableRooms: number;
   isSearched: boolean;
   totalAmount: number;
+  deposit: number;
   currency: string;
 }
 
@@ -30,6 +31,7 @@ const initialState: BookingState = {
   availableRooms: 0,
   isSearched: false,
   totalAmount: 0,
+  deposit: 0,
   currency: "VND",
 };
 

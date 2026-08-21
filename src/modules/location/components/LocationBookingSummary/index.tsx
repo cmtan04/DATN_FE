@@ -1,4 +1,4 @@
-import { CheckCircleFilled } from "@ant-design/icons";
+import { CheckCircleFilled, CalendarOutlined } from "@ant-design/icons";
 import {
   Button,
   Card,
@@ -69,13 +69,11 @@ export const LocationBookingSummary = ({
     const [start, end] = dates ?? [];
     const nights = start && end ? Math.max(end.diff(start, "day"), 1) : 0;
     const subtotal = location.price * nights * rooms;
-    const tax = Math.round(subtotal * 0.1);
 
     return {
       nights,
       subtotal,
-      tax,
-      total: subtotal + tax,
+      total: subtotal,
     };
   }, [dates, location.price, rooms]);
 
@@ -131,14 +129,25 @@ export const LocationBookingSummary = ({
   return (
     <Card className="widget">
       <Flex vertical className="widgetBody">
-        <div className="widgetPrice">
-          <Text className="main" strong>
-            {location.price.toLocaleString()}
-          </Text>
-          <Text className="per" type="secondary">
-            <span> </span>
-            {location.priceUnit}
-          </Text>
+        <Typography.Title
+          level={4}
+          style={{ marginTop: 0, marginBottom: 16, fontWeight: 700 }}
+        >
+          <CalendarOutlined style={{ marginRight: 8 }} />
+          Đặt phòng ngay
+        </Typography.Title>
+
+        <div>
+          <div className="widgetPrice">
+            <Text className="per" type="secondary">
+              Giá mỗi đêm đã bao gồm thuế:
+            </Text>
+          </div>
+          <div className="widgetPrice">
+            <Text className="main" strong>
+              {location.price.toLocaleString()} vnd
+            </Text>
+          </div>
         </div>
 
         <div className="dateField">
@@ -187,7 +196,7 @@ export const LocationBookingSummary = ({
                   <Col span={24}>
                     <div className="widgetField">
                       <label htmlFor="location-booking-rooms">
-                        Số lượng muốn đặt:
+                        Số {location.type?.typeUnit} muốn đặt:
                       </label>
                       <InputNumber
                         id="location-booking-rooms"
@@ -203,13 +212,15 @@ export const LocationBookingSummary = ({
 
                 <div className="widgetSummary">
                   <div className="row">
-                    <span>Giá</span>
-                    <strong>{formatMoney(pricing.subtotal)}</strong>
+                    <span>Thời gian:</span>
+                    <strong>{pricing.nights} đêm</strong>
                   </div>
 
                   <div className="row">
-                    <span>Thuế (10%)</span>
-                    <strong>{formatMoney(pricing.tax)}</strong>
+                    <span>Số lượng:</span>
+                    <strong>
+                      {rooms} {location.type?.typeUnit}
+                    </strong>
                   </div>
 
                   <div className="total">
@@ -245,8 +256,9 @@ export const LocationBookingSummary = ({
         <Space align="start" className="cancelNote" style={{ marginTop: 12 }}>
           <CheckCircleFilled className="icon" />
           <p>
-            Miễn phí hủy phòng trước <strong>48 giờ</strong> nhận phòng - hoàn
-            tiền 100%.
+            Cọc trước <strong>15%</strong> - Miễn phí hủy phòng trước{" "}
+            <strong>48 giờ</strong> nhận phòng - hoàn tiền <strong>100%</strong>
+            .
           </p>
         </Space>
       </Flex>

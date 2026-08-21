@@ -26,13 +26,7 @@ interface LocationDetailMapProps {
   location: LocationDetail;
 }
 
-const RefreshMapSize = ({
-  lat,
-  lng,
-}: {
-  lat: number;
-  lng: number;
-}) => {
+const RefreshMapSize = ({ lat, lng }: { lat: number; lng: number }) => {
   const map = useMap();
 
   useEffect(() => {
@@ -48,6 +42,7 @@ const RefreshMapSize = ({
 };
 
 export const LocationDetailMap = ({ location }: LocationDetailMapProps) => {
+  const nameQuery = location.name.split(" ").join("+");
   const position: [number, number] = [
     location.address?.lat ?? 0,
     location.address?.lng ?? 0,
@@ -56,7 +51,7 @@ export const LocationDetailMap = ({ location }: LocationDetailMapProps) => {
   const handleOpenGoogleMaps = () => {
     const [lat, lng] = position;
     // Bổ sung thêm tên địa điểm vào query giúp Google Maps hiển thị nhãn tên rõ ràng
-    const query = `${lat},${lng}`;
+    const query = `${lat},${lng}(${nameQuery})`;
     const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 
     window.open(googleMapsUrl, "_blank", "noopener,noreferrer");
@@ -66,7 +61,7 @@ export const LocationDetailMap = ({ location }: LocationDetailMapProps) => {
     <div className="location-detail__map">
       <MapContainer
         center={position}
-        zoom={16}
+        zoom={13}
         zoomControl={false}
         className="location-detail__map-canvas"
       >

@@ -8,7 +8,7 @@ import {
   LocationList,
   LocationMap,
 } from "@modules/location";
-import { PaymentCheckoutResult, PaymentRedirecting, PaymentCancelled } from "@modules/payment";
+import { PaymentCheckoutResult, PaymentQRCode, PaymentCancelled } from "@modules/payment";
 import { ProfilePage, UserBookingsPage, UserFavoritesPage } from "@modules/user";
 import { SupportPage } from "@modules/support";
 import { ProtectedRoute } from "./ProtectedRoute";
@@ -37,8 +37,8 @@ export const WebRouter = () => (
           element={<PaymentCheckoutResult />}
         />
         <Route
-          path={ROUTER_NAME.PAYMENT_REDIRECTING}
-          element={<PaymentRedirecting />}
+          path={ROUTER_NAME.PAYMENT_QR_CODE}
+          element={<PaymentQRCode />}
         />
         <Route
           path={ROUTER_NAME.PAYMENT_CANCELLED}

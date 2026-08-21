@@ -50,7 +50,7 @@ export const LoginRequiredModal = () => {
       footer={null}
       centered
       closable={false}
-      maskClosable={false}
+      maskClosable={true}
       keyboard={false}
       onCancel={handleBack}
       className="login-required-modal"

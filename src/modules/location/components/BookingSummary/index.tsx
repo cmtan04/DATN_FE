@@ -18,13 +18,12 @@ export const BookingSummary = ({ location, booking }: BookingSummaryProps) => {
         ? Math.max(dayjs(endDate).diff(dayjs(startDate), "day"), 1)
         : 0;
     const subtotal = location.price * nights * booking.roomNumber;
-    const tax = Math.round(subtotal * 0.1);
 
     return {
       nights,
       subtotal,
-      tax,
-      total: subtotal + tax,
+      total: subtotal,
+      deposit: subtotal * 0.15,
     };
   }, [booking, location.price]);
 
@@ -52,52 +51,26 @@ export const BookingSummary = ({ location, booking }: BookingSummaryProps) => {
             <EnvironmentOutlined />{" "}
             {location.address?.fullAddress || "Chưa cập nhật địa chỉ"}
           </p>
-          <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-            <Rate
-              disabled
-              defaultValue={1}
-              count={1}
-              style={{ color: "#eab308", fontSize: "14px" }}
-            />
-            <span
-              style={{
-                fontFamily: "Inter, sans-serif",
-                fontSize: "0.85rem",
-                color: "#6b7280",
-              }}
-            >
-              {Number(location.averageRating).toFixed(1)}
-            </span>
-          </div>
         </div>
 
         <div className="priceBreakdown">
-          <div className="pRow">
-            <span>
-              {booking.currency === "USD" ? "$" : ""}
-              {location.price.toLocaleString()}
-              {booking.currency !== "USD" ? ` ${booking.currency}` : ""} x{" "}
-              {pricing.nights} đêm
-            </span>
-            <strong>{formatMoney(pricing.subtotal)}</strong>
-          </div>
-
-          <div className="pRow">
-            <span>Thuế & phí (10%)</span>
-            <strong>{formatMoney(pricing.tax)}</strong>
-          </div>
-
           <div className="pTotal">
             <span>Tổng cộng</span>
             <strong>{formatMoney(pricing.total)}</strong>
+          </div>
+
+          <div className="pTotal">
+            <span>Cọc trước</span>
+            <strong>{formatMoney(pricing.deposit)}</strong>
           </div>
         </div>
 
         <div className="cancelTag">
           <CheckCircleFilled className="icon" />
           <p>
-            Miễn phí hủy phòng trước <strong>48 giờ</strong> nhận phòng — hoàn
-            tiền 100%.
+            Cọc trước <strong>15%</strong> - Miễn phí hủy phòng trước{" "}
+            <strong>48 giờ</strong> nhận phòng - hoàn tiền <strong>100%</strong>
+            .
           </p>
         </div>
       </div>

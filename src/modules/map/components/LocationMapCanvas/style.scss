@@ -1,0 +1,82 @@
+@use "@/variables" as *;
+
+.location-map-canvas {
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 640px;
+
+  .leaflet-top,
+  .leaflet-bottom {
+    z-index: 675;
+  }
+
+  @media (max-width: 992px) {
+    min-height: 480px;
+  }
+
+  @media (max-width: 576px) {
+    min-height: 420px;
+  }
+}
+
+.location-map-canvas__popup-wrapper {
+  .leaflet-popup-content-wrapper {
+    padding: 0 !important;
+    overflow: hidden;
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+    background: transparent;
+  }
+
+  .leaflet-popup-content {
+    margin: 0 !important;
+    width: 240px !important;
+
+    .location-card {
+      border: none;
+      box-shadow: none;
+      margin: 0;
+      width: 100%;
+      border-radius: 12px;
+    }
+  }
+}
+
+.location-map-canvas__search-marker {
+  span {
+    display: block;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 4px solid #fff;
+    background: #1677ff;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.35);
+  }
+}
+
+.location-map-canvas__location-marker {
+  background: none !important;
+  border: none !important;
+  transition: transform 0.15s ease, filter 0.15s ease;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.3));
+
+  &--highlighted {
+    z-index: 1000 !important;
+    transform: scale(1.2);
+    transform-origin: bottom center;
+    /* Dịch màu sang đỏ, tăng độ rực rỡ, giảm độ sáng một chút để bớt hồng sến, sau đó phủ bóng đỏ */
+    filter: hue-rotate(160deg) saturate(300%) brightness(85%) drop-shadow(0 4px 10px rgba(255, 77, 79, 0.4));
+  }
+}
+
+.location-map-canvas__map-skeleton {
+  position: absolute;
+  inset: 0;
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.8);
+  border-radius: 8px;
+}

@@ -10,6 +10,7 @@ import {
   DEFAULT_LOCATION_LATITUDE,
   DEFAULT_LOCATION_LONGITUDE,
 } from "@shared/constants/location";
+import { LocationCard } from "@shared/components/LocationCard";
 import type { LocationListItem } from "../../types";
 import "./style.scss";
 
@@ -18,6 +19,7 @@ const DefaultIcon = L.icon({
   shadowUrl: iconShadow,
   iconSize: [25, 41],
   iconAnchor: [12, 41],
+  popupAnchor: [1, -34],
 });
 
 L.Marker.prototype.options.icon = DefaultIcon;
@@ -29,12 +31,8 @@ interface LocationListMapProps {
 
 interface MappedLocation {
   id: string | number;
-  name: string;
-  image?: string;
-  price: number;
-  priceUnit?: string;
-  address?: string;
   position: [number, number];
+  original: LocationListItem;
 }
 
 const parseCoordinate = (value?: string | number | null) => {
@@ -43,9 +41,6 @@ const parseCoordinate = (value?: string | number | null) => {
 
   return Number.isFinite(parsed) ? parsed : undefined;
 };
-
-const formatPrice = (price: number, unit?: string) =>
-  `${price.toLocaleString()} VND${unit ? `/${unit}` : ""}`;
 
 const FitMapToLocations = ({
   positions,
@@ -91,12 +86,8 @@ export const LocationListMap = ({
 
           return {
             id: location.id,
-            name: location.name,
-            image: location.thumbnailMedia?.url,
-            price: location.price,
-            priceUnit: location.priceUnit,
-            address: location.address?.fullAddress,
             position: [lat, lng],
+            original: location,
           };
         })
         .filter(
@@ -114,10 +105,10 @@ export const LocationListMap = ({
     return (
       <div className="location-list-map__empty">
         <p className="location-list-map__empty-title">
-          Chua co dia diem nao co toa do de hien thi tren ban do
+          Chưa có địa điểm nào có tọa độ để hiển thị trên bản đồ
         </p>
         <p className="location-list-map__empty-description">
-          Hay thu bo loc khac hoac kiem tra du lieu dia chi cua phong.
+          Hãy thử bộ lọc khác hoặc kiểm tra dữ liệu địa chỉ của phòng.
         </p>
       </div>
     );
@@ -138,33 +129,11 @@ export const LocationListMap = ({
 
         {mappedLocations.map((location) => (
           <Marker key={location.id} position={location.position}>
-            <Popup>
-              <div className="location-list-map__popup">
-                {location.image && (
-                  <img
-                    className="location-list-map__popup-image"
-                    src={location.image}
-                    alt=""
-                  />
-                )}
-                <h3 className="location-list-map__popup-title">
-                  {location.name}
-                </h3>
-                <p className="location-list-map__popup-address">
-                  <EnvironmentOutlined /> {location.address}
-                </p>
-                <p className="location-list-map__popup-price">
-                  <TagOutlined />{" "}
-                  {formatPrice(location.price, location.priceUnit)}
-                </p>
-                <Button
-                  type="primary"
-                  block
-                  onClick={() => onOpenDetail(location.id)}
-                >
-                  Xem chi tiet
-                </Button>
-              </div>
+            <Popup className="location-list-map__popup-wrapper">
+              <LocationCard
+                location={location.original}
+                onClick={onOpenDetail}
+              />
             </Popup>
           </Marker>
         ))}

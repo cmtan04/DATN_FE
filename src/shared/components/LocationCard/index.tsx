@@ -15,12 +15,13 @@ export interface LocationCardProps {
   onClick?: (id: string | number) => void;
   onViewDetail?: (id: string | number) => void;
 }
+const { Text } = Typography;
 
 const DEFAULT_ADDRESS = "Chua cap nhat dia chi";
 const DEFAULT_TYPE = "Chua phan loai";
 
 const formatLocationPrice = (price: number, priceUnit: string) =>
-  `${price.toLocaleString("vi-VN")} ${priceUnit}`;
+  ` ${price.toLocaleString("vi-VN")} VND/đêm`;
 
 export const LocationCard = ({
   location,
@@ -32,7 +33,10 @@ export const LocationCard = ({
 
   const title = location.name;
   const address = location.address?.fullAddress ?? DEFAULT_ADDRESS;
-  const priceLabel = formatLocationPrice(location.price, location.priceUnit);
+  const priceLabel = formatLocationPrice(
+    location.price,
+    location.type?.typeUnit ?? "",
+  );
   const areaLabel = `${location.area} m2`;
   const typeLabel = location.type?.name ?? DEFAULT_TYPE;
   const imageUrl = location.thumbnailMedia?.url
@@ -107,13 +111,26 @@ export const LocationCard = ({
             </Tag>
             <Tag>{areaLabel}</Tag>
             {shouldShowMaxGuestCount && (
-              <Tag icon={<TeamOutlined />}>Toi da {maxGuestCount} khach</Tag>
+              <Tag icon={<TeamOutlined />}>Tối đa {maxGuestCount} khách</Tag>
             )}
           </div>
         </div>
 
         <div className="location-card__footer">
-          <span className="location-card__price">{priceLabel}</span>
+          <div className="widgetPrice">
+            <Text className="per" type="secondary">
+              Giá mỗi đêm đã bao gồm thuế
+            </Text>
+          </div>
+          <div className="widgetPrice">
+            <Text className="main" strong>
+              {location.price.toLocaleString()}
+            </Text>
+            <Text className="per" type="secondary">
+              <span> </span>
+              vnd
+            </Text>
+          </div>
         </div>
       </div>
     </Card>

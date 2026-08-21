@@ -1,10 +1,4 @@
-import {
-  App as AntdApp,
-  Button,
-  Checkbox,
-  Form,
-  Typography,
-} from "antd";
+import { App as AntdApp, Button, Checkbox, Form, Typography } from "antd";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 const hasHistoryEntry = () => {
@@ -32,7 +26,7 @@ export const SignIn = () => {
     try {
       await signIn(values);
       message.success("Đăng nhập thành công.");
-      
+
       if (hasHistoryEntry()) {
         navigate(-1);
       } else {

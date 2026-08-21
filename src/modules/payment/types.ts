@@ -33,6 +33,7 @@ export interface CheckoutPaymentRequest {
 export interface CheckoutPaymentResponse {
   bookingId: number;
   paymentId: number;
+  amount: number;
   checkoutUrl: string;
   qrCode: string;
   status: PaymentStatus;
@@ -47,4 +48,26 @@ export interface PaymentCheckUpdateResponse {
   currency: string;
   checkoutUrl?: string | null;
   qrCode?: string | null;
+}
+
+/** SSE event data pushed by backend when payment status changes */
+export interface PaymentStreamEvent {
+  paymentId: number;
+  bookingId: number;
+  paymentStatus: PaymentStatus;
+  bookingStatus: BookingStatus;
+}
+
+/** State passed via navigate to PaymentQRCode page */
+export interface PaymentQRCodeState {
+  qrCode: string;
+  bookingId: number;
+  paymentId: number;
+  amount: number;
+  currency: string;
+  locationId?: number | string;
+  accountName: string;
+  accountNumber: string;
+  bankName?: string;
+  description?: string;
 }

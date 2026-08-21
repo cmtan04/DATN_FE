@@ -20,6 +20,7 @@ export const LocationDetailHeader = ({
   return (
     <div className="hotelHeader">
       <h1>{location.name}</h1>
+      <p className="description">{location.description}</p>
       <div className="meta">
         <div className="ratingBadge">
           <Rate disabled defaultValue={1} count={1} className="rateStar" />

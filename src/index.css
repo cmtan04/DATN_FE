@@ -1,6 +1,6 @@
 :root {
   --bg: #fff;
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --sans: system-ui, "Segoe UI", Roboto, sans-serif;
 
   font: 18px/145% var(--sans);
   color: #333;

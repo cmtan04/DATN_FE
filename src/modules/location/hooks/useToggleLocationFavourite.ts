@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { HOME_QUERY_KEYS } from "@/shared/constants/queryKeys";
 import { toggleFavoriteLocation } from "../api/location.api";
 import { LOCATION_QUERY_KEYS } from "../constants/queryKeys";
-import type { LocationDetail } from "../types";
+import type { LocationDetail, GetLocationsResponse, LocationListItem } from "../types";
 import { useAuth } from "@/shared/hooks/useAuth";
 import { message } from "antd";
 
@@ -23,15 +23,38 @@ export const useToggleLocationFavourite = (
             : currentLocation,
       );
 
-      void queryClient.invalidateQueries({
-        queryKey: HOME_QUERY_KEYS.featuredLocations,
-      });
-      void queryClient.invalidateQueries({
-        queryKey: HOME_QUERY_KEYS.newLocations,
-      });
-      void queryClient.invalidateQueries({
-        queryKey: LOCATION_QUERY_KEYS.all,
-      });
+      const updateListItem = (loc: LocationListItem) =>
+        loc.id === id ? { ...loc, isFavourite: response.isFavourite } : loc;
+
+      queryClient.setQueriesData<LocationListItem[]>(
+        { queryKey: HOME_QUERY_KEYS.featuredLocations },
+        (oldData) => oldData?.map(updateListItem),
+      );
+
+      queryClient.setQueriesData<LocationListItem[]>(
+        { queryKey: HOME_QUERY_KEYS.newLocations },
+        (oldData) => oldData?.map(updateListItem),
+      );
+
+      const updatePaginatedList = (
+        oldData: GetLocationsResponse | undefined,
+      ) => {
+        if (!oldData || !oldData.data) return oldData;
+        return {
+          ...oldData,
+          data: oldData.data.map(updateListItem),
+        };
+      };
+
+      queryClient.setQueriesData<GetLocationsResponse>(
+        { queryKey: ["locations", "list"] },
+        updatePaginatedList,
+      );
+
+      queryClient.setQueriesData<GetLocationsResponse>(
+        { queryKey: ["locations", "map"] },
+        updatePaginatedList,
+      );
     },
   });
 

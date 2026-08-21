@@ -2,7 +2,6 @@ import type {
   LocationAddress,
   LocationDetail,
   LocationMedia,
-  LocationServiceItem,
 } from "../types";
 import { resolveMediaUrl } from "./media";
 
@@ -63,10 +62,6 @@ export const getLocationDescriptionMediaItems = (
     ) ?? []
   );
 };
-
-export const getLocationServiceDescription = (
-  service: LocationServiceItem,
-) => (service.isFree ? "Mien phi" : "Dich vu tinh phi");
 
 export const getLocationDisplayAddresses = (
   location: LocationDetail,

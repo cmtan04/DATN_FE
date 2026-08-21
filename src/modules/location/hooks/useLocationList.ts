@@ -26,9 +26,6 @@ export const useLocationList = () => {
 
     hasHandledState.current = true;
     const params = new URLSearchParams(searchParams);
-    if (routeState.location) {
-      params.set("region", routeState.location);
-    }
     if (routeState.guestCount) {
       params.set("guestCount", routeState.guestCount);
     }
@@ -40,6 +37,10 @@ export const useLocationList = () => {
   }, [location.state, navigate, searchParams]);
 
   const filter = parseFilterFromURL(searchParams);
+  if (!filter.sortBy) {
+    filter.sortBy = "averageRating";
+    filter.sortOrder = "DESC";
+  }
 
   const {
     data: locationData,

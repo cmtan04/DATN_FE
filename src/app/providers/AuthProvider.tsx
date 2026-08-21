@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { isAxiosError } from "axios";
 import { authApi } from "@modules/auth/api/auth.api";
 import { getAuthErrorMessage } from "@modules/auth/api/auth.errors";
 import {
@@ -10,6 +11,9 @@ import { ROUTER_PATH } from "@app/router";
 import { userApi } from "@modules/user/api/user.api";
 import { HOME_QUERY_KEYS } from "@/shared/constants/queryKeys";
 import { LOCATION_QUERY_KEYS } from "@modules/location/constants/queryKeys";
+import {
+  AUTH_SESSION_EXPIRED_EVENT,
+} from "@/shared/services/axiosClient";
 import type {
   AuthRedirectLocation,
   AuthResponse,
@@ -32,6 +36,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   const [user, setUser] = useState<User | null>(null);
   const [hasToken, setHasToken] = useState(() => authApi.hasAccessToken());
   const [authError, setAuthError] = useState("");
+  const [isSessionExpiredOpen, setIsSessionExpiredOpen] = useState(false);
   const [loginRequiredRoute, setLoginRequiredRoute] =
     useState<AuthRedirectLocation | null>(null);
   const [loginRequiredSource, setLoginRequiredSource] =
@@ -51,9 +56,11 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       try {
         return await userApi.getCurrentUser();
       } catch (error) {
-        clearAuthToken();
-        setHasToken(false);
-        setUser(null);
+        if (isAxiosError(error) && error.response?.status === 401) {
+          clearAuthToken();
+          setHasToken(false);
+          setUser(null);
+        }
         throw error;
       }
     },
@@ -93,6 +100,13 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     onSuccess: (response) => {
       persistAuthenticatedSession(response);
       invalidateAuthSensitiveLocationQueries();
+      
+      if (response.user) {
+        setUser(response.user);
+        queryClient.setQueryData(currentUserQueryKey, response.user);
+      } else {
+        void queryClient.invalidateQueries({ queryKey: currentUserQueryKey });
+      }
     },
     onError: (error) => {
       setAuthError(getAuthErrorMessage(error));
@@ -107,6 +121,13 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     onSuccess: (response) => {
       persistAuthenticatedSession(response);
       invalidateAuthSensitiveLocationQueries();
+
+      if (response.user) {
+        setUser(response.user);
+        queryClient.setQueryData(currentUserQueryKey, response.user);
+      } else {
+        void queryClient.invalidateQueries({ queryKey: currentUserQueryKey });
+      }
     },
     onError: (error) => {
       setAuthError(getAuthErrorMessage(error));
@@ -179,6 +200,27 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     setLoginRequiredSource(null);
   }, [loginRequiredRoute, loginRequiredSource]);
 
+  useEffect(() => {
+    const handleSessionExpiredEvent = () => {
+      setUser(null);
+      setHasToken(false);
+      setIsSessionExpiredOpen(true);
+      queryClient.removeQueries({ queryKey: currentUserQueryKey });
+    };
+
+    window.addEventListener(AUTH_SESSION_EXPIRED_EVENT, handleSessionExpiredEvent);
+    return () => {
+      window.removeEventListener(
+        AUTH_SESSION_EXPIRED_EVENT,
+        handleSessionExpiredEvent,
+      );
+    };
+  }, [queryClient]);
+
+  const closeSessionExpiredModal = useCallback(() => {
+    setIsSessionExpiredOpen(false);
+  }, []);
+
   const clearSuppressedLoginRequired = useCallback(() => {
     setSuppressedLoginRequiredRoute(null);
   }, []);
@@ -195,6 +237,8 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       loginRequiredRoute,
       loginRequiredSource,
       suppressedLoginRequiredRoute,
+      isSessionExpiredOpen,
+      closeSessionExpiredModal,
       setUser,
       signIn,
       signUp,
@@ -208,6 +252,8 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       clearSuppressedLoginRequired,
       authError,
       closeLoginRequired,
+      closeSessionExpiredModal,
+      isSessionExpiredOpen,
       user,
       currentUserQuery.isFetching,
       hasToken,

@@ -8,6 +8,7 @@ import type {
   CreateBookingRequest,
 } from "../types";
 import { LocationEndpoint } from "./location.endpoints";
+import type { CreateBookingResponse } from "@/shared/types";
 
 export type LocationQueryFilter = Omit<
   Partial<GetLocationsQuery>,
@@ -41,7 +42,10 @@ export const getAllLocationType = async (): Promise<LocationType[]> => {
     LocationEndpoint.GET_ALL_LOCATION_TYPE,
   );
 
-  return [{ id: 0, name: "Tất cả", code: "ALL" }, ...response.data];
+  return [
+    { id: 0, name: "Tất cả", code: "ALL", typeUnit: "" },
+    ...response.data,
+  ];
 };
 
 export const getLocationByFilter = async (
@@ -109,7 +113,7 @@ export const getAvailableRooms = async (params: {
 
 export const createBooking = async (
   params: CreateBookingRequest,
-): Promise<{ checkoutUrl: string; bookingId: number }> => {
+): Promise<CreateBookingResponse> => {
   const response = await axiosClient.post(
     LocationEndpoint.CREATE_BOOKING,
     params,

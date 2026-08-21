@@ -11,7 +11,7 @@ const getServicePriceLabel = (service: LocationServiceItem) => {
   const price = Number(service.price ?? 0);
 
   if (service.isFree || !price) {
-    return "Mien phi";
+    return "Miễn phí";
   }
 
   return formatLocationPrice(service.price, service.priceUnit);

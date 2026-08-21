@@ -20,3 +20,25 @@ export interface ChangePasswordPayload {
   currentPassword: string;
   newPassword: string;
 }
+
+export type BookingStatus = "pending" | "confirmed" | "completed" | "cancelled";
+
+export type Booking = {
+  id: string;
+  hotelId: number;
+  hotelName: string;
+  hotelImg: string;
+  hotelLocation: string;
+  roomName: string;
+  roomSize: string;
+  checkIn: string;
+  checkOut: string;
+  nights: number;
+  guests: number;
+  pricePerNight: number;
+  subtotal: number;
+  total: number;
+  status: BookingStatus;
+  bookedAt: string;
+  confirmationCode: string;
+};

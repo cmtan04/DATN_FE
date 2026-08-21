@@ -2,8 +2,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { ROUTER_PATH } from "@app/router/routes";
-import { getLocationByFilter } from "@modules/location/api/location.api";
-import { LOCATION_QUERY_KEYS } from "@modules/location/constants/queryKeys";
+import { getLocationByFilter, LOCATION_QUERY_KEYS } from "@modules/location";
 
 export const useUserFavoritesList = () => {
   const navigate = useNavigate();
