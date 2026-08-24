@@ -10,6 +10,11 @@ import {
 } from "react-leaflet";
 import icon from "leaflet/dist/images/marker-icon.png";
 import iconShadow from "leaflet/dist/images/marker-shadow.png";
+import {
+  MAP_TILE_ATTRIBUTION,
+  MAP_TILE_SUBDOMAINS,
+  MAP_TILE_URL,
+} from "@shared/constants/map";
 import type { LocationDetail } from "../../../types";
 import "./style.scss";
 
@@ -67,8 +72,9 @@ export const LocationDetailMap = ({ location }: LocationDetailMapProps) => {
       >
         <RefreshMapSize lat={position[0]} lng={position[1]} />
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          attribution={MAP_TILE_ATTRIBUTION}
+          url={MAP_TILE_URL}
+          subdomains={MAP_TILE_SUBDOMAINS}
         />
         <Marker position={position} />
         <ZoomControl position="topleft" />

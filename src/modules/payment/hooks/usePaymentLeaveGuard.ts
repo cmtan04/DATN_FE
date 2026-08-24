@@ -1,26 +1,29 @@
-import { useEffect, useState, useCallback, useRef } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useEffect, useState, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import { App as AntdApp } from "antd";
-import { userApi } from "@modules/user/api/user.api";
+import { ROUTER_PATH } from "@app/router/routes";
+import { cancelBooking } from "@/modules/payment/api/payment.api";
+
+const toAbsolutePath = (path: string) =>
+  path.startsWith("/") ? path : `/${path}`;
 
 interface UsePaymentLeaveGuardProps {
   enabled: boolean;
-  bookingId?: string;
+  bookingCode?: string;
+  locationId?: string | number;
 }
 
 export const usePaymentLeaveGuard = ({
   enabled,
-  bookingId,
+  bookingCode,
+  locationId,
 }: UsePaymentLeaveGuardProps) => {
   const navigate = useNavigate();
-  const location = useLocation();
   const { message } = AntdApp.useApp();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
   const [pendingTarget, setPendingTarget] = useState<string | null>(null);
-
-  const isSettingUpRef = useRef(false);
 
   // 1. Browser reload / tab close (beforeunload)
   useEffect(() => {
@@ -38,42 +41,25 @@ export const usePaymentLeaveGuard = ({
     };
   }, [enabled]);
 
-  // 2. React Router Browser Back / Forward guard
+  // 2. Browser Back / Forward guard using popstate
   useEffect(() => {
     if (!enabled) return;
 
-    const state = location.state as Record<string, unknown> | null;
+    // Push a dummy history state entry to trap the back button
+    window.history.pushState({ isPaymentGuard: true }, "", window.location.href);
 
-    if (state?._isTrap && !isSettingUpRef.current) {
-      // User fell into the trap (clicked Back)
-      setIsModalOpen(true);
+    const handlePopState = () => {
+      // Re-push current state immediately to keep user on the page
+      window.history.pushState({ isPaymentGuard: true }, "", window.location.href);
       setPendingTarget("BACK");
+      setIsModalOpen(true);
+    };
 
-      // Push them forward again so they stay trapped
-      navigate(".", {
-        state: { ...state, _isTrap: false, _guardActive: true },
-      });
-      return;
-    }
-
-    if (!state?._guardActive && !state?._isTrap && !isSettingUpRef.current) {
-      isSettingUpRef.current = true;
-      
-      // 1. Replace current state to be the trap
-      navigate(".", {
-        replace: true,
-        state: { ...state, _isTrap: true, _guardActive: false },
-      });
-      
-      // 2. Push a new state to be the active one
-      setTimeout(() => {
-        navigate(".", {
-          state: { ...state, _isTrap: false, _guardActive: true },
-        });
-        isSettingUpRef.current = false;
-      }, 50);
-    }
-  }, [enabled, location, navigate]);
+    window.addEventListener("popstate", handlePopState);
+    return () => {
+      window.removeEventListener("popstate", handlePopState);
+    };
+  }, [enabled]);
 
   // 3. Document link click interception for in-app navigation
   useEffect(() => {
@@ -81,20 +67,29 @@ export const usePaymentLeaveGuard = ({
 
     const handleDocumentClick = (event: MouseEvent) => {
       const target = (event.target as HTMLElement).closest("a");
-      if (target) {
-        const href = target.getAttribute("href");
-        // Only intercept internal links (not anchors or external JS links)
+      if (!target) return;
+
+      const targetAttr = target.getAttribute("target");
+      if (targetAttr === "_blank") return;
+
+      const href = target.getAttribute("href");
+      if (!href || href.startsWith("#") || href.startsWith("javascript:")) return;
+
+      try {
+        const url = new URL(href, window.location.origin);
         if (
-          href &&
-          !href.startsWith("#") &&
-          !href.startsWith("javascript:") &&
-          href !== window.location.pathname
+          url.origin === window.location.origin &&
+          (url.pathname !== window.location.pathname ||
+            url.search !== window.location.search)
         ) {
           event.preventDefault();
           event.stopPropagation();
-          setPendingTarget(href);
+          const targetPath = `${url.pathname}${url.search}${url.hash}`;
+          setPendingTarget(targetPath);
           setIsModalOpen(true);
         }
+      } catch {
+        // Ignored
       }
     };
 
@@ -106,7 +101,7 @@ export const usePaymentLeaveGuard = ({
 
   // Confirm leave & cancel deposit payment
   const handleConfirmLeave = useCallback(async () => {
-    if (!bookingId) {
+    if (!bookingCode) {
       setIsModalOpen(false);
       return;
     }
@@ -114,7 +109,10 @@ export const usePaymentLeaveGuard = ({
     setIsCancelling(true);
 
     try {
-      await userApi.cancelBooking(bookingId);
+      await cancelBooking({
+        bookingCode,
+        reason: "Khách hàng rời khỏi trang thanh toán",
+      });
       message.success("Đã hủy thanh toán cọc thành công.");
       setIsModalOpen(false);
 
@@ -122,19 +120,24 @@ export const usePaymentLeaveGuard = ({
       setPendingTarget(null);
 
       if (target === "BACK") {
-        // Go back in history
-        navigate(-2);
+        navigate(toAbsolutePath(ROUTER_PATH.PAYMENT_CANCELLED), {
+          replace: true,
+          state: { locationId },
+        });
       } else if (target) {
         navigate(target);
       } else {
-        navigate("/");
+        navigate(toAbsolutePath(ROUTER_PATH.PAYMENT_CANCELLED), {
+          replace: true,
+          state: { locationId },
+        });
       }
     } catch {
       message.error("Không thể hủy thanh toán cọc. Vui lòng thử lại.");
     } finally {
       setIsCancelling(false);
     }
-  }, [bookingId, message, navigate, pendingTarget]);
+  }, [bookingCode, locationId, message, navigate, pendingTarget]);
 
   // Cancel leave modal & stay on payment page
   const handleCancelLeave = useCallback(() => {

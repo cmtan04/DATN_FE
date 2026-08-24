@@ -78,8 +78,8 @@ export function UserBookingsPage() {
   };
 
   const cancelMutation = useMutation({
-    mutationFn: (bookingId: string | number) =>
-      userApi.cancelBooking(bookingId),
+    mutationFn: (bookingCode: string | number) =>
+      userApi.cancelBooking(String(bookingCode)),
     onSuccess: () => {
       msgApi.success(
         "Đã hủy đặt phòng thành công. Hoàn tiền trong 3–5 ngày làm việc.",

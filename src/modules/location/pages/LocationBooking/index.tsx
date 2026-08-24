@@ -5,7 +5,6 @@ import {
 import { Button, Descriptions, Form, Input, Result, Spin, Flex } from "antd";
 import dayjs from "dayjs";
 import { useParams } from "react-router-dom";
-import type { Booking } from "../../types";
 import { BookingSummary } from "../../components/BookingSummary";
 import { useBookingFlow } from "../../hooks/useBookingFlow";
 import "./style.scss";
@@ -98,6 +97,13 @@ export const LocationBooking = () => {
               size="middle"
               className="lb-descriptions"
             >
+              {bookingParams.bookingCode && (
+                <Descriptions.Item label="Mã đặt phòng">
+                  <strong style={{ color: "#1677ff" }}>
+                    {bookingParams.bookingCode}
+                  </strong>
+                </Descriptions.Item>
+              )}
               <Descriptions.Item label="Ngày nhận phòng">
                 {dayjs(bookingParams.startDate).format("DD/MM/YYYY")}
               </Descriptions.Item>
@@ -157,7 +163,7 @@ export const LocationBooking = () => {
         <aside className="location-booking__summary">
           <BookingSummary
             location={location}
-            booking={bookingParams as Booking}
+            booking={bookingParams}
           />
         </aside>
       </div>

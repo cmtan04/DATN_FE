@@ -2,7 +2,8 @@ import { axiosClient } from "@shared/services/axiosClient";
 import type {
   CheckoutPaymentRequest,
   CheckoutPaymentResponse,
-  PaymentCheckUpdateResponse,
+  CancelBookingRequest,
+  CancelBookingResponse,
 } from "../types";
 import { PaymentEndpoint } from "./payment.endpoints";
 
@@ -17,12 +18,12 @@ export const createCheckout = async (
   return response.data;
 };
 
-export const checkPaymentUpdate = async (
-  token: string,
-  cancel?: boolean,
-): Promise<PaymentCheckUpdateResponse> => {
-  const response = await axiosClient.get<PaymentCheckUpdateResponse>(
-    PaymentEndpoint.CHECK_UPDATE(token, cancel),
+export const cancelBooking = async (
+  payload: CancelBookingRequest,
+): Promise<CancelBookingResponse> => {
+  const response = await axiosClient.post<CancelBookingResponse>(
+    PaymentEndpoint.CANCEL_BOOKING,
+    payload,
   );
 
   return response.data;

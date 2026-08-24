@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { App as AntdApp } from "antd";
 import { ROUTER_PATH } from "@app/router/routes";
 import { useAuth } from "@/shared/hooks/useAuth";
 import { useLocationDetail } from "./useLocationDetail";
-import { useLocationBooking } from "./useLocationBooking";
+import { createCheckout } from "@/modules/payment/api/payment.api";
 import { useBookingStore } from "../store/useBookingStore";
 
 type LocationBookingFormValues = {
@@ -25,10 +25,12 @@ const getUserPhoneNumber = (
 export const useBookingFlow = (id: string | undefined) => {
   const { message } = AntdApp.useApp();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { user } = useAuth();
 
   const {
     locationId,
+    bookingCode: storeBookingCode,
     startDate,
     endDate,
     rooms,
@@ -37,14 +39,20 @@ export const useBookingFlow = (id: string | undefined) => {
     currency,
   } = useBookingStore();
 
+  const activeBookingCode =
+    searchParams.get("bookingCode") || storeBookingCode;
+
   const isBookingValid =
-    locationId === Number(id) && startDate && endDate && rooms > 0;
+    locationId === Number(id) &&
+    startDate &&
+    endDate &&
+    rooms > 0 &&
+    Boolean(activeBookingCode);
 
   const { location, errorMessage, isError, isLoading, refetch } =
     useLocationDetail(id, {
       includeSimilar: false,
     });
-  const { createBooking } = useLocationBooking();
 
   const [isUpdating, setIsUpdating] = useState(false);
 
@@ -64,32 +72,23 @@ export const useBookingFlow = (id: string | undefined) => {
   };
 
   const handleConfirmAndPay = async (values: LocationBookingFormValues) => {
-    if (!isBookingValid || !location || !user || !startDate || !endDate) return;
+    if (!isBookingValid || !location || !user || !activeBookingCode) return;
 
     try {
       setIsUpdating(true);
-      const checkoutData = await createBooking({
-        locationId: location.id,
-        startDate,
-        endDate,
-        roomNumber: rooms,
-        contactName: getUserFullName(user) || "",
-        contactPhone: getUserPhoneNumber(user) || "",
-        contactEmail: user?.email || "",
+      const checkoutData = await createCheckout({
+        bookingCode: activeBookingCode,
         note: values.note?.trim() || undefined,
-        totalAmount,
-        currency,
       });
-      console.log(checkoutData);
 
       if (checkoutData?.qrCode) {
         navigate(toAbsolutePath(ROUTER_PATH.PAYMENT_QR_CODE), {
           state: {
             qrCode: checkoutData.qrCode,
-            bookingId: checkoutData.bookingId,
-            paymentId: checkoutData.paymentId,
-            amount: checkoutData.amount,
-            currency,
+            orderCode: checkoutData.orderCode,
+            bookingCode: activeBookingCode,
+            amount: checkoutData.ammount,
+            currency: "VND",
             locationId: location.id,
             accountName: checkoutData.accountName,
             accountNumber: checkoutData.accountNumber,
@@ -100,20 +99,33 @@ export const useBookingFlow = (id: string | undefined) => {
       } else {
         message.error("Không thể tạo mã QR thanh toán.");
       }
-    } catch {
-      message.error("Có lỗi xảy ra khi tạo đơn đặt phòng. Vui lòng thử lại.");
+    } catch (error: any) {
+      console.error("Lỗi checkout:", error);
+      const errMsg =
+        error?.response?.data?.message ||
+        "Có lỗi xảy ra khi tạo thanh toán cọc. Vui lòng thử lại.";
+      message.error(errMsg);
     } finally {
       setIsUpdating(false);
     }
   };
 
   const bookingParams = isBookingValid
-    ? { startDate, endDate, roomNumber: rooms, totalAmount, currency }
+    ? {
+        bookingCode: activeBookingCode,
+        startDate,
+        endDate,
+        roomNumber: rooms,
+        totalAmount,
+        deposit,
+        currency,
+      }
     : undefined;
 
   return {
     location,
     user,
+    bookingCode: activeBookingCode,
     bookingParams,
     isUpdating,
     isLoading,

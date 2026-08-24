@@ -157,7 +157,21 @@ export const userApi = {
 
     return { data: mappedData, meta: data.meta };
   },
-  async cancelBooking(bookingId: string | number): Promise<void> {
-    await axiosClient.delete(`/booking/${bookingId}`);
+  async cancelBooking(
+    bookingCode: string,
+    bankInfo?: {
+      bankName?: string;
+      accountNumber?: string;
+      accountHolder?: string;
+      reason?: string;
+    },
+  ): Promise<void> {
+    await axiosClient.post("/transactions/cancel-booking", {
+      bookingCode,
+      reason: bankInfo?.reason || "Người dùng yêu cầu hủy",
+      bankName: bankInfo?.bankName,
+      accountNumber: bankInfo?.accountNumber,
+      accountHolder: bankInfo?.accountHolder,
+    });
   },
 };

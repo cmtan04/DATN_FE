@@ -1,14 +1,9 @@
 export const PaymentEndpoint = {
-  CHECKOUT: "/payments/checkout",
-  CHECK_UPDATE: (token: string, cancel?: boolean) =>
-    `/payments/check-update/${token}${cancel ? "?cancel=true" : ""}`,
+  CHECKOUT: "/transactions/checkout",
+  CANCEL_BOOKING: "/transactions/cancel-booking",
   STREAM: (paymentId: number, token: string) => {
-    const baseURL = import.meta.env.VITE_API_BASE_URL || "";
-    const normalizedBaseURL = baseURL.replace(/\/$/, "");
-    const url = new URL(
-      `${normalizedBaseURL}/payments/stream/${paymentId}`,
-      window.location.origin,
-    );
+    const url = new URL(`http://localhost:8080/transactions/stream`);
+    url.searchParams.set("paymentId", paymentId.toString());
     url.searchParams.set("token", token);
     return url.toString();
   },

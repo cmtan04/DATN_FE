@@ -1,5 +1,6 @@
 import { CheckCircleFilled, CalendarOutlined } from "@ant-design/icons";
 import {
+  App as AntdApp,
   Button,
   Card,
   DatePicker,
@@ -16,6 +17,7 @@ import dayjs from "dayjs";
 import { useEffect, useMemo, useState } from "react";
 import type { LocationDetail } from "../../types";
 import { getAvailableRooms } from "../../api/location.api";
+import { useLocationBooking } from "../../hooks/useLocationBooking";
 import "./styles.scss";
 import { ROUTER_PATH } from "@/app/router/routes";
 import { useProtectedNavigation } from "@shared/hooks/useProtectedNavigation";
@@ -35,7 +37,9 @@ export const LocationBookingSummary = ({
   isOwner,
   location,
 }: LocationBookingSummaryProps) => {
+  const { message } = AntdApp.useApp();
   const navigateToProtectedRoute = useProtectedNavigation();
+  const { createBooking, isCreatingBooking } = useLocationBooking();
 
   const {
     locationId,
@@ -109,21 +113,43 @@ export const LocationBookingSummary = ({
     }
   };
 
-  const handleCreateBooking = () => {
-    if (!canBook) return;
+  const handleCreateBooking = async () => {
+    if (!canBook || !dates?.[0] || !dates?.[1]) return;
 
-    setBookingParams({
-      locationId: location.id,
-      startDate: dates?.[0]?.format("YYYY-MM-DD") || null,
-      endDate: dates?.[1]?.format("YYYY-MM-DD") || null,
-      totalAmount: pricing.total,
-      rooms,
-      currency: location.priceUnit || "VND",
-    });
+    try {
+      const startDateStr = dates[0].format("YYYY-MM-DD");
+      const endDateStr = dates[1].format("YYYY-MM-DD");
 
-    navigateToProtectedRoute(
-      `/${ROUTER_PATH.LOCATION_BOOKING.replace(":id", String(location.id))}`,
-    );
+      const res = await createBooking({
+        locationId: location.id,
+        startDate: startDateStr,
+        endDate: endDateStr,
+        roomNumber: rooms,
+        totalAmount: pricing.total,
+        currency: "vnd",
+      });
+
+      setBookingParams({
+        locationId: location.id,
+        bookingCode: res.bookingCode,
+        startDate: startDateStr,
+        endDate: endDateStr,
+        totalAmount: res.totalAmount || pricing.total,
+        deposit: (res.totalAmount || pricing.total) * 0.15,
+        rooms,
+        currency: res.currency || "VND",
+      });
+
+      navigateToProtectedRoute(
+        `/${ROUTER_PATH.LOCATION_BOOKING.replace(":id", String(location.id))}?bookingCode=${res.bookingCode}`,
+      );
+    } catch (error: any) {
+      console.error("Lỗi tạo booking:", error);
+      const errMsg =
+        error?.response?.data?.message ||
+        "Có lỗi xảy ra khi tạo đặt phòng. Vui lòng thử lại.";
+      message.error(errMsg);
+    }
   };
 
   return (
@@ -245,6 +271,7 @@ export const LocationBookingSummary = ({
                 size="large"
                 style={{ marginTop: 12 }}
                 disabled={!canBook}
+                loading={isCreatingBooking}
                 onClick={handleCreateBooking}
               >
                 Đặt ngay

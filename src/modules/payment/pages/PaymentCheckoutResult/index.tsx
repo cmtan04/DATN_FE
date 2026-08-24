@@ -1,196 +1,97 @@
 import {
   CheckCircleOutlined,
   CloseCircleOutlined,
-  ClockCircleOutlined,
   ExclamationCircleOutlined,
-  ReloadOutlined,
 } from "@ant-design/icons";
-import { Button, Card, Result, Spin } from "antd";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Button, Card, Result } from "antd";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { ROUTER_PATH } from "@app/router/routes";
-import { getPaymentErrorMessage } from "../../utils/paymentErrors";
-import { usePaymentCheckUpdate } from "../../hooks/usePaymentCheckUpdate";
-import { BOOKING_STATUS, PAYMENT_STATUS } from "../../types";
-import type { PaymentCheckUpdateResponse } from "../../types";
+import type { PaymentCheckoutResultState } from "../../types";
 import "./style.scss";
 
 const toAbsolutePath = (path: string) =>
   path.startsWith("/") ? path : `/${path}`;
 
-const formatCurrency = (amount: number, currency: string) =>
-  new Intl.NumberFormat("vi-VN", {
-    style: "currency",
-    currency: currency.toUpperCase(),
-    maximumFractionDigits: 0,
-  }).format(amount);
-
-const getResultCopy = (payment: PaymentCheckUpdateResponse) => {
-  if (
-    payment.paymentStatus === PAYMENT_STATUS.PAID &&
-    payment.bookingStatus === BOOKING_STATUS.CONFIRMED
-  ) {
-    return {
-      status: "success" as const,
-      icon: <CheckCircleOutlined />,
-      title: "Thanh toán thành công",
-      subTitle: "Đơn đặt phòng của bạn đã được xác nhận.",
-    };
-  }
-
-  if (payment.paymentStatus === PAYMENT_STATUS.UNPAID) {
-    return {
-      status: "info" as const,
-      icon: <ClockCircleOutlined />,
-      title: "Thanh toán đang chờ",
-      subTitle: "Giao dịch chưa hoàn tất. Bạn có thể mở lại cổng thanh toán.",
-    };
-  }
-
-  if (payment.paymentStatus === PAYMENT_STATUS.CANCELLED) {
-    return {
-      status: "warning" as const,
-      icon: <CloseCircleOutlined />,
-      title: "Thanh toán đã bị hủy",
-      subTitle: "",
-    };
-  }
-
-  if (payment.paymentStatus === PAYMENT_STATUS.EXPIRED) {
-    return {
-      status: "warning" as const,
-      icon: <ExclamationCircleOutlined />,
-      title: "Thanh toán đã hết hạn",
-      subTitle: "Liên kết thanh toán không còn hiệu lực.",
-    };
-  }
-
-  if (payment.paymentStatus === PAYMENT_STATUS.FAILED) {
-    return {
-      status: "error" as const,
-      icon: <CloseCircleOutlined />,
-      title: "Thanh toán thất bại",
-      subTitle: "Không thể hoàn tất giao dịch thanh toán.",
-    };
-  }
-
-  return {
-    status: "info" as const,
-    icon: <ClockCircleOutlined />,
-    title: "Trạng thái thanh toán",
-    subTitle: "Hệ thống đã ghi nhận trạng thái mới nhất của giao dịch.",
-  };
-};
-
 export const PaymentCheckoutResult = () => {
   const { token } = useParams();
+  const location = useLocation();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const isCancelled = searchParams.get("cancel") === "true";
-  const { data, error, isError, isFetching, refetch } = usePaymentCheckUpdate(
-    token,
-    isCancelled,
-  );
+
+  const state = location.state as PaymentCheckoutResultState | null;
+
+  const isSuccess = token === "success" || state?.status === "success";
+  const isFailed = token === "failed" || state?.status === "failed";
+  const isCancelled = token === "cancel" || state?.status === "cancelled";
+
   const locationsPath = toAbsolutePath(ROUTER_PATH.LOCATIONS);
   const userBookingsPath = toAbsolutePath(ROUTER_PATH.USER_BOOKINGS);
 
+  const getResultDetails = () => {
+    if (isSuccess) {
+      return {
+        status: "success" as const,
+        icon: <CheckCircleOutlined />,
+        title: "Thanh toán cọc thành công!",
+        subTitle: state?.bookingCode
+          ? `Mã đặt phòng ${state.bookingCode} của bạn đã được xác nhận. Chúng tôi đã gửi email xác nhận chi tiết đến bạn.`
+          : "Đơn đặt phòng của bạn đã được xác nhận thành công.",
+      };
+    }
 
-  if (!token) {
-    return (
-      <main className="payment-result">
-        <Result
-          status="404"
-          title="Khong tim thay giao dich"
-          subTitle="Duong dan thanh toan khong hop le."
-          extra={
-            <Button type="primary" onClick={() => navigate(locationsPath)}>
-              Ve danh sach phong
-            </Button>
-          }
-        />
-      </main>
-    );
-  }
+    if (isCancelled) {
+      return {
+        status: "warning" as const,
+        icon: <ExclamationCircleOutlined />,
+        title: "Thanh toán đã bị hủy",
+        subTitle: "Giao dịch thanh toán cọc đã được hủy theo yêu cầu.",
+      };
+    }
 
-  if (isFetching && !data) {
-    return (
-      <main className="payment-result">
-        <div className="payment-result__state">
-          <Spin />
-        </div>
-      </main>
-    );
-  }
+    if (isFailed) {
+      return {
+        status: "error" as const,
+        icon: <CloseCircleOutlined />,
+        title: "Thanh toán thất bại",
+        subTitle:
+          state?.message ||
+          "Không thể hoàn tất giao dịch thanh toán. Vui lòng thử lại sau.",
+      };
+    }
 
-  if (isError) {
-    return (
-      <main className="payment-result">
-        <Result
-          status="error"
-          title="Khong the kiem tra thanh toan"
-          subTitle={getPaymentErrorMessage(error)}
-          extra={[
-            <Button
-              key="retry"
-              icon={<ReloadOutlined />}
-              type="primary"
-              loading={isFetching}
-              onClick={() => void refetch()}
-            >
-              Thu lai
-            </Button>,
-            <Button key="locations" onClick={() => navigate(locationsPath)}>
-              Ve danh sach phong
-            </Button>,
-          ]}
-        />
-      </main>
-    );
-  }
+    return {
+      status: "info" as const,
+      title: "Thông tin giao dịch",
+      subTitle: "Trạng thái giao dịch đặt phòng của bạn.",
+    };
+  };
 
-  if (!data) {
-    return (
-      <main className="payment-result">
-        <Result
-          status="info"
-          title="Chua co du lieu thanh toan"
-          extra={
-            <Button type="primary" onClick={() => navigate(locationsPath)}>
-              Ve danh sach phong
-            </Button>
-          }
-        />
-      </main>
-    );
-  }
-
-  const resultCopy = getResultCopy(data);
-  const isPaidConfirmed =
-    data.paymentStatus === PAYMENT_STATUS.PAID &&
-    data.bookingStatus === BOOKING_STATUS.CONFIRMED;
+  const details = getResultDetails();
 
   return (
     <main className="payment-result">
       <Card className="payment-result__card">
         <Result
-          status={resultCopy.status}
-          icon={resultCopy.icon}
-          title={resultCopy.title}
-          subTitle={resultCopy.subTitle}
+          status={details.status}
+          icon={details.icon}
+          title={details.title}
+          subTitle={details.subTitle}
           extra={[
             <Button
               key="bookings"
               type="primary"
-              onClick={() => navigate("/user/bookings")}
+              onClick={() => navigate(userBookingsPath)}
             >
               Xem lịch sử đặt phòng
             </Button>,
-            <Button key="home" onClick={() => navigate("/locations")}>
+            <Button key="home" onClick={() => navigate(locationsPath)}>
               Khám phá thêm phòng
             </Button>,
-          ].filter(Boolean)}
+          ]}
         />
-
       </Card>
     </main>
   );
 };
+
+export default PaymentCheckoutResult;
+

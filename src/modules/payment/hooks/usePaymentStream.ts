@@ -69,7 +69,7 @@ const isPaymentStreamEvent = (
   return (
     typeof event.paymentId === "number" &&
     typeof event.bookingId === "number" &&
-    typeof event.paymentStatus === "string" &&
-    typeof event.bookingStatus === "string"
+    event.paymentStatus !== undefined &&
+    event.bookingStatus !== undefined
   );
 };

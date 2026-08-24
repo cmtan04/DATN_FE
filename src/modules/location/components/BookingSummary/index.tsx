@@ -5,9 +5,19 @@ import { useMemo } from "react";
 import dayjs from "dayjs";
 import "./style.scss";
 
+export interface BookingSummaryData {
+  startDate: string | Date;
+  endDate: string | Date;
+  roomNumber: number;
+  totalAmount?: number;
+  deposit?: number;
+  currency: string;
+  bookingCode?: string | null;
+}
+
 interface BookingSummaryProps {
   location: LocationDetail;
-  booking: Booking;
+  booking: BookingSummaryData;
 }
 
 export const BookingSummary = ({ location, booking }: BookingSummaryProps) => {

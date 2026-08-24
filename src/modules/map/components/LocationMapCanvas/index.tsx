@@ -7,6 +7,11 @@ import {
   TileLayer,
   ZoomControl,
 } from "react-leaflet";
+import {
+  MAP_TILE_ATTRIBUTION,
+  MAP_TILE_SUBDOMAINS,
+  MAP_TILE_URL,
+} from "@shared/constants/map";
 import type { LocationListItem } from "../../../location/types";
 import type { MapCoordinates } from "../../types";
 import { getLocationMapPosition } from "../../utils/locationMap";
@@ -70,8 +75,9 @@ export const LocationMapCanvas = ({
       onCoordinateSelect={onCoordinateSelect}
     />
     <TileLayer
-      attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-      url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+      attribution={MAP_TILE_ATTRIBUTION}
+      url={MAP_TILE_URL}
+      subdomains={MAP_TILE_SUBDOMAINS}
     />
     <Circle
       center={center}

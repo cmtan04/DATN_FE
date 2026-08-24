@@ -1,10 +1,15 @@
 import { useMutation } from "@tanstack/react-query";
 import { createBooking } from "../api/location.api";
-import type { CreateBookingRequest } from "../types";
+import { cancelBooking } from "@/modules/payment/api/payment.api";
+import type { CreateBookingRequest, CreateBookingResponse } from "../types";
+import type { CancelBookingRequest, CancelBookingResponse } from "@/modules/payment/types";
 
 export const useLocationBooking = () => {
-
-  const createBookingMutation = useMutation({
+  const createBookingMutation = useMutation<
+    CreateBookingResponse,
+    Error,
+    CreateBookingRequest
+  >({
     mutationFn: (params: CreateBookingRequest) => {
       return createBooking({
         ...params,
@@ -13,22 +18,20 @@ export const useLocationBooking = () => {
     },
   });
 
-  const cancelBookingMutation = useMutation({
-    mutationFn: async (bookingId: string | number) => {
-      const { userApi } = await import("@modules/user/api/user.api");
-      return userApi.cancelBooking(bookingId);
-    },
-    onSuccess: () => {
-      // Handle successful booking cancellation, e.g., show a success message or refresh booking list
-      alert("Booking cancelled successfully!");
-    },
-    onError: () => {
-      // Handle errors, e.g., show an error message
-      alert("Failed to cancel booking. Please try again.");
+  const cancelBookingMutation = useMutation<
+    CancelBookingResponse,
+    Error,
+    CancelBookingRequest
+  >({
+    mutationFn: (params: CancelBookingRequest) => {
+      return cancelBooking(params);
     },
   });
+
   return {
     createBooking: createBookingMutation.mutateAsync,
+    isCreatingBooking: createBookingMutation.isPending,
     cancelBooking: cancelBookingMutation.mutateAsync,
+    isCancellingBooking: cancelBookingMutation.isPending,
   };
 };

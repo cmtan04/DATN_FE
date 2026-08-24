@@ -15,6 +15,7 @@ export type {
   GetAvailableRoomsRequest,
   GetAvailableRoomsResponse,
   CreateBookingRequest,
+  CreateBookingResponse,
   Booking,
   UpdateLocationContentPayload,
   UpdateLocationServicePayload,

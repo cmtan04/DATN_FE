@@ -130,7 +130,9 @@ export function BookingCard({
                   okText="Xác nhận hủy"
                   cancelText="Giữ lại"
                   okButtonProps={{ danger: true }}
-                  onConfirm={() => onCancel(booking.id)}
+                  onConfirm={() =>
+                    onCancel(booking.confirmationCode || booking.id)
+                  }
                   placement="topRight"
                 >
                   <Button danger icon={<CloseCircleOutlined />} block>

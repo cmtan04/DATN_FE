@@ -10,6 +10,11 @@ import {
   DEFAULT_LOCATION_LATITUDE,
   DEFAULT_LOCATION_LONGITUDE,
 } from "@shared/constants/location";
+import {
+  MAP_TILE_ATTRIBUTION,
+  MAP_TILE_SUBDOMAINS,
+  MAP_TILE_URL,
+} from "@shared/constants/map";
 import { LocationCard } from "@shared/components/LocationCard";
 import type { LocationListItem } from "../../types";
 import "./style.scss";
@@ -123,8 +128,9 @@ export const LocationListMap = ({
       >
         <FitMapToLocations positions={positions} />
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          attribution={MAP_TILE_ATTRIBUTION}
+          url={MAP_TILE_URL}
+          subdomains={MAP_TILE_SUBDOMAINS}
         />
 
         {mappedLocations.map((location) => (

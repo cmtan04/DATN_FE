@@ -21,7 +21,7 @@ import {
   WarningOutlined,
 } from "@ant-design/icons";
 import { ROUTER_PATH } from "@app/router/routes";
-import { userApi } from "@modules/user";
+import { cancelBooking } from "../../api/payment.api";
 import { usePaymentStream, usePaymentLeaveGuard } from "../../hooks";
 import { PAYMENT_STATUS } from "../../types";
 import type { PaymentQRCodeState, PaymentStreamEvent } from "../../types";
@@ -52,36 +52,48 @@ export const PaymentQRCode = () => {
 
   const handleStatusChange = useCallback(
     (event: PaymentStreamEvent) => {
-      if (event.paymentStatus === PAYMENT_STATUS.PAID) {
-        setIsPaid(true);
+      const isPaidStatus =
+        event.paymentStatus === PAYMENT_STATUS.PAID ||
+        event.paymentStatus === 1;
 
+      if (isPaidStatus) {
+        setIsPaid(true);
         message.success("Thanh toán thành công!");
 
-        // Navigate to checkout result page
         const checkoutPath = toAbsolutePath(
           ROUTER_PATH.PAYMENT_CHECKOUT.replace(":token", "success"),
         );
 
-        navigate(checkoutPath, { replace: true });
+        navigate(checkoutPath, {
+          replace: true,
+          state: {
+            status: "success",
+            bookingCode: state?.bookingCode,
+            orderCode: state?.orderCode,
+          },
+        });
       }
 
-      if (
+      const isFailedOrCancelled =
         event.paymentStatus === PAYMENT_STATUS.FAILED ||
-        event.paymentStatus === PAYMENT_STATUS.CANCELLED
-      ) {
+        event.paymentStatus === PAYMENT_STATUS.CANCELLED ||
+        event.paymentStatus === 2 ||
+        event.paymentStatus === 3;
+
+      if (isFailedOrCancelled) {
         message.error("Thanh toán thất bại hoặc đã bị hủy.");
       }
     },
-    [navigate, message],
+    [navigate, message, state?.bookingCode, state?.orderCode],
   );
 
   usePaymentStream({
-    enabled: Boolean(state?.paymentId) && !isExpired && !isPaid,
-    paymentId: state?.paymentId,
+    enabled: Boolean(state?.orderCode) && !isExpired && !isPaid,
+    paymentId: state?.orderCode,
     onStatusChange: handleStatusChange,
   });
 
-  const isGuardEnabled = Boolean(state?.bookingId) && !isExpired && !isPaid;
+  const isGuardEnabled = Boolean(state?.bookingCode) && !isExpired && !isPaid;
 
   const {
     isModalOpen,
@@ -90,20 +102,26 @@ export const PaymentQRCode = () => {
     handleCancelLeave,
   } = usePaymentLeaveGuard({
     enabled: isGuardEnabled,
-    bookingId: state?.bookingId.toString(),
+    bookingCode: state?.bookingCode,
+    locationId: state?.locationId,
   });
+
+  const [deadline] = useState(() => Date.now() + COUNTDOWN_DURATION_MS);
 
   const handleCountdownFinish = () => {
     setIsExpired(true);
   };
 
   const handleCancelBooking = async () => {
-    if (!state?.bookingId) return;
+    if (!state?.bookingCode) return;
 
     setIsCancelling(true);
 
     try {
-      await userApi.cancelBooking(state.bookingId);
+      await cancelBooking({
+        bookingCode: state.bookingCode,
+        reason: "Khách hàng hủy đặt phòng",
+      });
       message.success("Đã hủy đặt phòng thành công.");
       navigate(toAbsolutePath(ROUTER_PATH.PAYMENT_CANCELLED), {
         replace: true,
@@ -111,7 +129,8 @@ export const PaymentQRCode = () => {
           locationId: state?.locationId,
         },
       });
-    } catch {
+    } catch (error: unknown) {
+      console.error("Lỗi hủy đặt phòng:", error);
       message.error("Không thể hủy đặt phòng. Vui lòng thử lại.");
     } finally {
       setIsCancelling(false);
@@ -123,12 +142,10 @@ export const PaymentQRCode = () => {
   };
 
   // No state — invalid access
-  if (!state || !state.qrCode || !state.paymentId) {
+  if (!state || !state.qrCode || !state.orderCode) {
     navigate("/", { replace: true });
     return null;
   }
-
-  const deadline = Date.now() + COUNTDOWN_DURATION_MS;
 
   return (
     <main className="payment-qr">
@@ -229,12 +246,12 @@ export const PaymentQRCode = () => {
                 <Typography.Text
                   copyable={{
                     text:
-                      state.description || `Deposit Booking ${state.bookingId}`,
+                      state.description || `Deposit Booking ${state.bookingCode}`,
                     tooltips: ["Sao chép nội dung", "Đã sao chép"],
                   }}
                 >
                   <strong>
-                    {state.description || `Deposit Booking ${state.bookingId}`}
+                    {state.description || `Deposit Booking ${state.bookingCode}`}
                   </strong>
                 </Typography.Text>
               </Descriptions.Item>

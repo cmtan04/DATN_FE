@@ -3,6 +3,7 @@ import { persist, createJSONStorage } from "zustand/middleware";
 
 interface BookingState {
   locationId: string | number | null;
+  bookingCode: string | null;
   startDate: string | null;
   endDate: string | null;
   rooms: number;
@@ -15,6 +16,7 @@ interface BookingState {
 
 interface BookingActions {
   setLocationId: (id: string | number) => void;
+  setBookingCode: (bookingCode: string | null) => void;
   setDates: (startDate: string | null, endDate: string | null) => void;
   setRooms: (rooms: number) => void;
   setAvailableRooms: (count: number) => void;
@@ -25,6 +27,7 @@ interface BookingActions {
 
 const initialState: BookingState = {
   locationId: null,
+  bookingCode: null,
   startDate: null,
   endDate: null,
   rooms: 1,
@@ -40,6 +43,7 @@ export const useBookingStore = create<BookingState & BookingActions>()(
     (set) => ({
       ...initialState,
       setLocationId: (id) => set({ locationId: id }),
+      setBookingCode: (bookingCode) => set({ bookingCode }),
       setDates: (startDate, endDate) => set({ startDate, endDate, isSearched: false, availableRooms: 0 }),
       setRooms: (rooms) => set({ rooms }),
       setAvailableRooms: (availableRooms) => set({ availableRooms }),

@@ -132,25 +132,19 @@ export interface CreateBookingRequest {
   startDate: string | Date;
   endDate: string | Date;
   roomNumber: number;
-  contactName?: string;
-  contactPhone?: string;
-  contactEmail?: string;
-  note?: string;
   totalAmount: number;
   currency: string;
 }
 
 export interface CreateBookingResponse {
-  bookingId: number;
-  paymentId: number;
-  amount: number;
-  checkoutUrl: string;
-  qrCode: string;
-  status: PaymentStatus;
-  accountName: string;
-  accountNumber: string;
-  bankName?: string;
-  description?: string;
+  bookingCode: string;
+  locationId: number;
+  startDate: string | Date;
+  endDate: string | Date;
+  roomNumber: number;
+  status: BookingStatus | number;
+  totalAmount: number;
+  currency: string;
 }
 
 export interface Booking {
