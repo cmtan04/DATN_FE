@@ -69,38 +69,38 @@ The client is built using a decoupled, modular architecture where features are e
 
 ```mermaid
 flowchart TB
-    subgraph Browser ["Client Browser (React 19 + Vite 8)"]
-        subgraph AppLayer ["App Core Layer"]
+    subgraph Browser["Client Browser (React 19 + Vite 8)"]
+        subgraph AppLayer["App Core Layer"]
             Router["React Router v7 (WebRouter)"]
             Guards["Route Guards (ProtectedRoute)"]
             Layouts["Layouts (WebLayout)"]
         end
 
-        subgraph ModulesLayer ["Feature Modules Layer"]
-            AuthModule["Auth Module\n(SignIn, SignUp, OTP)"]
-            HomeModule["Home Module\n(Banners, Recommendations)"]
-            LocationModule["Location Module\n(List, Detail, Map, Booking)"]
-            PaymentModule["Payment Module\n(payOS QR, Status)"]
-            UserModule["User Module\n(Profile, Bookings, Favorites)"]
+        subgraph ModulesLayer["Feature Modules Layer"]
+            AuthModule["Auth Module<br/>SignIn, SignUp, OTP"]
+            HomeModule["Home Module<br/>Banners, Recommendations"]
+            LocationModule["Location Module<br/>List, Detail, Map, Booking"]
+            PaymentModule["Payment Module<br/>payOS QR, Status"]
+            UserModule["User Module<br/>Profile, Bookings, Favorites"]
         end
 
-        subgraph StateLayer ["State Management Layer"]
-            RQ["TanStack Query Cache\n(Server State)"]
-            Zustand["Zustand Stores\n(Local UI & Booking Drafts)"]
+        subgraph StateLayer["State Management Layer"]
+            RQ["TanStack Query Cache<br/>Server State"]
+            Zustand["Zustand Stores<br/>Local UI & Booking Drafts"]
         end
 
-        subgraph SharedLayer ["Shared Layer"]
-            Components["Shared UI (Ant Design v6 + SCSS)"]
-            Services["HTTP Client (Axios Interceptors)"]
+        subgraph SharedLayer["Shared Layer"]
+            Components["Shared UI<br/>Ant Design v6 + SCSS"]
+            Services["HTTP Client<br/>Axios Interceptors"]
             Utils["Utilities & Formatters"]
         end
     end
 
-    subgraph ExternalServices ["External Services & APIs"]
-        BackendAPI["NestJS Backend REST API\n(be-datn)"]
-        payOS["payOS Payment Gateway\n(VietQR Checkout)"]
-        GoongMap["Goong Maps / LocationIQ\n(Geocoding & Autocomplete)"]
-        Cloudinary["Cloudinary CDN\n(Image & Media Assets)"]
+    subgraph ExternalServices["External Services & APIs"]
+        BackendAPI["NestJS Backend REST API<br/>be-datn"]
+        payOS["payOS Payment Gateway<br/>VietQR Checkout"]
+        GoongMap["Goong Maps / LocationIQ<br/>Geocoding & Autocomplete"]
+        Cloudinary["Cloudinary CDN<br/>Image & Media Assets"]
     end
 
     Router --> Guards
@@ -108,10 +108,10 @@ flowchart TB
     Layouts --> ModulesLayer
     ModulesLayer --> StateLayer
     StateLayer --> SharedLayer
-    Services -->|HTTP / REST (JWT Auth)| BackendAPI
-    PaymentModule -->|Redirect / Webhook sync| payOS
-    LocationModule -->|Leaflet Tiles / Geocoding| GoongMap
-    Components -->|Load Media| Cloudinary
+    Services -->|"HTTP REST API (JWT)"| BackendAPI
+    PaymentModule -->|"Redirect / Webhook sync"| payOS
+    LocationModule -->|"Map Tiles / Geocoding"| GoongMap
+    Components -->|"Media Assets"| Cloudinary
 ```
 
 ---
