@@ -1,273 +1,226 @@
-import { Modal, Button } from "antd";
-import { EditOutlined, EnvironmentOutlined } from "@ant-design/icons";
-import dayjs from "dayjs";
-import type { Booking, BookingStatus } from "../../type";
+import {
+  Button,
+  Col,
+  Divider,
+  Flex,
+  Image,
+  Modal,
+  Row,
+  Tag,
+  Typography,
+} from "antd";
+import {
+  CloseCircleOutlined,
+  EnvironmentOutlined,
+  ReloadOutlined,
+} from "@ant-design/icons";
+import { BookingStatus, type UserBookingItem } from "../../type";
 import { statusConfig } from "../../constants";
+import {
+  calculateDeposit,
+  calculateNights,
+  formatCurrency,
+  formatDate,
+  formatDateTime,
+} from "../../utils/booking.utils";
+import { resolveMediaUrl } from "@shared/utils/media";
+import "./styles.scss";
+
+const { Title, Text } = Typography;
 
 interface BookingDetailModalProps {
-  booking: Booking | null;
-  onClose: () => void;
-  onModify: (booking: Booking) => void;
+  readonly booking: UserBookingItem | null;
+  readonly onClose: () => void;
+  readonly onCancel?: (booking: UserBookingItem) => void;
+  readonly onRebook?: (locationId: number) => void;
 }
 
 export function BookingDetailModal({
   booking,
   onClose,
-  onModify,
+  onCancel,
+  onRebook,
 }: BookingDetailModalProps) {
   if (!booking) return null;
+
+  const nights = calculateNights(booking.startDate, booking.endDate);
+  const deposit = calculateDeposit(booking.totalAmount);
+  const statusInfo = statusConfig[booking.status] || {
+    label: "Chờ xử lý",
+    color: "orange",
+    class: "pending",
+  };
+
+  const isConfirmed = booking.status === BookingStatus.CONFIRMED;
+  const isCompleted = booking.status === BookingStatus.COMPLETED;
+  const isCancelled = booking.status === BookingStatus.CANCELLED;
+
+  const hotelName = booking.location?.name || "Khách sạn / Homestay";
+  const address = booking.location?.address || "Việt Nam";
+  const imageUrl = booking.location?.thumbnailUrl
+    ? resolveMediaUrl(booking.location.thumbnailUrl)
+    : "";
+
+  const metaItems = [
+    // Row 1 (4 columns)
+    {
+      label: "Mã đặt phòng",
+      content: (
+        <Text strong copyable className="booking-code-text">
+          {booking.bookingCode || "—"}
+        </Text>
+      ),
+    },
+    {
+      label: "Trạng thái",
+      content: (
+        <Tag color={statusInfo.color} bordered={false} className="status-tag">
+          {statusInfo.label}
+        </Tag>
+      ),
+    },
+    {
+      label: "Nhận phòng",
+      content: <Text strong>{formatDate(booking.startDate)}</Text>,
+    },
+    {
+      label: "Trả phòng",
+      content: <Text strong>{formatDate(booking.endDate)}</Text>,
+    },
+    // Row 2 (4 columns)
+    {
+      label: "Số đêm",
+      content: <Text strong>{nights} đêm</Text>,
+    },
+    {
+      label: "Số phòng",
+      content: <Text strong>{booking.roomNumber || 1} phòng</Text>,
+    },
+    {
+      label: "Giá mỗi đêm",
+      content: <Text strong>{formatCurrency(booking.location?.price)}</Text>,
+    },
+    {
+      label: "Thời gian đặt",
+      content: <Text strong>{formatDateTime(booking.createdAt)}</Text>,
+    },
+  ];
+
+  const renderFooter = () => {
+    const buttons = [
+      <Button key="close" onClick={onClose}>
+        Đóng
+      </Button>,
+    ];
+
+    if (isConfirmed && onCancel) {
+      buttons.push(
+        <Button
+          key="cancel"
+          danger
+          icon={<CloseCircleOutlined />}
+          onClick={() => {
+            onClose();
+            onCancel(booking);
+          }}
+        >
+          Hủy đặt phòng
+        </Button>,
+      );
+    }
+
+    if ((isCompleted || isCancelled) && onRebook) {
+      buttons.push(
+        <Button
+          key="rebook"
+          type="primary"
+          icon={<ReloadOutlined />}
+          onClick={() => {
+            onClose();
+            onRebook(booking.location.id);
+          }}
+        >
+          Đặt lại
+        </Button>,
+      );
+    }
+
+    return buttons;
+  };
 
   return (
     <Modal
       open={!!booking}
       onCancel={onClose}
-      title={
-        <span
-          style={{ fontFamily: "'Playfair Display', serif", fontWeight: 700 }}
-        >
-          Chi tiết đặt phòng
-        </span>
-      }
-      width={540}
-      footer={[
-        <Button key="close" onClick={onClose}>
-          Đóng
-        </Button>,
-        (booking.status === "confirmed" ) && (
-          <Button
-            key="modify"
-            type="primary"
-            icon={<EditOutlined />}
-            onClick={() => {
-              onClose();
-              onModify(booking);
-            }}
-          >
-            Chỉnh sửa
-          </Button>
-        ),
-      ].filter(Boolean)}
+      className="booking-detail-modal"
+      title="Chi tiết đặt phòng"
+      width={720}
+      footer={renderFooter()}
     >
-      <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-        <div
-          style={{
-            display: "flex",
-            gap: 14,
-            padding: 16,
-            borderRadius: 14,
-            background: "#e8f0f7",
-          }}
-        >
-          <img
-            src={booking.hotelImg}
-            alt={booking.hotelName}
-            style={{
-              width: 80,
-              height: 64,
-              borderRadius: 10,
-              objectFit: "cover",
-              flexShrink: 0,
-            }}
+      <div className="booking-detail-modal__content">
+        {/* Hotel info summary */}
+        <div className="booking-detail-modal__hotel-card">
+          <Image
+            src={imageUrl}
+            alt={hotelName}
+            width={96}
+            height={72}
+            preview={Boolean(imageUrl)}
+            className="booking-detail-modal__hotel-img"
           />
-          <div>
-            <p
-              style={{
-                fontFamily: "'Playfair Display', serif",
-                fontWeight: 700,
-                fontSize: "1rem",
-                margin: "0 0 4px",
-                color: "#0f1923",
-              }}
-            >
-              {booking.hotelName}
-            </p>
-            <p
-              style={{
-                fontFamily: "Inter, sans-serif",
-                fontSize: "0.82rem",
-                color: "#6b7280",
-                margin: 0,
-              }}
-            >
+          <div className="booking-detail-modal__hotel-info">
+            <Title level={5} className="hotel-title">
+              {hotelName}
+            </Title>
+            <Text type="secondary" className="hotel-address">
               <EnvironmentOutlined style={{ marginRight: 4 }} />
-              {booking.hotelLocation}
-            </p>
-            <p
-              style={{
-                fontFamily: "Inter, sans-serif",
-                fontSize: "0.82rem",
-                color: "#6b7280",
-                margin: "2px 0 0",
-              }}
-            >
-              {booking.roomName}
-            </p>
+              {address}
+            </Text>
           </div>
         </div>
 
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "1fr 1fr",
-            gap: 12,
-          }}
-        >
-          {[
-            {
-              label: "Mã xác nhận",
-              val: booking.confirmationCode,
-              highlight: true,
-            },
-            {
-              label: "Trạng thái",
-              val: statusConfig[booking?.status]?.label || booking?.status || "Chờ xử lý",
-            },
-            {
-              label: "Nhận phòng",
-              val: dayjs(booking.checkIn).format("DD/MM/YYYY"),
-            },
-            {
-              label: "Trả phòng",
-              val: dayjs(booking.checkOut).format("DD/MM/YYYY"),
-            },
-            { label: "Số đêm", val: `${booking.nights} đêm` },
-            { label: "Số khách", val: `${booking.guests} người` },
-            {
-              label: "Giá mỗi đêm",
-              val: `$${booking.pricePerNight.toLocaleString()}`,
-            },
-            {
-              label: "Đặt ngày",
-              val: dayjs(booking.bookedAt).format("DD/MM/YYYY HH:mm"),
-            },
-          ].map(({ label, val, highlight }) => (
-            <div
-              key={label}
-              style={{
-                padding: "10px 14px",
-                borderRadius: 10,
-                background: "#f8f7f4",
-                border: "1px solid rgba(15,25,35,0.07)",
-              }}
-            >
-              <p
-                style={{
-                  fontFamily: "Inter, sans-serif",
-                  fontSize: "0.7rem",
-                  fontWeight: 600,
-                  color: "#6b7280",
-                  textTransform: "uppercase",
-                  letterSpacing: "0.06em",
-                  margin: "0 0 4px",
-                }}
-              >
-                {label}
-              </p>
-              <p
-                style={{
-                  fontFamily: highlight
-                    ? "Courier New, monospace"
-                    : "'Playfair Display', serif",
-                  fontSize: highlight ? "0.88rem" : "0.95rem",
-                  fontWeight: 700,
-                  color: highlight ? "#0b3d6b" : "#0f1923",
-                  margin: 0,
-                }}
-              >
-                {val}
-              </p>
-            </div>
+        {/* Details 4x2 Grid using Antd Row and Col */}
+        <Row gutter={[12, 12]} className="booking-detail-modal__grid">
+          {metaItems.map((item) => (
+            <Col key={item.label} xs={24} sm={12} md={6}>
+              <div className="booking-detail-modal__meta-item">
+                <Text type="secondary" className="meta-label">
+                  {item.label}
+                </Text>
+                <div className="meta-value">{item.content}</div>
+              </div>
+            </Col>
           ))}
-        </div>
 
-        <div
-          style={{
-            padding: 16,
-            borderRadius: 14,
-            background: "#f8f7f4",
-            border: "1px solid rgba(15,25,35,0.07)",
-          }}
-        >
-          {[
-            [
-              `$${booking.pricePerNight} × ${booking.nights} đêm`,
-              `$${booking.subtotal.toLocaleString()}`,
-            ],
-          ].map(([l, v]) => (
-            <div
-              key={l}
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                marginBottom: 8,
-                fontFamily: "Inter, sans-serif",
-                fontSize: "0.85rem",
-                color: "#6b7280",
-              }}
-            >
-              <span>{l}</span>
-              <strong style={{ color: "#0f1923" }}>{v}</strong>
+          <Col span={24}>
+            <div className="booking-detail-modal__meta-item">
+              <Text type="secondary" className="meta-label">
+                Ghi chú {isCancelled ? " hủy" : "đặt phòng"}
+              </Text>
+              <div className="meta-value">
+                <Text italic>{booking.note || "Không có ghi chú"}</Text>
+              </div>
             </div>
-          ))}
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              borderTop: "1px solid rgba(15,25,35,0.1)",
-              paddingTop: 10,
-              marginTop: 4,
-            }}
-          >
-            <span
-              style={{
-                fontFamily: "Inter, sans-serif",
-                fontWeight: 700,
-                fontSize: "0.9rem",
-                color: "#0f1923",
-              }}
-            >
-              Tổng cộng
-            </span>
-            <strong
-              style={{
-                fontFamily: "'Playfair Display', serif",
-                fontSize: "1.15rem",
-                fontWeight: 700,
-                color: "#0b3d6b",
-              }}
-            >
-              ${booking.total.toLocaleString()}
-            </strong>
-          </div>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              paddingTop: 8,
-              marginTop: 0,
-            }}
-          >
-            <span
-              style={{
-                fontFamily: "Inter, sans-serif",
-                fontWeight: 700,
-                fontSize: "0.9rem",
-                color: "#1890ff", // Blue color for deposit
-              }}
-            >
-              Đã thanh toán (Cọc 15%)
-            </span>
-            <strong
-              style={{
-                fontFamily: "'Playfair Display', serif",
-                fontSize: "1.15rem",
-                fontWeight: 700,
-                color: "#1890ff",
-              }}
-            >
-              ${Math.round(booking.total * 0.15).toLocaleString()}
-            </strong>
-          </div>
+          </Col>
+        </Row>
+
+        {/* Price Breakdown */}
+        <div className="booking-detail-modal__price-summary">
+          <Flex justify="space-between" align="center" className="total-row">
+            <Text strong className="total-label">
+              Tổng thanh toán
+            </Text>
+            <Text strong className="total-value">
+              {formatCurrency(booking.totalAmount)}
+            </Text>
+          </Flex>
+
+          <Flex justify="space-between" align="center" className="deposit-row">
+            <Text className="deposit-label">Đã cọc (15%)</Text>
+            <Text strong className="deposit-value">
+              {formatCurrency(deposit)}
+            </Text>
+          </Flex>
         </div>
       </div>
     </Modal>

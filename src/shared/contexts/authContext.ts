@@ -4,6 +4,7 @@ import type {
   AuthResponse,
   LoginRequest,
   LoginRequiredSource,
+  LogoutRequest,
   RegisterRequest,
 } from "@modules/auth/types";
 import type { User } from "@/shared/types/user.types";
@@ -24,7 +25,7 @@ export interface AuthContextValue {
   setUser: (user: User | null) => void;
   signIn: (values: LoginRequest) => Promise<AuthResponse>;
   signUp: (values: RegisterRequest) => Promise<AuthResponse>;
-  signOut: () => void;
+  signOut: (values?: LogoutRequest) => Promise<AuthResponse>;
   openLoginRequired: (
     location: AuthRedirectLocation,
     source?: LoginRequiredSource,

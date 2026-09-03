@@ -1,0 +1,189 @@
+@use "@/variables" as *;
+
+.booking-detail-modal {
+  .ant-modal-content {
+    border-radius: $radius-xl;
+    padding: 24px;
+    border: 1px solid $border;
+    box-shadow: $shadow-modal;
+  }
+
+  .ant-modal-header {
+    border-bottom: 1px solid $border;
+    padding-bottom: 16px;
+    margin-bottom: 18px;
+  }
+
+  .ant-modal-title {
+    font-family: $font-display;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: $foreground;
+  }
+
+  .ant-modal-footer {
+    border-top: 1px solid $border;
+    padding-top: 16px;
+    margin-top: 18px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+
+    .ant-btn {
+      border-radius: $radius-md !important;
+      font-family: $font-body !important;
+      font-weight: 500 !important;
+    }
+  }
+
+  &__content {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  // Location summary box
+  &__hotel-card {
+    display: flex;
+    gap: 14px;
+    padding: 12px 16px;
+    border-radius: $radius-lg;
+    background: $secondary;
+    border: 1px solid $border;
+    align-items: center;
+
+    .ant-image {
+      display: block;
+      flex-shrink: 0;
+    }
+
+    .ant-image-img {
+      border-radius: $radius-md;
+      object-fit: cover;
+    }
+  }
+
+  &__hotel-info {
+    flex: 1;
+    min-width: 0;
+
+    .hotel-title.ant-typography {
+      font-family: $font-display;
+      font-weight: 700;
+      font-size: 1.05rem;
+      margin: 0 0 4px !important;
+      color: $foreground;
+      line-height: 1.3;
+    }
+
+    .hotel-address.ant-typography {
+      font-family: $font-body;
+      font-size: 0.82rem;
+      color: $muted-fg;
+      margin: 0;
+      display: flex;
+      align-items: center;
+    }
+  }
+
+  // 4x2 Meta Grid with Row & Col
+  &__grid {
+    margin: 0 !important;
+  }
+
+  &__meta-item {
+    height: 100%;
+    padding: 10px 14px;
+    border-radius: $radius-md;
+    background: $background;
+    border: 1px solid $border;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+
+    &:hover {
+      background-color: rgba(0, 0, 0, 0.015);
+      border-color: rgba(0, 0, 0, 0.15);
+    }
+
+    .meta-label.ant-typography {
+      font-family: $font-body;
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: $muted-fg;
+      margin: 0;
+      line-height: 1.2;
+    }
+
+    .meta-value {
+      font-family: $font-body;
+      font-size: 0.88rem;
+      color: $foreground;
+      min-height: 24px;
+      display: flex;
+      align-items: center;
+
+      .ant-typography {
+        color: $foreground;
+      }
+    }
+
+    .booking-code-text {
+      font-family: "Courier New", monospace;
+      color: $primary;
+      font-size: 0.85rem;
+    }
+  }
+
+  // Price Breakdown box
+  &__price-summary {
+    padding: 14px 18px;
+    border-radius: $radius-lg;
+    background: $background;
+    border: 1px solid $border;
+
+    .price-row {
+      font-family: $font-body;
+      font-size: 0.85rem;
+      color: $muted-fg;
+    }
+
+    .total-row {
+      .total-label {
+        font-family: $font-body;
+        font-weight: 700;
+        font-size: 0.92rem;
+        color: $foreground;
+      }
+
+      .total-value {
+        font-family: $font-display;
+        font-size: 1.2rem;
+        font-weight: 700;
+        color: $primary;
+      }
+    }
+
+    .deposit-row {
+      margin-top: 6px;
+
+      .deposit-label {
+        font-family: $font-body;
+        font-weight: 600;
+        font-size: 0.88rem;
+        color: #0958d9;
+      }
+
+      .deposit-value {
+        font-family: $font-display;
+        font-size: 1.08rem;
+        font-weight: 700;
+        color: #0958d9;
+      }
+    }
+  }
+}

@@ -5,4 +5,5 @@ export const AUTH_ENDPOINT = {
   verifyOtp: "/otp/verify",
   resetPassword: "/auth/reset-password",
   refreshToken: "/auth/refresh-token",
+  logout: "/auth/logout",
 } as const;

@@ -13,6 +13,10 @@ export interface RegisterRequest {
   password: string;
 }
 
+export interface LogoutRequest {
+  refreshToken?: string;
+}
+
 export interface AuthMessageResponse {
   status?: boolean;
   message?: string;
@@ -64,4 +68,5 @@ export type LoginRequiredSource = "intercept" | "protected-route";
 
 export interface SignInLocationState {
   from?: AuthRedirectLocation;
+  email?: string;
 }

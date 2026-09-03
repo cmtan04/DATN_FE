@@ -44,14 +44,47 @@
 }
 
 .location-map-canvas__search-marker {
-  span {
-    display: block;
-    width: 28px;
-    height: 28px;
+  background: transparent !important;
+  border: none !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+
+  .circle {
+    width: 14px;
+    height: 14px;
     border-radius: 50%;
-    border: 4px solid #fff;
     background: #1677ff;
-    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.35);
+    border: 3px solid #ffffff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    position: relative;
+    z-index: 2;
+  }
+
+  .pulse {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: rgba(22, 119, 255, 0.45);
+    animation: location-map-pulse 2s infinite ease-out;
+    z-index: 1;
+  }
+}
+
+@keyframes location-map-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.85;
+  }
+  70% {
+    transform: scale(2.8);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.8);
+    opacity: 0;
   }
 }
 

@@ -41,9 +41,9 @@ interface LocationMapCanvasProps {
 
 const SearchIcon = L.divIcon({
   className: "location-map-canvas__search-marker",
-  html: "<span></span>",
-  iconSize: [28, 28],
-  iconAnchor: [14, 14],
+  html: "<div class='circle'></div><div class='pulse'></div>",
+  iconSize: [30, 30],
+  iconAnchor: [15, 15],
 });
 
 export const LocationMapCanvas = ({

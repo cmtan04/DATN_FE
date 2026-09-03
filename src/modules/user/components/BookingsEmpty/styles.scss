@@ -1,0 +1,45 @@
+@use "@/variables" as *;
+
+.bookings-empty {
+  background: $card;
+  border-radius: $radius-xl;
+  border: 1px solid $border !important;
+  box-shadow: $shadow-card;
+  padding: 48px 24px;
+  text-align: center;
+
+  .ant-empty {
+    margin: 0;
+  }
+
+  &__content {
+    margin-top: 16px;
+    margin-bottom: 24px;
+  }
+
+  &__title.ant-typography {
+    font-family: $font-display;
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: $foreground;
+    margin: 0 0 8px;
+  }
+
+  &__desc.ant-typography {
+    font-family: $font-body;
+    font-size: 0.92rem;
+    color: $muted-fg;
+    max-width: 440px;
+    margin: 0 auto;
+    line-height: 1.5;
+  }
+
+  &__btn {
+    border-radius: $radius-md !important;
+    font-family: $font-body !important;
+    font-weight: 600;
+    padding: 0 24px;
+    height: 44px;
+  }
+}
+

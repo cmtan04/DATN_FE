@@ -52,6 +52,14 @@ export const authApi = {
     return data;
   },
 
+  async logout(payload: { refreshToken?: string }) {
+    const { data } = await axiosClient.post<AuthMessageResponse>(
+      AUTH_ENDPOINT.logout,
+      payload,
+    );
+    return data;
+  },
+
   hasAccessToken() {
     return Boolean(getAccessToken());
   },

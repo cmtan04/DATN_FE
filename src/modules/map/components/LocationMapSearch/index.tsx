@@ -61,7 +61,10 @@ export const LocationMapSearch = ({ searchState }: LocationMapSearchProps) => {
           {!searchState.isSearching &&
             searchState.results.map((result, index) => (
               <button
-                key={`${result.lat}-${result.lon}-${index}`}
+                key={
+                  result.id ||
+                  `${result.position.lat}-${result.position.lng}-${index}`
+                }
                 type="button"
                 className="location-map-search__suggestion"
                 onClick={() => searchState.onSelectResult(result)}
@@ -69,7 +72,7 @@ export const LocationMapSearch = ({ searchState }: LocationMapSearchProps) => {
                 <EnvironmentOutlined className="location-map-search__suggestion-icon" />
                 <span>
                   <HighlightedText
-                    text={result.display_name}
+                    text={result.displayName}
                     keyword={searchState.input}
                   />
                 </span>

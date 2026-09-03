@@ -1,0 +1,215 @@
+@use "@/variables" as *;
+
+.booking-card {
+  &.ant-card {
+    background: $card;
+    border-radius: $radius-xl;
+    border: 1px solid $border;
+    box-shadow: $shadow-card;
+    overflow: hidden;
+    transition:
+      box-shadow 0.25s ease,
+      transform 0.2s ease;
+    margin-bottom: 16px;
+
+    &:hover {
+      box-shadow: $shadow-hover;
+      transform: translateY(-2px);
+    }
+
+    .ant-card-body {
+      padding: 0;
+      height: 100%;
+    }
+  }
+
+  // Hotel image
+  &__img {
+    position: relative;
+    overflow: hidden;
+    background: $muted;
+    aspect-ratio: 1/1 !important;
+
+    &-element {
+      width: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    &:hover &-element {
+      transform: scale(1.06);
+    }
+
+    .img-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        to right,
+        transparent 60%,
+        rgba(11, 61, 107, 0.06)
+      );
+      pointer-events: none;
+    }
+  }
+
+  // Main info
+  &__info {
+    padding: 20px 24px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__top-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 2px;
+  }
+
+  &__heading {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__hotel-name.ant-typography {
+    font-family: $font-display;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: $foreground;
+    margin: 0;
+    line-height: 1.3;
+  }
+
+  &__room.ant-typography {
+    font-family: $font-body;
+    font-size: 0.82rem;
+    color: $muted-fg;
+    margin: 3px 0 0;
+    display: flex;
+    align-items: center;
+  }
+
+  &__meta-row {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+
+  &__meta-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+
+    .meta-label.ant-typography {
+      font-family: $font-body;
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: $muted-fg;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      display: flex;
+      align-items: center;
+    }
+
+    .meta-val.ant-typography {
+      font-family: $font-body;
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: $foreground;
+    }
+  }
+
+  &__footer-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 4px;
+  }
+
+  &__code.ant-typography {
+    font-family: "Courier New", monospace;
+    font-size: 0.78rem;
+    color: $primary;
+    background: $secondary;
+    padding: 3px 8px;
+    border-radius: $radius-sm;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+
+  // Price & actions panel
+  &__actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding: 20px 12px;
+    border-left: 1px solid $border;
+    gap: 16px;
+    align-items: center;
+
+    @media (max-width: #{$bp-md}) {
+      border-left: none;
+      border-top: 1px solid $border;
+      flex-direction: row;
+      align-items: center;
+      min-width: unset;
+      grid-column: 1 / -1;
+    }
+  }
+
+  &__price {
+    .price-total.ant-typography {
+      font-family: $font-display;
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: $primary;
+      display: block;
+    }
+
+    .price-nights.ant-typography {
+      font-family: $font-body;
+      font-size: 0.75rem;
+      color: $muted-fg;
+      margin-top: 2px;
+      display: block;
+    }
+  }
+
+  &__btn-group {
+    width: 100%;
+
+    @media (max-width: #{$bp-md}) {
+      flex-direction: row !important;
+      width: auto;
+    }
+
+    .ant-btn {
+      border-radius: $radius-md !important;
+      font-family: $font-body !important;
+      font-size: 0.82rem !important;
+      font-weight: 500 !important;
+    }
+  }
+}
+
+// ── Status tag ────────────────────────────────────────────────────────────────
+.status-tag {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px !important;
+  font-family: $font-body !important;
+  font-size: 0.75rem !important;
+  font-weight: 700 !important;
+  padding: 3px 12px !important;
+  line-height: 1.4;
+  margin: 0;
+}

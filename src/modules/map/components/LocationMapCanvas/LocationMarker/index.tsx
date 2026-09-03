@@ -8,6 +8,7 @@ import { PopupLocationCard } from "../PopupLocationCard";
 
 type LocationId = LocationListItem["id"];
 
+/** Khởi tạo icon Marker chuẩn của Leaflet kèm css class để áp dụng filter màu và hiệu ứng scale khi hover */
 const createLocationIcon = (highlighted: boolean) =>
   L.icon({
     iconUrl: icon,
@@ -23,6 +24,18 @@ const createLocationIcon = (highlighted: boolean) =>
 const LocationIcon = createLocationIcon(false);
 const LocationIconHighlighted = createLocationIcon(true);
 
+/**
+ * ============================================================================
+ * COMPONENT: LocationMarker (Marker địa điểm / phòng trọ trên bản đồ)
+ * ============================================================================
+ * 
+ * [VAI TRÒ]:
+ * Hiển thị điểm ghim (Pin Marker) cho từng phòng trọ trên Canvas bản đồ.
+ * - Nhận `isHighlighted` từ `useLocationMap` (khi người dùng hover thẻ phòng ở list bên trái)
+ *   để đổi sang icon phóng to và nổi bật màu cam đỏ.
+ * - Nhận `isActivePopup` để tự động kích hoạt `openPopup()` mở thẻ tóm tắt phòng trọ.
+ * - Phát các sự kiện `mouseover`, `mouseout`, `popupopen`, `popupclose` ngược lại cho hook cha.
+ */
 export const LocationMarker = ({
   location,
   position,
@@ -48,6 +61,7 @@ export const LocationMarker = ({
   const markerRef = useRef<L.Marker>(null);
   const map = useMap();
 
+  // Tự động mở Popup khi item này được chọn active từ bên ngoài
   useEffect(() => {
     if (isActivePopup && markerRef.current) {
       markerRef.current.openPopup();
@@ -73,3 +87,4 @@ export const LocationMarker = ({
     </Marker>
   );
 };
+

@@ -1,4 +1,3 @@
-import { ROUTER_PATH } from "@/app/router/routes";
 import type { AuthResponse } from "@/modules/auth/types";
 import axios, { AxiosError, type InternalAxiosRequestConfig } from "axios";
 import * as authStorage from "@/shared/services/auth.storage";
@@ -18,7 +17,7 @@ type PendingRequest = {
 
 export const axiosClient = axios.create({
   baseURL,
-  timeout: 10000,
+  timeout: 30000,
   headers: {
     "ngrok-skip-browser-warning": "true",
     "Content-Type": "application/json",

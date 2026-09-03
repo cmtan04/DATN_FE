@@ -1,0 +1,106 @@
+@use "@/variables" as *;
+
+.booking-cancel-modal {
+  .ant-modal-content {
+    border-radius: $radius-xl;
+    padding: 24px;
+  }
+
+  .ant-modal-header {
+    border-bottom: 1px solid $border;
+    padding-bottom: 16px;
+    margin-bottom: 20px;
+  }
+
+  .ant-modal-title {
+    font-family: $font-display;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #cf1322;
+  }
+
+  &__content {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  // Summary box
+  &__summary-card {
+    padding: 14px 16px;
+    border-radius: $radius-lg;
+    background: #fff1f0;
+    border: 1px solid #ffccc7;
+
+    .summary-title {
+      font-family: $font-display;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #a8071a;
+      margin: 0 0 4px;
+    }
+
+    .summary-subtitle {
+      font-family: $font-body;
+      font-size: 0.82rem;
+      color: #595959;
+      margin: 0 0 8px;
+    }
+
+    .summary-refund {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 8px;
+      border-top: 1px dashed #ffa39e;
+      font-family: $font-body;
+      font-size: 0.85rem;
+      color: #595959;
+
+      strong {
+        font-family: $font-display;
+        font-size: 1.05rem;
+        color: #cf1322;
+      }
+    }
+  }
+
+  // Form styles
+  .ant-form-item-label > label {
+    font-family: $font-body;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: $foreground;
+  }
+
+  .ant-input,
+  .ant-select-selector {
+    border-radius: $radius-md !important;
+  }
+
+  &__bank-group {
+    background: $background;
+    padding: 16px;
+    border-radius: $radius-lg;
+    border: 1px solid $border;
+    margin-bottom: 8px;
+
+    .bank-group-title {
+      font-family: $font-body;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: $muted-fg;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin: 0 0 12px;
+    }
+  }
+
+  &__policy-note {
+    font-family: $font-body;
+    font-size: 0.8rem;
+    color: $muted-fg;
+    line-height: 1.5;
+    margin: 0;
+  }
+}

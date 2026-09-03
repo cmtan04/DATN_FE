@@ -1,4 +1,11 @@
+import type { ReactNode } from "react";
 import { Col, Row } from "antd";
+import {
+  EnvironmentOutlined,
+  MailOutlined,
+  MessageOutlined,
+  PhoneOutlined,
+} from "@ant-design/icons";
 import { NavLink } from "react-router-dom";
 import { ROUTER_PATH } from "@/app/router/routes";
 import "./footer.scss";
@@ -6,6 +13,8 @@ import "./footer.scss";
 interface FooterLink {
   label: string;
   to?: string;
+  href?: string;
+  icon?: ReactNode;
 }
 
 interface FooterColumn {
@@ -23,21 +32,36 @@ const footerColumns: FooterColumn[] = [
     ],
   },
   {
-    title: "Khu vực",
-    links: [
-      { label: "Miền Bắc" },
-      { label: "Miền Trung" },
-      { label: "Miền Nam" },
-      { label: "Khu vực mới" },
-    ],
-  },
-  {
     title: "Hỗ trợ",
     links: [
       { label: "Trung tâm hỗ trợ", to: ROUTER_PATH.SUPPORT },
-      { label: "Hướng dẫn sử dụng" },
-      { label: "Điều khoản" },
-      { label: "Bảo mật" },
+      { label: "Câu hỏi thường gặp", to: ROUTER_PATH.SUPPORT },
+      { label: "Điều khoản dịch vụ", to: ROUTER_PATH.SUPPORT },
+      { label: "Chính sách bảo mật", to: ROUTER_PATH.SUPPORT },
+    ],
+  },
+  {
+    title: "Liên hệ",
+    links: [
+      {
+        label: "support@hostings.vn",
+        href: "mailto:support@hostings.vn",
+        icon: <MailOutlined />,
+      },
+      {
+        label: "1900 6868",
+        href: "tel:19006868",
+        icon: <PhoneOutlined />,
+      },
+      {
+        label: "Chat trực tuyến",
+        to: ROUTER_PATH.CHAT,
+        icon: <MessageOutlined />,
+      },
+      {
+        label: "Hà Nội, Việt Nam",
+        icon: <EnvironmentOutlined />,
+      },
     ],
   },
 ];
@@ -68,9 +92,26 @@ export const Footer = () => {
                   {column.links.map((link) => (
                     <li key={link.label} className="footer__col-item">
                       {link.to ? (
-                        <NavLink to={link.to}>{link.label}</NavLink>
+                        <NavLink to={link.to} className="footer__link">
+                          {link.icon && (
+                            <span className="footer__link-icon">{link.icon}</span>
+                          )}
+                          <span>{link.label}</span>
+                        </NavLink>
+                      ) : link.href ? (
+                        <a href={link.href} className="footer__link">
+                          {link.icon && (
+                            <span className="footer__link-icon">{link.icon}</span>
+                          )}
+                          <span>{link.label}</span>
+                        </a>
                       ) : (
-                        <span>{link.label}</span>
+                        <div className="footer__link footer__link--static">
+                          {link.icon && (
+                            <span className="footer__link-icon">{link.icon}</span>
+                          )}
+                          <span>{link.label}</span>
+                        </div>
                       )}
                     </li>
                   ))}
@@ -87,4 +128,5 @@ export const Footer = () => {
     </footer>
   );
 };
+
 

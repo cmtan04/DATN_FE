@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { authApi } from "../api/auth.api";
 import { getAuthErrorMessage } from "../api/auth.errors";
@@ -21,6 +21,19 @@ export const useForgotPasswordFlow = () => {
   const [email, setEmail] = useState("");
   const [resetToken, setResetToken] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
+  const [countdown, setCountdown] = useState(0);
+
+  useEffect(() => {
+    if (countdown <= 0) {
+      return;
+    }
+
+    const timer = setInterval(() => {
+      setCountdown((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [countdown]);
 
   const sendOtpMutation = useMutation({
     mutationFn: (values: GetOtpRequest) => authApi.getOtp(values),
@@ -30,6 +43,7 @@ export const useForgotPasswordFlow = () => {
     onSuccess: (_, values) => {
       setEmail(values.email);
       setStep("otp");
+      setCountdown(60);
     },
     onError: (error) => {
       setErrorMessage(getAuthErrorMessage(error));
@@ -70,13 +84,13 @@ export const useForgotPasswordFlow = () => {
     [sendOtpMutation],
   );
 
-  const resendOtp = useCallback(() => {
-    if (!email || sendOtpMutation.isPending) {
-      return Promise.resolve();
+  const resendOtp = useCallback(async () => {
+    if (!email || countdown > 0) {
+      return;
     }
 
-    return sendOtpMutation.mutateAsync({ email });
-  }, [email, sendOtpMutation]);
+    await sendOtpMutation.mutateAsync({ email });
+  }, [countdown, email, sendOtpMutation]);
 
   const verifyOtp = useCallback(
     (values: VerifyOtpRequest) => verifyOtpMutation.mutateAsync(values),
@@ -106,6 +120,8 @@ export const useForgotPasswordFlow = () => {
     email,
     resetToken,
     errorMessage,
+    countdown,
+    canResendOtp: countdown === 0 && !sendOtpMutation.isPending,
     isSendingOtp: sendOtpMutation.isPending,
     isVerifyingOtp: verifyOtpMutation.isPending,
     isResettingPassword: resetPasswordMutation.isPending,

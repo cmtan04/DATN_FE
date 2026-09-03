@@ -19,6 +19,8 @@ import type {
   VerifyOtpRequest,
 } from "../../types";
 
+const InputOtp = Input.OTP;
+
 export const ForgotPassword = () => {
   const [emailForm] = Form.useForm<{ email: string }>();
   const [otpForm] = Form.useForm<{ otp: string }>();
@@ -33,6 +35,8 @@ export const ForgotPassword = () => {
     email,
     resetToken,
     errorMessage,
+    countdown,
+    canResendOtp,
     isSendingOtp,
     isVerifyingOtp,
     isResettingPassword,
@@ -45,8 +49,8 @@ export const ForgotPassword = () => {
 
   const handleSendOtp = async (values: GetOtpRequest) => {
     try {
-      const response = await sendOtp(values);
-      message.success(response.message || "Mã OTP đã được gửi đến email.");
+      await sendOtp(values);
+      message.success("Mã OTP đã được gửi đến email.");
     } catch {
       // The hook normalizes API errors for the Alert.
     }
@@ -54,11 +58,7 @@ export const ForgotPassword = () => {
 
   const handleResendOtp = async () => {
     try {
-      const response = await resendOtp();
-      if (response?.message) {
-        message.success(response.message);
-        return;
-      }
+      await resendOtp();
 
       message.success("Mã OTP mới đã được gửi đến email.");
     } catch {
@@ -79,7 +79,7 @@ export const ForgotPassword = () => {
     try {
       const response = await resetPassword(values);
       message.success(response.message || "Đặt lại mật khẩu thành công.");
-      navigate(ROUTER_PATH.SIGNIN, { replace: true });
+      navigate(ROUTER_PATH.SIGNIN, { state: { email }, replace: true });
     } catch {
       // The hook normalizes API errors for the Alert.
     }
@@ -106,7 +106,7 @@ export const ForgotPassword = () => {
               { len: 6, message: "Mã OTP phải bao gồm đúng 6 chữ số." },
             ]}
           >
-            <Input.OTP
+            <InputOtp
               length={6}
               size="large"
               formatter={(value) => value.replace(/\D/g, "")} // Chỉ cho phép nhập số
@@ -130,10 +130,10 @@ export const ForgotPassword = () => {
             type="link"
             className="auth-page__resend-button"
             loading={isSendingOtp}
-            disabled={isSendingOtp || isVerifyingOtp}
+            disabled={!canResendOtp || isVerifyingOtp}
             onClick={handleResendOtp}
           >
-            Gửi lại OTP
+            {countdown > 0 ? `Gửi lại OTP (${countdown}s)` : "Gửi lại OTP"}
           </Button>
         </Form>
       );

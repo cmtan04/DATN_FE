@@ -11,15 +11,14 @@ import { ROUTER_PATH } from "@app/router";
 import { userApi } from "@modules/user/api/user.api";
 import { HOME_QUERY_KEYS } from "@/shared/constants/queryKeys";
 import { LOCATION_QUERY_KEYS } from "@modules/location/constants/queryKeys";
-import {
-  AUTH_SESSION_EXPIRED_EVENT,
-} from "@/shared/services/axiosClient";
+import { AUTH_SESSION_EXPIRED_EVENT } from "@/shared/services/axiosClient";
 import type {
   AuthRedirectLocation,
   AuthResponse,
   LoginRequest,
   LoginRequiredSource,
   RegisterRequest,
+  LogoutRequest,
 } from "@modules/auth/types";
 import { AuthContext } from "@/shared/contexts/authContext";
 import type { User } from "@/shared/types/user.types";
@@ -33,9 +32,17 @@ interface AuthProviderProps {
 
 export const AuthProvider = ({ children }: AuthProviderProps) => {
   const queryClient = useQueryClient();
+
+  // -------------------------------------------------------------
+  // 1. STATE QUẢN LÝ THÔNG TIN PHIÊN VÀ USER
+  // -------------------------------------------------------------
   const [user, setUser] = useState<User | null>(null);
   const [hasToken, setHasToken] = useState(() => authApi.hasAccessToken());
   const [authError, setAuthError] = useState("");
+
+  // -------------------------------------------------------------
+  // 2. STATE QUẢN LÝ MODAL & ĐIỀU HƯỚNG
+  // -------------------------------------------------------------
   const [isSessionExpiredOpen, setIsSessionExpiredOpen] = useState(false);
   const [loginRequiredRoute, setLoginRequiredRoute] =
     useState<AuthRedirectLocation | null>(null);
@@ -44,12 +51,11 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   const [suppressedLoginRequiredRoute, setSuppressedLoginRequiredRoute] =
     useState<AuthRedirectLocation | null>(null);
 
-  // AuthContext gom toàn bộ luồng xác thực để page chỉ cần gọi một API ổn định:
-  // đăng nhập, đăng kí, đăng xuất, bootstrap user và trạng thái loading/error.
-  // Cách này giúp tránh rải localStorage, mutation và xử lý lỗi auth ở nhiều hook/page.
-
-  // Bootstrap user từ access token đã lưu. Nếu token cũ không còn hợp lệ,
-  // provider chủ động xóa phiên đăng nhập để UI không giữ trạng thái user sai.
+  // -------------------------------------------------------------
+  // 3. BOOTSTRAP USER TỪ ACCESS TOKEN ĐÃ LƯU
+  // -------------------------------------------------------------
+  // Khi khởi động hoặc F5, nếu có token nhưng chưa có user trong memory,
+  // query này sẽ gọi API lấy profile. Nếu token hết hạn (401), chủ động xóa token.
   const currentUserQuery = useQuery({
     queryKey: currentUserQueryKey,
     queryFn: async () => {
@@ -68,19 +74,24 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     retry: false,
   });
 
+  // Đồng bộ user state khi query trả về dữ liệu profile thành công
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setUser(currentUserQuery.data ?? null);
   }, [currentUserQuery.data]);
 
-  // Lưu token và user sau khi đăng nhập/đăng kí thành công.
-  // Backend có thể không trả user ngay, nên phần user chỉ được set khi response có dữ liệu.
-  const persistAuthenticatedSession = useCallback((response: AuthResponse) => {
+  // -------------------------------------------------------------
+  // 4. CÁC HÀM TIỆN ÍCH XỬ LÝ PHIÊN & CACHE (SESSION HELPERS)
+  // -------------------------------------------------------------
+
+  /** Lưu access/refresh token vào localStorage và cập nhật cờ hasToken */
+  const saveSession = useCallback((response: AuthResponse) => {
     persistAuthToken(response);
     setHasToken(authApi.hasAccessToken());
   }, []);
 
-  const invalidateAuthSensitiveLocationQueries = useCallback(() => {
+  /** Vô hiệu hóa các query danh sách địa điểm để cập nhật trạng thái yêu thích theo user */
+  const refreshLocationCache = useCallback(() => {
     void queryClient.invalidateQueries({
       queryKey: HOME_QUERY_KEYS.featuredLocations,
     });
@@ -92,48 +103,68 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     });
   }, [queryClient]);
 
+  /** Dọn dẹp toàn bộ dữ liệu phiên khi đăng xuất hoặc hết hạn phiên */
+  const clearSessionState = useCallback(() => {
+    clearAuthToken();
+    setHasToken(false);
+    setUser(null);
+    setAuthError("");
+    setLoginRequiredRoute(null);
+    setLoginRequiredSource(null);
+    setSuppressedLoginRequiredRoute(null);
+    queryClient.removeQueries({ queryKey: currentUserQueryKey });
+  }, [queryClient]);
+
+  /**
+   * Xử lý sau khi đăng nhập / đăng ký thành công:
+   * 1. Lưu token vào storage
+   * 2. Vô hiệu hóa cache các query phụ thuộc auth (địa điểm, yêu thích)
+   * 3. Lưu thông tin user vào state và query cache
+   */
+  const handleAuthSuccess = useCallback(
+    (response: AuthResponse) => {
+      saveSession(response);
+      refreshLocationCache();
+
+      if (response.user) {
+        setUser(response.user);
+        queryClient.setQueryData(currentUserQueryKey, response.user);
+      } else {
+        void queryClient.invalidateQueries({ queryKey: currentUserQueryKey });
+      }
+    },
+    [queryClient, refreshLocationCache, saveSession],
+  );
+
+  // -------------------------------------------------------------
+  // 5. CÁC MUTATION XÁC THỰC (MUTATIONS & ACTIONS)
+  // -------------------------------------------------------------
+
+  // Đăng nhập
   const signInMutation = useMutation({
     mutationFn: (values: LoginRequest) => authApi.signIn(values),
-    onMutate: () => {
-      setAuthError("");
-    },
-    onSuccess: (response) => {
-      persistAuthenticatedSession(response);
-      invalidateAuthSensitiveLocationQueries();
-      
-      if (response.user) {
-        setUser(response.user);
-        queryClient.setQueryData(currentUserQueryKey, response.user);
-      } else {
-        void queryClient.invalidateQueries({ queryKey: currentUserQueryKey });
-      }
-    },
-    onError: (error) => {
-      setAuthError(getAuthErrorMessage(error));
-    },
+    onMutate: () => setAuthError(""),
+    onSuccess: handleAuthSuccess,
+    onError: (error) => setAuthError(getAuthErrorMessage(error)),
   });
 
+  // Đăng ký tài khoản
   const signUpMutation = useMutation({
     mutationFn: (values: RegisterRequest) => authApi.signUp(values),
-    onMutate: () => {
-      setAuthError("");
-    },
-    onSuccess: (response) => {
-      persistAuthenticatedSession(response);
-      invalidateAuthSensitiveLocationQueries();
-
-      if (response.user) {
-        setUser(response.user);
-        queryClient.setQueryData(currentUserQueryKey, response.user);
-      } else {
-        void queryClient.invalidateQueries({ queryKey: currentUserQueryKey });
-      }
-    },
-    onError: (error) => {
-      setAuthError(getAuthErrorMessage(error));
-    },
+    onMutate: () => setAuthError(""),
+    onSuccess: handleAuthSuccess,
+    onError: (error) => setAuthError(getAuthErrorMessage(error)),
   });
 
+  // Đăng xuất
+  const logoutMutation = useMutation({
+    mutationFn: (values?: LogoutRequest) => authApi.logout(values || {}),
+    onMutate: () => setAuthError(""),
+    onSuccess: clearSessionState,
+    onError: (error) => setAuthError(getAuthErrorMessage(error)),
+  });
+
+  // Action methods gọi từ UI
   const signIn = useCallback(
     (values: LoginRequest) => signInMutation.mutateAsync(values),
     [signInMutation],
@@ -144,21 +175,17 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     [signUpMutation],
   );
 
-  // Đăng xuất phải dọn cả token local, state user và cache current-user.
-  // Nếu không remove cache, tài khoản cũ có thể bị hiển thị lại khi user đổi phiên.
-  const signOut = useCallback(() => {
-    clearAuthToken();
-    setHasToken(false);
-    setUser(null);
-    setAuthError("");
-    setLoginRequiredRoute(null);
-    setLoginRequiredSource(null);
-    setSuppressedLoginRequiredRoute(null);
-    queryClient.removeQueries({ queryKey: currentUserQueryKey });
-    globalThis.location.href = ROUTER_PATH.HOME; // Đổi cách điều hướng để đảm bảo reload lại toàn bộ state sau khi đăng xuất
-  }, [queryClient]);
+  const signOut = useCallback(
+    (values?: LogoutRequest) => logoutMutation.mutateAsync(values || {}),
+    [logoutMutation],
+  );
 
-  const openLoginRequired = useCallback(
+  // -------------------------------------------------------------
+  // 6. QUẢN LÝ MODAL YÊU CẦU ĐĂNG NHẬP (LOGIN REQUIRED MODAL)
+  // -------------------------------------------------------------
+
+  /** Mở modal yêu cầu đăng nhập khi người dùng cố truy cập route hoặc tính năng cần auth */
+  const openLoginModal = useCallback(
     (
       location: AuthRedirectLocation,
       source: LoginRequiredSource = "protected-route",
@@ -186,12 +213,14 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     [],
   );
 
-  const closeLoginRequired = useCallback(() => {
+  /** Đóng modal yêu cầu đăng nhập */
+  const closeLoginModal = useCallback(() => {
     setLoginRequiredRoute(null);
     setLoginRequiredSource(null);
   }, []);
 
-  const resolveBackFromProtected = useCallback(() => {
+  /** Xử lý khi người dùng hủy / bấm quay lại từ modal yêu cầu đăng nhập */
+  const dismissLoginModal = useCallback(() => {
     if (loginRequiredSource === "protected-route") {
       setSuppressedLoginRequiredRoute(loginRequiredRoute);
     }
@@ -200,73 +229,95 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     setLoginRequiredSource(null);
   }, [loginRequiredRoute, loginRequiredSource]);
 
+  /** Xóa cờ chặn modal yêu cầu đăng nhập */
+  const clearSuppressedLoginRequired = useCallback(() => {
+    setSuppressedLoginRequiredRoute(null);
+  }, []);
+
+  // -------------------------------------------------------------
+  // 7. QUẢN LÝ MODAL HẾT HẠN PHIÊN (SESSION EXPIRED)
+  // -------------------------------------------------------------
+
+  // Lắng nghe sự kiện hết hạn phiên từ axiosClient (khi refresh token thất bại)
   useEffect(() => {
-    const handleSessionExpiredEvent = () => {
+    const handleSessionExpired = () => {
       setUser(null);
       setHasToken(false);
       setIsSessionExpiredOpen(true);
       queryClient.removeQueries({ queryKey: currentUserQueryKey });
     };
 
-    window.addEventListener(AUTH_SESSION_EXPIRED_EVENT, handleSessionExpiredEvent);
+    window.addEventListener(
+      AUTH_SESSION_EXPIRED_EVENT,
+      handleSessionExpired,
+    );
     return () => {
       window.removeEventListener(
         AUTH_SESSION_EXPIRED_EVENT,
-        handleSessionExpiredEvent,
+        handleSessionExpired,
       );
     };
   }, [queryClient]);
 
-  const closeSessionExpiredModal = useCallback(() => {
+  /** Đóng modal thông báo hết hạn phiên làm việc */
+  const closeExpiredModal = useCallback(() => {
     setIsSessionExpiredOpen(false);
   }, []);
 
-  const clearSuppressedLoginRequired = useCallback(() => {
-    setSuppressedLoginRequiredRoute(null);
-  }, []);
-
+  // -------------------------------------------------------------
+  // 8. TỔNG HỢP CONTEXT VALUE
+  // -------------------------------------------------------------
   const contextValue = useMemo(
     () => ({
-      user: user as User | null, // Đảm bảo user luôn có kiểu User, không phải null. UI sẽ dựa vào isAuthenticated để kiểm tra trạng thái đăng nhập.
+      // State người dùng & phiên
+      user: user as User | null,
       isAuthenticated: Boolean(user || hasToken),
       isBootstrapping: currentUserQuery.isFetching,
+      setUser,
+
+      // Trạng thái mutation & lỗi
       isSigningIn: signInMutation.isPending,
       isSigningUp: signUpMutation.isPending,
       authError,
+
+      // Modal yêu cầu đăng nhập
       isLoginRequiredOpen: Boolean(loginRequiredRoute),
       loginRequiredRoute,
       loginRequiredSource,
       suppressedLoginRequiredRoute,
+      openLoginRequired: openLoginModal,
+      closeLoginRequired: closeLoginModal,
+      resolveBackFromProtected: dismissLoginModal,
+      clearSuppressedLoginRequired,
+
+      // Modal hết hạn phiên
       isSessionExpiredOpen,
-      closeSessionExpiredModal,
-      setUser,
+      closeSessionExpiredModal: closeExpiredModal,
+
+      // Các thao tác xác thực
       signIn,
       signUp,
       signOut,
-      openLoginRequired,
-      closeLoginRequired,
-      resolveBackFromProtected,
-      clearSuppressedLoginRequired,
     }),
     [
-      clearSuppressedLoginRequired,
-      authError,
-      closeLoginRequired,
-      closeSessionExpiredModal,
-      isSessionExpiredOpen,
       user,
-      currentUserQuery.isFetching,
       hasToken,
+      currentUserQuery.isFetching,
+      signInMutation.isPending,
+      signUpMutation.isPending,
+      authError,
       loginRequiredRoute,
       loginRequiredSource,
-      openLoginRequired,
-      resolveBackFromProtected,
       suppressedLoginRequiredRoute,
+      openLoginModal,
+      closeLoginModal,
+      dismissLoginModal,
+      clearSuppressedLoginRequired,
+      isSessionExpiredOpen,
+      closeExpiredModal,
       signIn,
-      signInMutation.isPending,
-      signOut,
       signUp,
-      signUpMutation.isPending,
+      signOut,
     ],
   );
 
@@ -274,3 +325,4 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>
   );
 };
+

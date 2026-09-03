@@ -1,18 +1,25 @@
+import { useEffect } from "react";
 import { App as AntdApp, Button, Checkbox, Form, Typography } from "antd";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-
-const hasHistoryEntry = () => {
-  const historyState = globalThis.history.state as { idx?: number } | null;
-
-  return typeof historyState?.idx === "number" && historyState.idx > 0;
-};
-
 import { ROUTER_PATH } from "@app/router";
 import { useAuth } from "@/shared/hooks/useAuth";
 import { FormInput } from "@shared/components/FormInput/formInput";
 import { FormPassword } from "@shared/components/FormPassword/formPassword";
 import { AuthLayout } from "../../components/AuthLayout";
 import type { LoginRequest, SignInLocationState } from "../../types";
+
+const isAuthPath = (pathname?: string): boolean => {
+  if (!pathname) {
+    return true;
+  }
+
+  return (
+    pathname === ROUTER_PATH.SIGNIN ||
+    pathname === ROUTER_PATH.SIGNUP ||
+    pathname === ROUTER_PATH.FORGOT_PASSWORD ||
+    pathname.startsWith("/auth")
+  );
+};
 
 export const SignIn = () => {
   const [form] = Form.useForm<LoginRequest>();
@@ -22,13 +29,21 @@ export const SignIn = () => {
   const { isSigningIn, signIn } = useAuth();
   const locationState = location.state as SignInLocationState | null;
 
+  useEffect(() => {
+    if (locationState?.email) {
+      form.setFieldsValue({ email: locationState.email });
+    }
+  }, [form, locationState?.email]);
+
   const handleSubmit = async (values: LoginRequest) => {
     try {
       await signIn(values);
       message.success("Đăng nhập thành công.");
 
-      if (hasHistoryEntry()) {
-        navigate(-1);
+      const redirectTarget = locationState?.from;
+      if (redirectTarget?.pathname && !isAuthPath(redirectTarget.pathname)) {
+        const destination = `${redirectTarget.pathname}${redirectTarget.search ?? ""}${redirectTarget.hash ?? ""}`;
+        navigate(destination, { replace: true });
       } else {
         navigate(ROUTER_PATH.HOME, { replace: true });
       }

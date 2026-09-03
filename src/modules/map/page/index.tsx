@@ -4,11 +4,7 @@ import {
   LocationMapSearch,
   LocationResultPanel,
 } from "../components";
-import {
-  MAX_RADIUS_KM,
-  MIN_RADIUS_KM,
-  RADIUS_STEP_KM,
-} from "../constants";
+import { MAX_RADIUS_KM, MIN_RADIUS_KM, RADIUS_STEP_KM } from "../constants";
 import { useLocationMap } from "../hooks/useLocationMap";
 import { formatRadius } from "../utils/locationMap";
 import "./style.scss";
