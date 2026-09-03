@@ -1,7 +1,11 @@
 import { Layout } from "antd";
 import { Outlet } from "react-router-dom";
-import { LoginRequiredModal } from "@/shared/components/LogInRequiredModal/LoginRequiredModal";
-import { Footer, NavBar, SessionExpiredModal } from "@shared/components";
+import {
+  Footer,
+  LoginRequiredModal,
+  NavBar,
+  SessionExpiredModal,
+} from "@shared/components";
 import "./webLayout.scss";
 
 export const WebLayout = () => (

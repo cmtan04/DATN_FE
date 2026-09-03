@@ -19,8 +19,10 @@ import type { LocationDetail } from "../../types";
 import { getAvailableRooms } from "../../api/location.api";
 import { useLocationBooking } from "../../hooks/useLocationBooking";
 import "./styles.scss";
+import { useLocation, useNavigate } from "react-router-dom";
+import { isAxiosError } from "axios";
 import { ROUTER_PATH } from "@/app/router/routes";
-import { useProtectedNavigation } from "@shared/hooks/useProtectedNavigation";
+import { useAuth } from "@shared/hooks/useAuth";
 import { useBookingStore } from "../../store/useBookingStore";
 
 interface LocationBookingSummaryProps {
@@ -38,7 +40,9 @@ export const LocationBookingSummary = ({
   location,
 }: LocationBookingSummaryProps) => {
   const { message } = AntdApp.useApp();
-  const navigateToProtectedRoute = useProtectedNavigation();
+  const navigate = useNavigate();
+  const routerLocation = useLocation();
+  const { isAuthenticated, openLoginRequired } = useAuth();
   const { createBooking, isCreatingBooking } = useLocationBooking();
 
   const {
@@ -84,7 +88,6 @@ export const LocationBookingSummary = ({
   const canBook = Boolean(
     !isOwner && dates?.[0] && dates?.[1] && isSearched && availableRooms > 0,
   );
-  const priceUnit = location.priceUnit.split("/").at(1);
   const moneyUnit = location.priceUnit.split("/").at(0) || "VND";
   const formatMoney = (value: number) =>
     `${value.toLocaleString()} ${moneyUnit}`;
@@ -116,6 +119,18 @@ export const LocationBookingSummary = ({
   const handleCreateBooking = async () => {
     if (!canBook || !dates?.[0] || !dates?.[1]) return;
 
+    if (!isAuthenticated) {
+      openLoginRequired(
+        {
+          pathname: routerLocation.pathname,
+          search: routerLocation.search,
+          hash: routerLocation.hash,
+        },
+        "intercept",
+      );
+      return;
+    }
+
     try {
       const startDateStr = dates[0].format("YYYY-MM-DD");
       const endDateStr = dates[1].format("YYYY-MM-DD");
@@ -140,13 +155,24 @@ export const LocationBookingSummary = ({
         currency: res.currency || "VND",
       });
 
-      navigateToProtectedRoute(
+      navigate(
         `/${ROUTER_PATH.LOCATION_BOOKING.replace(":id", String(location.id))}?bookingCode=${res.bookingCode}`,
       );
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Lỗi tạo booking:", error);
+      if (isAxiosError(error) && error.response?.status === 401) {
+        openLoginRequired(
+          {
+            pathname: routerLocation.pathname,
+            search: routerLocation.search,
+            hash: routerLocation.hash,
+          },
+          "intercept",
+        );
+        return;
+      }
       const errMsg =
-        error?.response?.data?.message ||
+        (isAxiosError(error) && error.response?.data?.message) ||
         "Có lỗi xảy ra khi tạo đặt phòng. Vui lòng thử lại.";
       message.error(errMsg);
     }

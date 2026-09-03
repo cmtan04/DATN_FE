@@ -44,7 +44,8 @@ export const useBookingStore = create<BookingState & BookingActions>()(
       ...initialState,
       setLocationId: (id) => set({ locationId: id }),
       setBookingCode: (bookingCode) => set({ bookingCode }),
-      setDates: (startDate, endDate) => set({ startDate, endDate, isSearched: false, availableRooms: 0 }),
+      setDates: (startDate, endDate) =>
+        set({ startDate, endDate, isSearched: false, availableRooms: 0 }),
       setRooms: (rooms) => set({ rooms }),
       setAvailableRooms: (availableRooms) => set({ availableRooms }),
       setIsSearched: (isSearched) => set({ isSearched }),
@@ -52,8 +53,8 @@ export const useBookingStore = create<BookingState & BookingActions>()(
       resetBooking: () => set(initialState),
     }),
     {
-      name: "location-booking-storage",
+      name: `booking-storage`,
       storage: createJSONStorage(() => sessionStorage),
-    }
-  )
+    },
+  ),
 );

@@ -14,3 +14,4 @@ export { TopBar } from "./TopBar/TopBar";
 export { ScrollToTop } from "./ScrollToTop";
 export { NavBar } from "./NavBar";
 export { SessionExpiredModal } from "./SessionExpiredModal/SessionExpiredModal";
+export { LoginRequiredModal } from "./LogInRequiredModal/LoginRequiredModal";
