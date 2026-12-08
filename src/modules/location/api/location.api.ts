@@ -6,6 +6,11 @@ import type {
   LocationType,
   LocationRadiusSearchParam,
   CreateBookingRequest,
+  GetAvailableRoomsRequest,
+  GetLocationReviewsQuery,
+  GetLocationReviewsResponse,
+  CreateLocationReviewRequest,
+  LocationReviewItem,
 } from "../types";
 import { LocationEndpoint } from "./location.endpoints";
 import type { CreateBookingResponse } from "@/shared/types";
@@ -99,11 +104,9 @@ export const toggleFavoriteLocation = async (
   return { isFavourite: response.data.isFavourite };
 };
 
-export const getAvailableRooms = async (params: {
-  locationId: string | number;
-  startDate: string;
-  endDate: string;
-}): Promise<number> => {
+export const getAvailableRooms = async (
+  params: GetAvailableRoomsRequest,
+): Promise<number> => {
   const response = await axiosClient.get<{ availableRooms: number }>(
     LocationEndpoint.GET_AVAILABLE_ROOMS,
     { params },
@@ -117,6 +120,27 @@ export const createBooking = async (
   const response = await axiosClient.post(
     LocationEndpoint.CREATE_BOOKING,
     params,
+  );
+  return response.data;
+};
+
+export const getLocationReviews = async (
+  locationId: string | number,
+  query?: GetLocationReviewsQuery,
+): Promise<GetLocationReviewsResponse> => {
+  const response = await axiosClient.get<GetLocationReviewsResponse>(
+    LocationEndpoint.GET_LOCATION_REVIEWS(locationId),
+    { params: query },
+  );
+  return response.data;
+};
+
+export const createLocationReview = async (
+  payload: CreateLocationReviewRequest,
+): Promise<LocationReviewItem> => {
+  const response = await axiosClient.post<LocationReviewItem>(
+    LocationEndpoint.CREATE_LOCATION_REVIEW,
+    payload,
   );
   return response.data;
 };

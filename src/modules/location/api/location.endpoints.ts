@@ -7,6 +7,9 @@ export const LocationEndpoint = {
   GET_AVAILABLE_ROOMS: "/booking/available-rooms",
   CREATE_BOOKING: "/booking",
   CANCEL_BOOKING: "/booking/:id",
+  GET_LOCATION_REVIEWS: (locationId: string | number) =>
+    `/location-reviews/location/${locationId}`,
+  CREATE_LOCATION_REVIEW: "/location-reviews",
   TOGGLE_FAVORITE_LOCATION: (id: string | number) =>
     `/locations/${id}/toggle-favourite`,
   LOCATION_MEDIA: (id: string | number) => `/locations/${id}/media`,

@@ -31,10 +31,14 @@ export const BookingStatus = {
 
 export type BookingStatus = (typeof BookingStatus)[keyof typeof BookingStatus];
 
+export type BookingType = "HOURLY" | "NIGHTLY";
+
 export interface LocationSummary {
   id: number;
   name: string;
   price: number;
+  hourlyPrice?: number | null;
+  nightlyPrice?: number | null;
   priceUnit: string;
   area: number;
   address: string;
@@ -44,8 +48,11 @@ export interface LocationSummary {
 export interface UserBookingItem {
   id: number;
   bookingCode: string;
+  bookingType?: BookingType;
   startDate: string;
   endDate: string;
+  startTime?: string | null;
+  endTime?: string | null;
   roomNumber: number;
   note?: string;
   status: BookingStatus;

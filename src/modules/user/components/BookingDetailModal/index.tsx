@@ -1,7 +1,6 @@
 import {
   Button,
   Col,
-  Divider,
   Flex,
   Image,
   Modal,
@@ -13,11 +12,13 @@ import {
   CloseCircleOutlined,
   EnvironmentOutlined,
   ReloadOutlined,
+  StarOutlined,
 } from "@ant-design/icons";
 import { BookingStatus, type UserBookingItem } from "../../type";
 import { statusConfig } from "../../constants";
 import {
   calculateDeposit,
+  calculateHours,
   calculateNights,
   formatCurrency,
   formatDate,
@@ -30,20 +31,26 @@ const { Title, Text } = Typography;
 
 interface BookingDetailModalProps {
   readonly booking: UserBookingItem | null;
+  readonly isReviewed?: boolean;
   readonly onClose: () => void;
   readonly onCancel?: (booking: UserBookingItem) => void;
   readonly onRebook?: (locationId: number) => void;
+  readonly onReview?: (booking: UserBookingItem) => void;
 }
 
 export function BookingDetailModal({
   booking,
+  isReviewed = false,
   onClose,
   onCancel,
   onRebook,
+  onReview,
 }: BookingDetailModalProps) {
   if (!booking) return null;
 
+  const isHourly = booking.bookingType === "HOURLY";
   const nights = calculateNights(booking.startDate, booking.endDate);
+  const hours = calculateHours(booking.startTime, booking.endTime);
   const deposit = calculateDeposit(booking.totalAmount);
   const statusInfo = statusConfig[booking.status] || {
     label: "Chờ xử lý",
@@ -74,31 +81,58 @@ export function BookingDetailModal({
     {
       label: "Trạng thái",
       content: (
-        <Tag color={statusInfo.color} bordered={false} className="status-tag">
-          {statusInfo.label}
-        </Tag>
+        <Flex gap={6} wrap="wrap">
+          <Tag color={isHourly ? "blue" : "purple"} bordered={false}>
+            {isHourly ? "Theo giờ" : "Theo đêm"}
+          </Tag>
+          <Tag color={statusInfo.color} bordered={false} className="status-tag">
+            {statusInfo.label}
+          </Tag>
+        </Flex>
       ),
     },
     {
-      label: "Nhận phòng",
-      content: <Text strong>{formatDate(booking.startDate)}</Text>,
+      label: isHourly ? "Bắt đầu" : "Nhận phòng",
+      content: (
+        <Text strong>
+          {isHourly
+            ? formatDateTime(booking.startTime ?? booking.startDate)
+            : formatDate(booking.startDate)}
+        </Text>
+      ),
     },
     {
-      label: "Trả phòng",
-      content: <Text strong>{formatDate(booking.endDate)}</Text>,
+      label: isHourly ? "Kết thúc" : "Trả phòng",
+      content: (
+        <Text strong>
+          {isHourly
+            ? formatDateTime(booking.endTime ?? booking.endDate)
+            : formatDate(booking.endDate)}
+        </Text>
+      ),
     },
     // Row 2 (4 columns)
     {
-      label: "Số đêm",
-      content: <Text strong>{nights} đêm</Text>,
+      label: isHourly ? "Số giờ" : "Số đêm",
+      content: (
+        <Text strong>{isHourly ? `${hours} giờ` : `${nights} đêm`}</Text>
+      ),
     },
     {
       label: "Số phòng",
       content: <Text strong>{booking.roomNumber || 1} phòng</Text>,
     },
     {
-      label: "Giá mỗi đêm",
-      content: <Text strong>{formatCurrency(booking.location?.price)}</Text>,
+      label: isHourly ? "Giá mỗi giờ" : "Giá mỗi đêm",
+      content: (
+        <Text strong>
+          {formatCurrency(
+            isHourly
+              ? (booking.location?.hourlyPrice ?? booking.location?.price)
+              : (booking.location?.nightlyPrice ?? booking.location?.price),
+          )}
+        </Text>
+      ),
     },
     {
       label: "Thời gian đặt",
@@ -125,6 +159,21 @@ export function BookingDetailModal({
           }}
         >
           Hủy đặt phòng
+        </Button>,
+      );
+    }
+
+    if (isCompleted && !isReviewed && onReview) {
+      buttons.push(
+        <Button
+          key="review"
+          icon={<StarOutlined />}
+          onClick={() => {
+            onClose();
+            onReview(booking);
+          }}
+        >
+          Đánh giá
         </Button>,
       );
     }

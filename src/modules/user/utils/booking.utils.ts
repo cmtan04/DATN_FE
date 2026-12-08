@@ -15,6 +15,21 @@ export const calculateNights = (
 };
 
 /**
+ * Tính số giờ thuê (tối thiểu 1 giờ)
+ */
+export const calculateHours = (
+  startTime?: string | null,
+  endTime?: string | null,
+): number => {
+  if (!startTime || !endTime) return 1;
+  const start = dayjs(startTime);
+  const end = dayjs(endTime);
+  if (!start.isValid() || !end.isValid()) return 1;
+  const diffHours = end.diff(start, "minute") / 60;
+  return diffHours > 0 ? Number(diffHours.toFixed(1)) : 1;
+};
+
+/**
  * Tính số tiền cọc (mặc định 15%)
  */
 export const calculateDeposit = (

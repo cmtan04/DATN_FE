@@ -1,0 +1,33 @@
+@use "@/variables" as *;
+
+.reviewsSection {
+  margin-top: 24px;
+}
+
+.reviewsHeader {
+  margin-bottom: 16px;
+}
+
+.reviewsList {
+  margin-top: 12px;
+}
+
+.reviewCard {
+  padding: 16px;
+  border: 1px solid $border;
+  border-radius: $radius-md;
+  background: $card;
+}
+
+.reviewComment {
+  margin: 12px 0 0 !important;
+  white-space: pre-line;
+}
+
+.ownerReplyBox {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-left: 3px solid $primary;
+  border-radius: 0 $radius-sm $radius-sm 0;
+  background: #f5f7fa;
+}
