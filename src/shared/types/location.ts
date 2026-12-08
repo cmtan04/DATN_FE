@@ -1,5 +1,3 @@
-import type { PaymentStatus } from "@/modules/payment/types";
-
 export type LocationSortBy = "price" | "area" | "averageRating" | "createdAt";
 export type LocationSortOrder = "ASC" | "DESC";
 
@@ -90,12 +88,18 @@ export interface GetLocationsResponse {
   };
 }
 
+export type BookingType = "HOURLY" | "NIGHTLY";
+
 export interface LocationDetail {
   id: number;
   name: string;
   description?: string | null;
   owner: LocationOwner | null;
   price: number;
+  hourlyPrice?: number | null;
+  nightlyPrice?: number | null;
+  minHours?: number;
+  bufferMinutes?: number;
   priceUnit: string;
   area: number;
   maxGuestCount: number;
@@ -119,8 +123,11 @@ export type BookingStatus =
 
 export interface GetAvailableRoomsRequest {
   locationId: number;
-  startDate: string | Date; // Thường FE gửi lên API dạng string (ISO string) hoặc đối tượng Date
-  endDate: string | Date;
+  bookingType?: BookingType;
+  startDate?: string | Date;
+  endDate?: string | Date;
+  startTime?: string | Date;
+  endTime?: string | Date;
 }
 
 export interface GetAvailableRoomsResponse {
@@ -129,8 +136,11 @@ export interface GetAvailableRoomsResponse {
 
 export interface CreateBookingRequest {
   locationId: number;
-  startDate: string | Date;
-  endDate: string | Date;
+  bookingType?: BookingType;
+  startDate?: string | Date;
+  endDate?: string | Date;
+  startTime?: string | Date;
+  endTime?: string | Date;
   roomNumber: number;
   totalAmount: number;
   currency: string;
@@ -138,13 +148,50 @@ export interface CreateBookingRequest {
 
 export interface CreateBookingResponse {
   bookingCode: string;
+  bookingType: BookingType;
   locationId: number;
   startDate: string | Date;
   endDate: string | Date;
+  startTime?: string | Date | null;
+  endTime?: string | Date | null;
   roomNumber: number;
   status: BookingStatus | number;
   totalAmount: number;
   currency: string;
+}
+
+export interface LocationReviewItem {
+  id: number;
+  userId: number;
+  locationId: number;
+  bookingId: number;
+  rating: number;
+  comment: string | null;
+  ownerReply: string | null;
+  isHidden: boolean;
+  createdAt: string;
+  updatedAt: string;
+  userFullName: string | null;
+  userAvatarUrl: string | null;
+}
+
+export interface GetLocationReviewsQuery {
+  page?: number;
+  limit?: number;
+}
+
+export interface GetLocationReviewsResponse {
+  items: LocationReviewItem[];
+  total: number;
+  page: number;
+  limit: number;
+  averageRating: number;
+}
+
+export interface CreateLocationReviewRequest {
+  bookingId: number;
+  rating: number;
+  comment?: string;
 }
 
 export interface Booking {

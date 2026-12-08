@@ -15,15 +15,17 @@ import {
   EnvironmentOutlined,
   EyeOutlined,
   ReloadOutlined,
+  StarOutlined,
   TeamOutlined,
 } from "@ant-design/icons";
 import { BookingStatus, type UserBookingItem } from "../../type";
 import { statusConfig } from "../../constants";
 import {
-  calculateDeposit,
+  calculateHours,
   calculateNights,
   formatCurrency,
   formatDate,
+  formatDateTime,
 } from "../../utils/booking.utils";
 import { resolveMediaUrl } from "@shared/utils/media";
 import "./styles.scss";
@@ -32,16 +34,20 @@ const { Title, Text } = Typography;
 
 interface BookingCardProps {
   readonly booking: UserBookingItem;
+  readonly isReviewed?: boolean;
   readonly onViewDetail: (booking: UserBookingItem) => void;
   readonly onCancel: (booking: UserBookingItem) => void;
   readonly onRebook: (locationId: number) => void;
+  readonly onReview?: (booking: UserBookingItem) => void;
 }
 
 export function BookingCard({
   booking,
+  isReviewed = false,
   onViewDetail,
   onCancel,
   onRebook,
+  onReview,
 }: BookingCardProps) {
   const statusInfo = statusConfig[booking?.status] || {
     label: "Chờ xử lý",
@@ -49,8 +55,9 @@ export function BookingCard({
     class: "pending",
   };
 
+  const isHourly = booking.bookingType === "HOURLY";
   const nights = calculateNights(booking?.startDate, booking?.endDate);
-  const deposit = calculateDeposit(booking?.totalAmount);
+  const hours = calculateHours(booking?.startTime, booking?.endTime);
 
   const isConfirmed = booking.status === BookingStatus.CONFIRMED;
   const isCompleted = booking.status === BookingStatus.COMPLETED;
@@ -90,13 +97,18 @@ export function BookingCard({
                     {hotelName}
                   </Title>
                 </Tooltip>
-                <Tag
-                  color={statusInfo.color}
-                  bordered={false}
-                  className="status-tag"
-                >
-                  {statusInfo.label}
-                </Tag>
+                <Flex gap={6} align="center">
+                  <Tag color={isHourly ? "blue" : "purple"} bordered={false}>
+                    {isHourly ? "Theo giờ" : "Theo đêm"}
+                  </Tag>
+                  <Tag
+                    color={statusInfo.color}
+                    bordered={false}
+                    className="status-tag"
+                  >
+                    {statusInfo.label}
+                  </Tag>
+                </Flex>
               </Flex>
             </div>
             <Text type="secondary" className="meta-label">
@@ -111,27 +123,31 @@ export function BookingCard({
             <div className="booking-card__meta-item">
               <Text type="secondary" className="meta-label">
                 <CalendarOutlined style={{ marginRight: 4 }} />
-                Nhận phòng
+                {isHourly ? "Bắt đầu" : "Nhận phòng"}
               </Text>
               <Text strong className="meta-val">
-                {formatDate(booking.startDate)}
+                {isHourly
+                  ? formatDateTime(booking.startTime ?? booking.startDate)
+                  : formatDate(booking.startDate)}
               </Text>
             </div>
             <div className="booking-card__meta-item">
               <Text type="secondary" className="meta-label">
                 <CalendarOutlined style={{ marginRight: 4 }} />
-                Trả phòng
+                {isHourly ? "Kết thúc" : "Trả phòng"}
               </Text>
               <Text strong className="meta-val">
-                {formatDate(booking.endDate)}
+                {isHourly
+                  ? formatDateTime(booking.endTime ?? booking.endDate)
+                  : formatDate(booking.endDate)}
               </Text>
             </div>
             <div className="booking-card__meta-item">
               <Text type="secondary" className="meta-label">
-                Số đêm
+                {isHourly ? "Số giờ" : "Số đêm"}
               </Text>
               <Text strong className="meta-val">
-                {nights} đêm
+                {isHourly ? `${hours} giờ` : `${nights} đêm`}
               </Text>
             </div>
             <div className="booking-card__meta-item">
@@ -177,6 +193,16 @@ export function BookingCard({
                 onClick={() => onCancel(booking)}
               >
                 Hủy đặt phòng
+              </Button>
+            )}
+
+            {isCompleted && !isReviewed && onReview && (
+              <Button
+                icon={<StarOutlined />}
+                block
+                onClick={() => onReview(booking)}
+              >
+                Đánh giá
               </Button>
             )}
 

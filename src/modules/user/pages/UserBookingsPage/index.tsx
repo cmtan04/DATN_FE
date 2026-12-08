@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Card, Flex, Pagination, Skeleton } from "antd";
 import { useUserBookings } from "../../hooks/useUserBookings";
 import { BookingCard } from "../../components/BookingCard";
@@ -6,9 +7,15 @@ import { BookingCancelModal } from "../../components/BookingCancelModal";
 import { BookingsHeader } from "../../components/BookingsHeader";
 import { BookingsToolbar } from "../../components/BookingsToolbar";
 import { BookingsEmpty } from "../../components/BookingsEmpty";
+import { ReviewModal } from "@/modules/location";
+import type { UserBookingItem } from "../../type";
 import "./style.scss";
 
 export function UserBookingsPage() {
+  const [reviewTarget, setReviewTarget] = useState<UserBookingItem | null>(
+    null,
+  );
+  const [reviewedBookingIds, setReviewedBookingIds] = useState<number[]>([]);
   const {
     page,
     limit,
@@ -89,9 +96,11 @@ export function UserBookingsPage() {
           <BookingCard
             key={booking.id}
             booking={booking}
+            isReviewed={reviewedBookingIds.includes(booking.id)}
             onViewDetail={openDetail}
             onCancel={openCancel}
             onRebook={handleRebook}
+            onReview={setReviewTarget}
           />
         ))}
 
@@ -135,9 +144,13 @@ export function UserBookingsPage() {
       {/* Booking Detail Modal */}
       <BookingDetailModal
         booking={detailBooking}
+        isReviewed={
+          detailBooking ? reviewedBookingIds.includes(detailBooking.id) : false
+        }
         onClose={closeDetail}
         onCancel={openCancel}
         onRebook={handleRebook}
+        onReview={setReviewTarget}
       />
 
       {/* Booking Cancel Modal */}
@@ -147,6 +160,22 @@ export function UserBookingsPage() {
         onClose={closeCancel}
         onConfirm={handleConfirmCancel}
       />
+
+      {/* Location Review Modal */}
+      {reviewTarget && (
+        <ReviewModal
+          open={Boolean(reviewTarget)}
+          bookingId={reviewTarget.id}
+          locationId={reviewTarget.location.id}
+          locationName={reviewTarget.location.name}
+          onClose={() => setReviewTarget(null)}
+          onSuccess={(reviewedId) =>
+            setReviewedBookingIds((prev) =>
+              prev.includes(reviewedId) ? prev : [...prev, reviewedId],
+            )
+          }
+        />
+      )}
     </main>
   );
 }

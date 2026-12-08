@@ -2,7 +2,6 @@ import { Breadcrumb, Button, Col, Result, Row, Spin } from "antd";
 import { Link, useParams } from "react-router-dom";
 import { LocationBookingSummary } from "../../components/LocationBookingSummary";
 import { LocationDetailGallery } from "../../components/LocationDetail/LocationDetailGallery";
-import { LocationOwnerCard } from "../../components/LocationDetail/LocationOwnerCard";
 import { SimilarLocationsSection } from "../../components/LocationDetail/SimilarLocationsSection";
 import { useLocationDetail } from "../../hooks/useLocationDetail";
 import type { LocationDetail as LocationDetailData } from "../../types";
@@ -11,6 +10,8 @@ import { LocationDetailMap } from "../../components/LocationDetail/LocationDetai
 import { LocationAmenitiesCard } from "../../components/LocationDetail/LocationAmenitiesCard";
 import { LocationDetailTags } from "../../components/LocationDetail/Tags";
 import { LocationDetailHeader } from "../../components/LocationDetail/Header";
+import { LocationAvailabilityCalendar } from "../../components/LocationDetail/LocationAvailabilityCalendar";
+import { LocationReviewsSection } from "../../components/LocationDetail/LocationReviewsSection";
 
 interface LocationDetailViewProps {
   detail: ReturnType<typeof useLocationDetail> & {
@@ -53,6 +54,8 @@ const LocationDetailView = ({ detail }: LocationDetailViewProps) => {
                 <h2>Tiện nghi & Dịch vụ</h2>
                 <LocationAmenitiesCard services={location.services ?? []} />
               </div>
+              <LocationAvailabilityCalendar location={location} />
+              <LocationReviewsSection location={location} />
             </div>
           </div>
         </Col>

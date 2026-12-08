@@ -8,14 +8,16 @@ import {
   InputNumber,
   Row,
   Col,
+  Segmented,
   Space,
+  TimePicker,
   Tooltip,
   Typography,
 } from "antd";
 import type { Dayjs } from "dayjs";
 import dayjs from "dayjs";
 import { useEffect, useMemo, useState } from "react";
-import type { LocationDetail } from "../../types";
+import type { BookingType, LocationDetail } from "../../types";
 import { getAvailableRooms } from "../../api/location.api";
 import { useLocationBooking } from "../../hooks/useLocationBooking";
 import "./styles.scss";
@@ -47,12 +49,17 @@ export const LocationBookingSummary = ({
 
   const {
     locationId,
+    bookingType,
     startDate,
     endDate,
+    startTime,
+    endTime,
     rooms,
     availableRooms,
     isSearched,
+    setBookingType,
     setDates: setStoreDates,
+    setHourlyRange,
     setRooms,
     setAvailableRooms,
     setIsSearched,
@@ -60,48 +67,176 @@ export const LocationBookingSummary = ({
     setLocationId,
   } = useBookingStore();
 
+  const supportsHourly = Boolean(
+    location.hourlyPrice != null && location.hourlyPrice > 0,
+  );
+  const minHours = location.minHours ?? 1;
+  const bufferMinutes = location.bufferMinutes ?? 0;
+  const effectiveNightlyPrice = location.nightlyPrice ?? location.price;
+
   useEffect(() => {
     if (locationId !== location.id) {
       setLocationId(location.id);
+      setBookingType("NIGHTLY");
       setStoreDates(null, null);
+      setHourlyRange(null, null);
     }
-  }, [location.id, locationId, setLocationId, setStoreDates]);
+  }, [
+    location.id,
+    locationId,
+    setBookingType,
+    setHourlyRange,
+    setLocationId,
+    setStoreDates,
+  ]);
+
+  useEffect(() => {
+    if (bookingType === "HOURLY" && !supportsHourly) {
+      setBookingType("NIGHTLY");
+    }
+  }, [bookingType, supportsHourly, setBookingType]);
 
   const dates: BookingDateRange = useMemo(() => {
     return startDate && endDate ? [dayjs(startDate), dayjs(endDate)] : null;
   }, [startDate, endDate]);
 
+  const hourlyDate = useMemo(
+    () => (startTime ? dayjs(startTime).startOf("day") : null),
+    [startTime],
+  );
+
+  const hourlyTimes: [Dayjs | null, Dayjs | null] | null = useMemo(() => {
+    return startTime && endTime ? [dayjs(startTime), dayjs(endTime)] : null;
+  }, [startTime, endTime]);
+
   const [loading, setLoading] = useState(false);
 
+  const durationHours = useMemo(() => {
+    if (!startTime || !endTime) return 0;
+    const diffMinutes = dayjs(endTime).diff(dayjs(startTime), "minute");
+    return diffMinutes > 0 ? Number((diffMinutes / 60).toFixed(2)) : 0;
+  }, [startTime, endTime]);
+
+  const isHourlyDurationValid =
+    bookingType !== "HOURLY" || durationHours >= minHours;
+
+  const isHourlyNotPast =
+    bookingType !== "HOURLY" ||
+    !startTime ||
+    !dayjs(startTime).isBefore(dayjs());
+
+  const isNightlyRangeValid =
+    bookingType !== "NIGHTLY" ||
+    Boolean(dates?.[0] && dates?.[1] && dates[1].isAfter(dates[0], "day"));
+
   const pricing = useMemo(() => {
+    if (bookingType === "HOURLY") {
+      const unitPrice = location.hourlyPrice ?? 0;
+      const subtotal = Math.round(unitPrice * durationHours * rooms);
+      return {
+        nights: 0,
+        hours: durationHours,
+        subtotal,
+        total: subtotal,
+      };
+    }
+
     const [start, end] = dates ?? [];
-    const nights = start && end ? Math.max(end.diff(start, "day"), 1) : 0;
-    const subtotal = location.price * nights * rooms;
+    const nights =
+      start && end && end.isAfter(start, "day")
+        ? end.diff(start, "day")
+        : 0;
+    const subtotal = effectiveNightlyPrice * nights * rooms;
 
     return {
       nights,
+      hours: 0,
       subtotal,
       total: subtotal,
     };
-  }, [dates, location.price, rooms]);
+  }, [
+    bookingType,
+    dates,
+    durationHours,
+    effectiveNightlyPrice,
+    location.hourlyPrice,
+    rooms,
+  ]);
+
+  const hasValidInput =
+    bookingType === "HOURLY"
+      ? Boolean(startTime && endTime && isHourlyDurationValid && isHourlyNotPast)
+      : Boolean(dates?.[0] && dates?.[1] && isNightlyRangeValid);
 
   const canBook = Boolean(
-    !isOwner && dates?.[0] && dates?.[1] && isSearched && availableRooms > 0,
+    !isOwner && hasValidInput && isSearched && availableRooms > 0,
   );
   const moneyUnit = location.priceUnit.split("/").at(0) || "VND";
   const formatMoney = (value: number) =>
     `${value.toLocaleString()} ${moneyUnit}`;
 
+  const handleHourlyDateChange = (date: Dayjs | null) => {
+    if (!date) {
+      setHourlyRange(null, null);
+      return;
+    }
+    const baseStart = startTime ? dayjs(startTime) : date.hour(9).minute(0);
+    const baseEnd = endTime
+      ? dayjs(endTime)
+      : date.hour(9 + minHours).minute(0);
+    const nextStart = date
+      .hour(baseStart.hour())
+      .minute(baseStart.minute())
+      .second(0)
+      .millisecond(0);
+    const nextEnd = date
+      .hour(baseEnd.hour())
+      .minute(baseEnd.minute())
+      .second(0)
+      .millisecond(0);
+    setHourlyRange(nextStart.toISOString(), nextEnd.toISOString());
+  };
+
+  const handleHourlyTimeChange = (
+    values: [Dayjs | null, Dayjs | null] | null,
+  ) => {
+    if (!values?.[0] || !values?.[1]) {
+      setHourlyRange(null, null);
+      return;
+    }
+    const baseDate = hourlyDate ?? dayjs().startOf("day");
+    const nextStart = baseDate
+      .hour(values[0].hour())
+      .minute(values[0].minute())
+      .second(0)
+      .millisecond(0);
+    const nextEnd = baseDate
+      .hour(values[1].hour())
+      .minute(values[1].minute())
+      .second(0)
+      .millisecond(0);
+    setHourlyRange(nextStart.toISOString(), nextEnd.toISOString());
+  };
+
   const handleCheckAvailability = async () => {
-    if (!dates?.[0] || !dates?.[1]) return;
+    if (!hasValidInput) return;
 
     setLoading(true);
     try {
-      const params = {
-        locationId: location.id,
-        startDate: dates[0].format("YYYY-MM-DD"),
-        endDate: dates[1].format("YYYY-MM-DD"),
-      };
+      const params =
+        bookingType === "HOURLY"
+          ? {
+              locationId: location.id,
+              bookingType: "HOURLY" as BookingType,
+              startTime: startTime!,
+              endTime: endTime!,
+            }
+          : {
+              locationId: location.id,
+              bookingType: "NIGHTLY" as BookingType,
+              startDate: dates![0]!.format("YYYY-MM-DD"),
+              endDate: dates![1]!.format("YYYY-MM-DD"),
+            };
 
       const roomsResult = await getAvailableRooms(params);
       setAvailableRooms(roomsResult);
@@ -111,13 +246,16 @@ export const LocationBookingSummary = ({
       }
     } catch (error) {
       console.error("Lỗi kiểm tra số lượng trống:", error);
+      if (isAxiosError(error) && error.response?.data?.message) {
+        message.error(error.response.data.message);
+      }
     } finally {
       setLoading(false);
     }
   };
 
   const handleCreateBooking = async () => {
-    if (!canBook || !dates?.[0] || !dates?.[1]) return;
+    if (!canBook) return;
 
     if (!isAuthenticated) {
       openLoginRequired(
@@ -132,25 +270,45 @@ export const LocationBookingSummary = ({
     }
 
     try {
-      const startDateStr = dates[0].format("YYYY-MM-DD");
-      const endDateStr = dates[1].format("YYYY-MM-DD");
+      const payload =
+        bookingType === "HOURLY"
+          ? {
+              locationId: location.id,
+              bookingType: "HOURLY" as BookingType,
+              startTime: startTime!,
+              endTime: endTime!,
+              roomNumber: rooms,
+              totalAmount: pricing.total,
+              currency: "vnd",
+            }
+          : {
+              locationId: location.id,
+              bookingType: "NIGHTLY" as BookingType,
+              startDate: dates![0]!.format("YYYY-MM-DD"),
+              endDate: dates![1]!.format("YYYY-MM-DD"),
+              roomNumber: rooms,
+              totalAmount: pricing.total,
+              currency: "vnd",
+            };
 
-      const res = await createBooking({
-        locationId: location.id,
-        startDate: startDateStr,
-        endDate: endDateStr,
-        roomNumber: rooms,
-        totalAmount: pricing.total,
-        currency: "vnd",
-      });
+      const res = await createBooking(payload);
 
       setBookingParams({
         locationId: location.id,
         bookingCode: res.bookingCode,
-        startDate: startDateStr,
-        endDate: endDateStr,
+        bookingType,
+        startDate:
+          bookingType === "NIGHTLY"
+            ? dates![0]!.format("YYYY-MM-DD")
+            : dayjs(startTime!).format("YYYY-MM-DD"),
+        endDate:
+          bookingType === "NIGHTLY"
+            ? dates![1]!.format("YYYY-MM-DD")
+            : dayjs(endTime!).format("YYYY-MM-DD"),
+        startTime: bookingType === "HOURLY" ? startTime : null,
+        endTime: bookingType === "HOURLY" ? endTime : null,
         totalAmount: res.totalAmount || pricing.total,
-        deposit: (res.totalAmount || pricing.total) * 0.15,
+        deposit: Math.round((res.totalAmount || pricing.total) * 0.15),
         rooms,
         currency: res.currency || "VND",
       });
@@ -178,48 +336,140 @@ export const LocationBookingSummary = ({
     }
   };
 
+  const displayUnitPrice =
+    bookingType === "HOURLY"
+      ? (location.hourlyPrice ?? 0)
+      : effectiveNightlyPrice;
+
   return (
     <Card className="widget">
       <Flex vertical className="widgetBody">
         <Typography.Title
           level={4}
-          style={{ marginTop: 0, marginBottom: 16, fontWeight: 700 }}
+          style={{ marginTop: 0, marginBottom: 4, fontWeight: 700 }}
         >
           <CalendarOutlined style={{ marginRight: 8 }} />
           Đặt phòng ngay
         </Typography.Title>
 
+        <Segmented<BookingType>
+          block
+          value={bookingType}
+          onChange={(val) => setBookingType(val)}
+          options={[
+            { label: "Thuê theo đêm", value: "NIGHTLY" },
+            {
+              label: supportsHourly ? (
+                "Thuê theo giờ"
+              ) : (
+                <Tooltip title="Địa điểm này chưa hỗ trợ thuê theo giờ">
+                  <span>Theo giờ</span>
+                </Tooltip>
+              ),
+              value: "HOURLY",
+              disabled: !supportsHourly,
+            },
+          ]}
+        />
+
         <div>
           <div className="widgetPrice">
             <Text className="per" type="secondary">
-              Giá mỗi đêm đã bao gồm thuế:
+              {bookingType === "HOURLY"
+                ? "Giá mỗi giờ đã bao gồm thuế:"
+                : "Giá mỗi đêm đã bao gồm thuế:"}
             </Text>
           </div>
           <div className="widgetPrice">
             <Text className="main" strong>
-              {location.price.toLocaleString()} vnd
+              {displayUnitPrice.toLocaleString()} {moneyUnit}
             </Text>
           </div>
         </div>
 
-        <div className="dateField">
-          <label htmlFor="location-booking-dates">Ngày lưu trú</label>
-          <RangePicker
-            id="location-booking-dates"
-            placeholder={["Nhận phòng", "Trả phòng"]}
-            format="DD/MM/YYYY"
-            value={dates}
-            onChange={(value) => {
-              setStoreDates(
-                value?.[0]?.toISOString() || null,
-                value?.[1]?.toISOString() || null,
-              );
-            }}
-            disabledDate={(current) =>
-              Boolean(current && current < dayjs().startOf("day"))
-            }
-          />
-        </div>
+        {bookingType === "NIGHTLY" ? (
+          <div className="dateField">
+            <label htmlFor="location-booking-dates">Ngày lưu trú</label>
+            <RangePicker
+              id="location-booking-dates"
+              placeholder={["Nhận phòng", "Trả phòng"]}
+              format="DD/MM/YYYY"
+              value={dates}
+              onChange={(value) => {
+                setStoreDates(
+                  value?.[0]?.toISOString() || null,
+                  value?.[1]?.toISOString() || null,
+                );
+              }}
+              disabledDate={(current) =>
+                Boolean(current && current < dayjs().startOf("day"))
+              }
+            />
+            {dates?.[0] && dates?.[1] && !isNightlyRangeValid && (
+              <Text
+                type="danger"
+                style={{ fontSize: 12, display: "block", marginTop: 6 }}
+              >
+                Ngày trả phòng phải sau ngày nhận phòng
+              </Text>
+            )}
+          </div>
+        ) : (
+          <Flex vertical gap={12}>
+            <div className="dateField">
+              <label htmlFor="location-booking-hourly-date">Ngày thuê</label>
+              <DatePicker
+                id="location-booking-hourly-date"
+                placeholder="Chọn ngày"
+                format="DD/MM/YYYY"
+                value={hourlyDate}
+                onChange={handleHourlyDateChange}
+                disabledDate={(current) =>
+                  Boolean(current && current < dayjs().startOf("day"))
+                }
+              />
+            </div>
+            <div className="dateField">
+              <label htmlFor="location-booking-hourly-time">Khung giờ</label>
+              <TimePicker.RangePicker
+                id="location-booking-hourly-time"
+                format="HH:mm"
+                minuteStep={30}
+                needConfirm={false}
+                placeholder={["Giờ bắt đầu", "Giờ kết thúc"]}
+                value={hourlyTimes}
+                onChange={handleHourlyTimeChange}
+                disabledTime={(_date, type) => {
+                  const targetDate = hourlyDate ?? dayjs().startOf("day");
+                  if (!targetDate.isSame(dayjs(), "day") || type !== "start") {
+                    return {};
+                  }
+                  const now = dayjs();
+                  return {
+                    disabledHours: () =>
+                      Array.from({ length: now.hour() }, (_, i) => i),
+                    disabledMinutes: (selectedHour: number) =>
+                      selectedHour === now.hour()
+                        ? Array.from({ length: now.minute() }, (_, i) => i)
+                        : [],
+                  };
+                }}
+              />
+              <Text
+                type={
+                  isHourlyDurationValid && isHourlyNotPast
+                    ? "secondary"
+                    : "danger"
+                }
+                style={{ fontSize: 12, display: "block", marginTop: 6 }}
+              >
+                {!isHourlyNotPast
+                  ? "Khung giờ bắt đầu không được ở trong quá khứ"
+                  : `Tối thiểu ${minHours} giờ${bufferMinutes > 0 ? ` • Thời gian dọn phòng đệm ${bufferMinutes} phút` : ""}`}
+              </Text>
+            </div>
+          </Flex>
+        )}
 
         <Button
           className="checkAvailabilityBtn"
@@ -227,7 +477,7 @@ export const LocationBookingSummary = ({
           block
           loading={loading}
           onClick={handleCheckAvailability}
-          disabled={!dates?.[0] || !dates?.[1]}
+          disabled={!hasValidInput}
         >
           Kiểm tra số lượng trống
         </Button>
@@ -265,7 +515,11 @@ export const LocationBookingSummary = ({
                 <div className="widgetSummary">
                   <div className="row">
                     <span>Thời gian:</span>
-                    <strong>{pricing.nights} đêm</strong>
+                    <strong>
+                      {bookingType === "HOURLY"
+                        ? `${pricing.hours} giờ`
+                        : `${pricing.nights} đêm`}
+                    </strong>
                   </div>
 
                   <div className="row">

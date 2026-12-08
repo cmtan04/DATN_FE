@@ -1,13 +1,15 @@
 import { CheckCircleFilled, EnvironmentOutlined } from "@ant-design/icons";
-import { Rate } from "antd";
-import type { Booking, LocationDetail } from "@/shared/types/location.ts";
+import type { BookingType, LocationDetail } from "@/shared/types/location.ts";
 import { useMemo } from "react";
 import dayjs from "dayjs";
 import "./style.scss";
 
 export interface BookingSummaryData {
+  bookingType?: BookingType;
   startDate: string | Date;
   endDate: string | Date;
+  startTime?: string | Date | null;
+  endTime?: string | Date | null;
   roomNumber: number;
   totalAmount?: number;
   deposit?: number;
@@ -22,20 +24,42 @@ interface BookingSummaryProps {
 
 export const BookingSummary = ({ location, booking }: BookingSummaryProps) => {
   const pricing = useMemo(() => {
+    if (booking.totalAmount && booking.totalAmount > 0) {
+      return {
+        total: booking.totalAmount,
+        deposit:
+          booking.deposit && booking.deposit > 0
+            ? booking.deposit
+            : Math.round(booking.totalAmount * 0.15),
+      };
+    }
+
+    if (booking.bookingType === "HOURLY" && booking.startTime && booking.endTime) {
+      const hours = Math.max(
+        dayjs(booking.endTime).diff(dayjs(booking.startTime), "minute") / 60,
+        location.minHours ?? 1,
+      );
+      const unitPrice = location.hourlyPrice ?? location.price;
+      const total = Math.round(unitPrice * hours * booking.roomNumber);
+      return {
+        total,
+        deposit: Math.round(total * 0.15),
+      };
+    }
+
     const [startDate, endDate] = [booking?.startDate, booking?.endDate];
     const nights =
       startDate && endDate
         ? Math.max(dayjs(endDate).diff(dayjs(startDate), "day"), 1)
         : 0;
-    const subtotal = location.price * nights * booking.roomNumber;
+    const unitPrice = location.nightlyPrice ?? location.price;
+    const subtotal = unitPrice * nights * booking.roomNumber;
 
     return {
-      nights,
-      subtotal,
       total: subtotal,
-      deposit: subtotal * 0.15,
+      deposit: Math.round(subtotal * 0.15),
     };
-  }, [booking, location.price]);
+  }, [booking, location]);
 
   const formatMoney = (value: number) => {
     // If currency is USD, prefix with $, if VND, suffix with VNĐ, etc.

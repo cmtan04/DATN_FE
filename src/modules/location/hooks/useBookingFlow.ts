@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { App as AntdApp } from "antd";
+import { isAxiosError } from "axios";
 import { ROUTER_PATH } from "@app/router/routes";
 import { useAuth } from "@/shared/hooks/useAuth";
 import { useLocationDetail } from "./useLocationDetail";
@@ -31,8 +32,11 @@ export const useBookingFlow = (id: string | undefined) => {
   const {
     locationId,
     bookingCode: storeBookingCode,
+    bookingType,
     startDate,
     endDate,
+    startTime,
+    endTime,
     rooms,
     totalAmount,
     deposit,
@@ -42,10 +46,14 @@ export const useBookingFlow = (id: string | undefined) => {
   const activeBookingCode =
     searchParams.get("bookingCode") || storeBookingCode;
 
+  const hasValidRange =
+    bookingType === "HOURLY"
+      ? Boolean(startTime && endTime)
+      : Boolean(startDate && endDate);
+
   const isBookingValid =
     locationId === Number(id) &&
-    startDate &&
-    endDate &&
+    hasValidRange &&
     rooms > 0 &&
     Boolean(activeBookingCode);
 
@@ -99,10 +107,10 @@ export const useBookingFlow = (id: string | undefined) => {
       } else {
         message.error("Không thể tạo mã QR thanh toán.");
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Lỗi checkout:", error);
       const errMsg =
-        error?.response?.data?.message ||
+        (isAxiosError(error) && error.response?.data?.message) ||
         "Có lỗi xảy ra khi tạo thanh toán cọc. Vui lòng thử lại.";
       message.error(errMsg);
     } finally {
@@ -113,8 +121,11 @@ export const useBookingFlow = (id: string | undefined) => {
   const bookingParams = isBookingValid
     ? {
         bookingCode: activeBookingCode,
-        startDate,
-        endDate,
+        bookingType,
+        startDate: startDate ?? startTime ?? "",
+        endDate: endDate ?? endTime ?? "",
+        startTime,
+        endTime,
         roomNumber: rooms,
         totalAmount,
         deposit,

@@ -1,0 +1,76 @@
+@use "@/variables" as *;
+
+.availabilitySection {
+  margin-top: 24px;
+}
+
+.availabilityGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin-top: 16px;
+
+  @media (max-width: 768px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.availabilityCalendarBox {
+  border: 1px solid $border;
+  border-radius: $radius-md;
+  background: $card;
+  padding: 8px;
+}
+
+.availabilitySlotsBox {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border: 1px solid $border;
+  border-radius: $radius-md;
+  background: $card;
+  padding: 16px;
+}
+
+.slotsHeading {
+  font-size: 0.95rem;
+}
+
+.slotsList {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.slotCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid $border;
+  border-radius: $radius-sm;
+  background: #fff;
+  cursor: pointer;
+  transition: border-color 0.2s, background-color 0.2s;
+
+  &:hover:not(:disabled) {
+    border-color: $primary;
+    background: #f5f9ff;
+  }
+
+  &--active {
+    border-color: $primary;
+    background: #e6f4ff;
+  }
+
+  &--full {
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+}
+
+.slotLabel {
+  font-weight: 600;
+  color: #1f2937;
+}
