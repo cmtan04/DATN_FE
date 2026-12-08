@@ -26,3 +26,9 @@ dist-ssr
 .env
 Agents.md
 .agents/
+
+# Playwright
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
