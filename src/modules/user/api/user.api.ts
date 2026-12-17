@@ -5,6 +5,7 @@ import type {
   GetUserBookingsParams,
   GetUserBookingsResponse,
   NotificationItem,
+  OwnerRequestPayload,
   UpdateCurrentUserPayload,
   User,
 } from "../type";
@@ -23,8 +24,11 @@ export const userApi = {
     return data;
   },
 
-  async submitOwnerRequest() {
-    const { data } = await axiosClient.post<User>(USER_ENDPOINTS.OWNER_REQUEST);
+  async submitOwnerRequest(payload: OwnerRequestPayload) {
+    const { data } = await axiosClient.post<User>(
+      USER_ENDPOINTS.OWNER_REQUEST,
+      payload,
+    );
     return data;
   },
 

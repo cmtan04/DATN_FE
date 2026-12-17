@@ -35,13 +35,15 @@ export const useUserBookings = (options?: UseUserBookingsOptions) => {
 
   // ── Local State ─────────────────────────────────────────────────────────────
   const [searchQ, setSearchQ] = useState(searchParam);
+  const [prevSearchParam, setPrevSearchParam] = useState(searchParam);
   const [detailBooking, setDetailBooking] = useState<UserBookingItem | null>(null);
   const [cancelTarget, setCancelTarget] = useState<UserBookingItem | null>(null);
 
   // Sync search input state if URL param changes externally
-  useEffect(() => {
+  if (searchParam !== prevSearchParam) {
+    setPrevSearchParam(searchParam);
     setSearchQ(searchParam);
-  }, [searchParam]);
+  }
 
   // Debounce search query syncing to URL
   useEffect(() => {

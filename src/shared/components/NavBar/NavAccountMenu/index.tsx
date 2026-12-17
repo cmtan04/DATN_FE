@@ -1,22 +1,33 @@
 import { useMemo } from "react";
 import { Dropdown, type MenuProps } from "antd";
-import { UserOutlined, HistoryOutlined, HeartOutlined, LogoutOutlined } from "@ant-design/icons";
+import {
+  UserOutlined,
+  HistoryOutlined,
+  HeartOutlined,
+  LogoutOutlined,
+  ShopOutlined,
+} from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
 import { ROUTER_PATH } from "@/app/router/routes";
+import { USER_ROLE, type User } from "@/shared/types/user.types";
 import { UserAvatar } from "@/shared/components/UserAvatar";
+import { resolveMediaUrl } from "@/shared/utils/media";
 import "./style.scss";
 
 interface NavAccountMenuProps {
-  user: any;
-  signOut: () => void;
+  user: User | null;
+  signOut: () => Promise<unknown> | void;
 }
 
 export function NavAccountMenu({ user, signOut }: NavAccountMenuProps) {
   const navigate = useNavigate();
   const fullName = user?.profile?.fullName ?? "";
+  const avatarSrc = user?.profile?.avatarUrl
+    ? resolveMediaUrl(user.profile.avatarUrl)
+    : undefined;
 
-  const accountMenuItems: MenuProps["items"] = useMemo(
-    () => [
+  const accountMenuItems: MenuProps["items"] = useMemo(() => {
+    const items: MenuProps["items"] = [
       {
         key: "profile",
         label: (
@@ -60,6 +71,17 @@ export function NavAccountMenu({ user, signOut }: NavAccountMenuProps) {
         icon: <HeartOutlined />,
         label: "Danh sách yêu thích",
       },
+    ];
+
+    if (user?.userRole === USER_ROLE.USER) {
+      items.push({
+        key: `${ROUTER_PATH.USER_PROFILE}#owner-upgrade`,
+        icon: <ShopOutlined />,
+        label: "Đăng ký làm chủ nhà",
+      });
+    }
+
+    items.push(
       { type: "divider" },
       {
         key: "sign-out",
@@ -67,13 +89,14 @@ export function NavAccountMenu({ user, signOut }: NavAccountMenuProps) {
         icon: <LogoutOutlined />,
         label: "Đăng xuất",
       },
-    ],
-    [fullName, user?.email],
-  );
+    );
 
-  const handleAccountMenuClick: MenuProps["onClick"] = ({ key }) => {
+    return items;
+  }, [fullName, user?.email, user?.userRole]);
+
+  const handleAccountMenuClick: MenuProps["onClick"] = async ({ key }) => {
     if (key === "sign-out") {
-      signOut();
+      await signOut();
       navigate(ROUTER_PATH.HOME);
       return;
     }
@@ -93,7 +116,7 @@ export function NavAccountMenu({ user, signOut }: NavAccountMenuProps) {
       }
     >
       <button type="button" className="avatarTrigger" aria-label="Tài khoản">
-        <UserAvatar fullName={fullName} />
+        <UserAvatar fullName={fullName} src={avatarSrc} />
       </button>
     </Dropdown>
   );

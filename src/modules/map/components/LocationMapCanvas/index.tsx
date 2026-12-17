@@ -48,7 +48,6 @@ const SearchIcon = L.divIcon({
 
 export const LocationMapCanvas = ({
   center,
-  radiusKm,
   visualRadiusKm,
   locations,
   activePopupLocationId,

@@ -19,6 +19,16 @@ export interface NotificationItem {
 export interface ChangePasswordPayload {
   currentPassword: string;
   newPassword: string;
+  confirmPassword?: string;
+}
+
+export interface OwnerRequestPayload {
+  businessName: string;
+  businessAddress: string;
+  identityDocUrl?: string;
+  description?: string;
+  verificationToken?: string;
+  otp?: string;
 }
 
 export const BookingStatus = {

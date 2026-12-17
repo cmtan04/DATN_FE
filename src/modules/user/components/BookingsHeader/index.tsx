@@ -9,10 +9,8 @@ interface BookingsHeaderProps {
   readonly summary?: BookingSummaryDto;
 }
 
-export function BookingsHeader({
-  totalBookings,
-  summary,
-}: BookingsHeaderProps) {
+export function BookingsHeader(_props: BookingsHeaderProps) {
+  void _props;
   return (
     <header className="bookings-header">
       <div className="bookings-header__inner">

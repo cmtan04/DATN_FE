@@ -6,8 +6,11 @@ import type {
   AuthResponse,
   GetOtpRequest,
   LoginRequest,
+  OwnerRegisterRequest,
+  OwnerRegisterResponse,
   RegisterRequest,
   ResetPasswordRequest,
+  VerifyEmailRequest,
   VerifyOtpRequest,
 } from "../types";
 
@@ -15,14 +18,33 @@ export const authApi = {
   async signIn(payload: LoginRequest) {
     const { data } = await axiosClient.post<AuthResponse>(
       AUTH_ENDPOINT.signIn,
-      payload,
+      {
+        ...payload,
+        audience: "client",
+      },
     );
     return data;
   },
 
   async signUp(payload: RegisterRequest) {
-    const { data } = await axiosClient.post<AuthResponse>(
+    const { data } = await axiosClient.post<AuthMessageResponse>(
       AUTH_ENDPOINT.signUp,
+      payload,
+    );
+    return data;
+  },
+
+  async verifyEmail(payload: VerifyEmailRequest) {
+    const { data } = await axiosClient.post<AuthMessageResponse>(
+      AUTH_ENDPOINT.verifyEmail,
+      payload,
+    );
+    return data;
+  },
+
+  async ownerRegister(payload: OwnerRegisterRequest) {
+    const { data } = await axiosClient.post<OwnerRegisterResponse>(
+      AUTH_ENDPOINT.ownerRegister,
       payload,
     );
     return data;

@@ -143,22 +143,18 @@ export function mapNominatimAddress(
     ? `${address.house_number} ${address.road || address.village || ""}`.trim()
     : address.road || address.village || "";
 
-  let fullAddress = "";
-
-  if (displayName) {
-    fullAddress = cleanVietnameseAddress(displayName);
-  } else {
-    fullAddress = cleanVietnameseAddress(
-      buildFullAddress([
-        poi && poi !== streetPart ? poi : undefined,
-        streetPart,
-        district,
-        address.city || address.municipality,
-        province,
-        country,
-      ]),
-    );
-  }
+  const fullAddress = displayName
+    ? cleanVietnameseAddress(displayName)
+    : cleanVietnameseAddress(
+        buildFullAddress([
+          poi && poi !== streetPart ? poi : undefined,
+          streetPart,
+          district,
+          address.city || address.municipality,
+          province,
+          country,
+        ]),
+      );
 
   return {
     fullAddress,

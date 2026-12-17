@@ -1,6 +1,5 @@
 import {
   Alert,
-  App as AntdApp,
   Avatar,
   Badge,
   Button,
@@ -34,7 +33,6 @@ import {
   useMarkNotificationRead,
   useNotifications,
 } from "@modules/user/hooks/useNotifications";
-import { useSubmitOwnerRequest } from "@modules/user/hooks/useSubmitOwnerRequest";
 import "./topbar.scss";
 import type { MenuProps } from "antd";
 
@@ -55,12 +53,10 @@ export const TopBar = () => {
   const navigate = useNavigate();
   const navigateToProtectedRoute = useProtectedNavigation();
   const location = useLocation();
-  const { message } = AntdApp.useApp();
-  const { user, isAuthenticated, signOut, setUser } = useAuth();
+  const { user, isAuthenticated, signOut } = useAuth();
   const [menuDrawerOpen, setMenuDrawerOpen] = useState(false);
   const [hostRequestOpen, setHostRequestOpen] = useState(false);
   const [hostTermsAccepted, setHostTermsAccepted] = useState(false);
-  const submitOwnerRequest = useSubmitOwnerRequest();
   const notificationsQuery = useNotifications(isAuthenticated);
   const markNotificationRead = useMarkNotificationRead();
 
@@ -152,28 +148,18 @@ export const TopBar = () => {
       return;
     }
 
-    submitOwnerRequest.mutate(undefined, {
-      onSuccess: (updatedUser) => {
-        setUser(updatedUser);
-        message.success(
-          "Da gui yeu cau dang ki lam chu phong. Vui long cho duyet.",
-        );
-        closeHostRequest();
-      },
-      onError: () => {
-        message.error("Khong gui duoc yeu cau. Vui long thu lai.");
-      },
-    });
+    closeHostRequest();
+    navigate(`${ROUTER_PATH.USER_PROFILE}#owner-upgrade`);
   };
 
   const handleNotificationClick = (notificationId: number) => {
     markNotificationRead.mutate(notificationId);
   };
 
-  const handleAccountMenuClick: MenuProps["onClick"] = ({ key }) => {
+  const handleAccountMenuClick: MenuProps["onClick"] = async ({ key }) => {
     if (key === "sign-out") {
       setMenuDrawerOpen(false);
-      signOut();
+      await signOut();
       navigate(ROUTER_PATH.HOME);
       return;
     }
@@ -424,7 +410,6 @@ export const TopBar = () => {
             <Button
               type="primary"
               disabled={!hostTermsAccepted || isOwnerRequestPending}
-              loading={submitOwnerRequest.isPending}
               onClick={handleSubmitHostRequest}
             >
               Gui yeu cau

@@ -1,6 +1,8 @@
 export const AUTH_ENDPOINT = {
   signIn: "/auth/sign-in",
   signUp: "/auth/sign-up",
+  verifyEmail: "/auth/verify-email",
+  ownerRegister: "/auth/owner-register",
   getOtp: "/otp/send",
   verifyOtp: "/otp/verify",
   resetPassword: "/auth/reset-password",

@@ -1,6 +1,11 @@
 import { useMemo } from "react";
 import { Button, Space } from "antd";
-import { GlobalOutlined, UserOutlined, UserAddOutlined } from "@ant-design/icons";
+import {
+  GlobalOutlined,
+  ShopOutlined,
+  UserOutlined,
+  UserAddOutlined,
+} from "@ant-design/icons";
 import { NavLink, useNavigate } from "react-router-dom";
 import "./style.scss";
 import { ROUTER_PATH } from "@/app/router/routes";
@@ -60,6 +65,12 @@ export function NavBar() {
             authenticatedActions
           ) : (
             <>
+              <Button
+                onClick={() => handleNavigate(ROUTER_PATH.OWNER_REGISTER)}
+                icon={<ShopOutlined />}
+              >
+                Trở thành chủ nhà
+              </Button>
               <Button
                 block
                 type="primary"

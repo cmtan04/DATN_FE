@@ -15,7 +15,10 @@ export const usePaymentStream = ({
   onStatusChange,
 }: UsePaymentStreamParams) => {
   const onStatusChangeRef = useRef(onStatusChange);
-  onStatusChangeRef.current = onStatusChange;
+
+  useEffect(() => {
+    onStatusChangeRef.current = onStatusChange;
+  }, [onStatusChange]);
 
   const connect = useCallback(() => {
     const token = getAccessToken();

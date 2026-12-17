@@ -7,7 +7,6 @@ import "./style.scss";
 export const UserFavoritesPage = () => {
   const {
     favorites,
-    total,
     isLoading,
     isFetchingNextPage,
     hasNextPage,
