@@ -1,7 +1,7 @@
 # Use-Case-by-Use-Case Audit — Desktop Web Portal (`fe-datn`)
 
 - **Repository**: `CODE/fe-datn`
-- **Audit Date**: `2026-12-16`
+- **Audit Date**: `2026-12-17`
 - **Reference Specs**:
   - `Báo cáo/Tuần 4/Tuan_04_Phan_tich_yeu_cau_SRS.md` (§4, `UC-01.1`–`UC-10.4`)
   - `Báo cáo/Tuần 5/Tuan_05_Thiet_ke_he_thong.md` (§2.1, §3.4, §5.2, §6.2)
@@ -11,10 +11,10 @@
 
 | Status | Count | Use Cases |
 | :--- | :---: | :--- |
-| **`PASS`** | **3** | `UC-01.5`, `UC-02.1`, `UC-03.3` |
-| **`PARTIAL`** | **16** | `UC-01.1`, `UC-01.2`, `UC-01.3`, `UC-01.4`, `UC-01.6`, `UC-02.2`, `UC-02.3`, `UC-03.1`, `UC-03.2`, `UC-03.4`, `UC-03.5`, `UC-04.1`, `UC-04.3`, `UC-04.5`, `UC-06.1`, `UC-06.2` |
+| **`PASS`** | **9** | `UC-01.1`–`UC-01.7`, `UC-02.1`, `UC-03.3` |
+| **`PARTIAL`** | **11** | `UC-02.2`, `UC-02.3`, `UC-03.1`, `UC-03.2`, `UC-03.4`, `UC-03.5`, `UC-04.1`, `UC-04.3`, `UC-04.5`, `UC-06.1`, `UC-06.2` |
 | **`MISMATCH`** | **2** | `UC-04.2`, `UC-04.4` |
-| **`MISSING`** | **3** | `UC-01.7`, `UC-05.1`, `UC-06.3` |
+| **`MISSING`** | **2** | `UC-05.1`, `UC-06.3` |
 | **`N/A`** | **22** | `UC-02.4`, `UC-05.2`, `UC-05.3`, `UC-06.4`, `UC-07.1`–`UC-07.7`, `UC-08.1`–`UC-08.3`, `UC-09.1`–`UC-09.4`, `UC-10.1`–`UC-10.4` |
 | **Total** | **46** | `UC-01.1` – `UC-10.4` (24 Portal-applicable) |
 
@@ -23,58 +23,46 @@
 ## UC-01: Quản lý tài khoản cá nhân
 
 ### `UC-01.1`: Đăng nhập
-- **Status**: `[PARTIAL]`
-- **Main Flow**:
-  - **Works**: `SignIn` + `AuthProvider.signIn` (`POST /auth/sign-in`), token persistence, `axiosClient` single-flight 401 refresh (`POST /auth/refresh-token`).
-  - **Fails**: Missing `aud: "client"`; `AuthProvider` and `ProtectedRoute` do not reject `Admin` (`userRole === 0`, and `ProfilePage` maps index `0` to `"Quản trị viên"`).
-- **Alt/Exception Flows**:
-  - `2a`, `3a`: **FAIL** — `SignIn.handleSubmit` ignores `authError` and shows generic login failed toast instead of backend reason.
-  - `5a`: **PASS** (`SessionExpiredModal` triggered on refresh expiration).
-- **Gap Ref**: `FE-02`
+- **Status**: `[PASS]`
+- **Main Flow**: `SignIn` + `AuthProvider.signIn` (`POST /auth/sign-in` với `audience: "client"`), từ chối `ADMIN` (`userRole === 0`) ở cả đăng nhập và khôi phục phiên (`GET /users/me`), `axiosClient` single-flight 401 refresh + đồng bộ SSE (`AUTH_TOKEN_REFRESHED_EVENT`).
+- **Alt/Exception Flows**: Hiển thị đúng thông báo lỗi backend (sai thông tin, chưa xác thực email, tài khoản khóa, Admin bị chặn) và cảnh báo hết hạn phiên (`SessionExpiredModal`). Verified by Vitest (`signIn/index.test.tsx`, `axiosClient.test.ts`) + Playwright (`e2e/uc01-account.spec.ts`).
+- **Gap Ref**: `RESOLVED` (`FE-02`)
 
 ### `UC-01.2`: Đăng xuất
-- **Status**: `[PARTIAL]`
-- **Main Flow**:
-  - **Works**: `NavAccountMenu` triggers `signOut()` -> `POST /auth/logout` and navigates home.
-  - **Fails**: Calls `authApi.logout({})` without `getRefreshToken()` and does not `await signOut()`.
-- **Alt/Exception Flows**: `3a`: **FAIL** (`clearSessionState` runs only in `onSuccess`, not `onSettled`/`onError`); `4a`: **PASS**.
-- **Gap Ref**: `FE-06`
+- **Status**: `[PASS]`
+- **Main Flow**: `NavAccountMenu` (`await signOut()`) + `AuthProvider` gửi kèm `{ refreshToken }` tới `POST /auth/logout`, dọn sạch `localStorage`, `queryClient.clear()`, user state và đóng SSE trong `onSettled`/`finally`.
+- **Alt/Exception Flows**: Dọn sạch phiên cục bộ ngay cả khi `POST /auth/logout` trả `401`/lỗi mạng. Verified by Vitest (`AuthProvider.logout.test.tsx`) + Playwright (`e2e/uc01-account.spec.ts`).
+- **Gap Ref**: `RESOLVED` (`FE-06`)
 
 ### `UC-01.3`: Đổi mật khẩu
-- **Status**: `[PARTIAL]`
-- **Main Flow**:
-  - **Works**: `ChangePasswordForm` validates `min: 6` + confirm match and calls `POST /users/me/change-password`.
-  - **Fails**: Only checks minimum length 6.
-- **Alt/Exception Flows**: `3a`: **PASS** (mismatch / `< 6`); `4a` (wrong current password): **FAIL** — `useUpdateCurrentUser.ts:33-39` displays raw `AxiosError.message` (`"Request failed with status code 400"`) instead of `error.response?.data?.message`.
-- **Gap Ref**: `NEW`
+- **Status**: `[PASS]`
+- **Main Flow**: `ChangePasswordForm` kiểm tra `PASSWORD_REGEX` (6–255 ký tự, >= 1 chữ cái + >= 1 chữ số) & xác nhận khớp, gửi `{ currentPassword, newPassword, confirmPassword }` tới `POST /users/me/change-password`, reset biểu mẫu khi thành công.
+- **Alt/Exception Flows**: Trích xuất thông báo lỗi backend qua `extractApiErrorMessage` (không rò lỗi Axios thô). Verified by Vitest (`ChangePasswordForm/index.test.tsx`) + Playwright (`e2e/uc01-account.spec.ts`).
+- **Gap Ref**: `RESOLVED` (`NEW`)
 
 ### `UC-01.4`: Cập nhật hồ sơ cá nhân
-- **Status**: `[PARTIAL]`
-- **Main Flow**:
-  - **Works**: `PersonalInfoForm` updates `fullName` & `phoneNumber` (`PATCH /users/me`).
-  - **Fails**: `ProfilePage` hardcodes stats `"5"`/`"3"` and omits `avatarUrl` on `UserAvatar`; `PersonalInfoForm` lacks avatar upload & bio, and keeps `email` editable without submitting it.
-- **Alt/Exception Flows**: `3a`: **PARTIAL** (missing phone format regex; `useUpdateCurrentUser` shows raw `AxiosError.message`; `PersonalInfoForm:29` lacks `.catch()`); `3b`: **PASS**.
-- **Gap Ref**: `FE-14`, `NEW`
+- **Status**: `[PASS]`
+- **Main Flow**: `ProfilePage` + `PersonalInfoForm` giữ `email` chỉ đọc (`disabled readOnly`), loại bỏ `bio` (`Q-03`) và số liệu giả lập, kiểm tra `PHONE_REGEX` & chống submit thừa khi không thay đổi, hỗ trợ tải ảnh đại diện qua `/upload/signature` -> `PATCH /users/me` và đồng bộ `UserAvatar` trên `ProfilePage` + `NavAccountMenu`.
+- **Alt/Exception Flows**: Chặn tệp sai định dạng/quá 5 MB trước khi xin chữ ký tải ảnh; xử lý lỗi backend sạch. Verified by Vitest (`ProfilePage/index.test.tsx`) + Playwright (`e2e/uc01-account.spec.ts`).
+- **Gap Ref**: `RESOLVED` (`FE-14`, `NEW`)
 
 ### `UC-01.5`: Quên mật khẩu
 - **Status**: `[PASS]`
-- **Main Flow**: `ForgotPassword` + `useForgotPasswordFlow` (`POST /otp/send` -> 6-digit `Input.OTP` `POST /otp/verify` -> `POST /auth/reset-password`).
-- **Alt/Exception Flows**: `2a` (unregistered email), `3a` (wrong/expired OTP + 60s resend): **PASS**.
+- **Main Flow**: `ForgotPassword` + `useForgotPasswordFlow` (`POST /otp/send { purpose: "RESET" }` -> 6-digit OTP `POST /otp/verify { purpose: "RESET" }` -> `POST /auth/reset-password` kèm `PASSWORD_REGEX`).
+- **Alt/Exception Flows**: Reset token khi đổi email, đếm ngược gửi lại 60s, lỗi backend rõ ràng. Verified by Vitest (`forgotPassword/index.test.tsx`) + Playwright (`e2e/uc01-account.spec.ts`).
 - **Gap Ref**: `NONE`
 
 ### `UC-01.6`: Đăng ký tài khoản
-- **Status**: `[PARTIAL]`
-- **Main Flow**:
-  - **Works**: `SignUp` validates form and calls `POST /auth/sign-up`.
-  - **Fails**: Skips Email OTP verification (`POST /otp/send`, `POST /otp/verify`), signing user in directly (`AuthProvider.signUpMutation`).
-- **Alt/Exception Flows**: `2a` (duplicate email): **FAIL** (ignores `authError`); `4a` (OTP error): **MISSING**.
-- **Gap Ref**: `FE-01`, `FE-02`
+- **Status**: `[PASS]`
+- **Main Flow**: `SignUp` quy trình 2 bước liên tục: `POST /auth/sign-up` (không lưu token sớm) -> màn xác thực Email OTP 6 chữ số (`POST /auth/verify-email`), đếm ngược gửi lại 60s (`POST /otp/send { purpose: "REG" }`), hỗ trợ quay lại sửa email và điều hướng về `/signin`.
+- **Alt/Exception Flows**: Kiểm tra `PHONE_REGEX`/`PASSWORD_REGEX` trước khi gọi API; hiển thị lỗi trùng email `409` / OTP từ backend. Verified by Vitest (`signUp/index.test.tsx`) + Playwright (`e2e/uc01-account.spec.ts`).
+- **Gap Ref**: `RESOLVED` (`FE-01`, `FE-02`)
 
 ### `UC-01.7`: Đăng ký làm Chủ cơ sở (Gửi hồ sơ chờ duyệt)
-- **Status**: `[MISSING]`
-- **Main Flow**: Unreachable in active `NavBar`/`WebRouter` (`TopBar.tsx` is dead code); `submitOwnerRequest` sends empty body without business info, document upload, or OTP.
-- **Alt/Exception Flows**: `1a`, `3a` — **MISSING**.
-- **Gap Ref**: `FE-05`
+- **Status**: `[PASS]`
+- **Main Flow**: Hỗ trợ cả 2 luồng (`Q-02`): (a) Khách hàng đăng nhập nâng cấp qua `OwnerUpgradeSection` trong `ProfilePage` / `NavAccountMenu` (`POST /users/me/owner-request`, hỗ trợ tải ảnh hoặc URL `identityDocUrl` + `OWN` OTP); (b) Khách vãng lai đăng ký qua `/register-owner` (`OwnerRegister`, `POST /auth/owner-register`, URL-only `identityDocUrl` + `OWN` OTP, tự điều hướng nếu đã đăng nhập).
+- **Alt/Exception Flows**: Hiển thị trạng thái `OWNER`/`PENDING`/`REJECTED`, chặn nộp trùng, vô hiệu hóa `verificationToken` khi đổi email. Verified by Vitest (`OwnerUpgradeSection/index.test.tsx`, `ownerRegister/index.test.tsx`) + Playwright (`e2e/uc01-account.spec.ts`).
+- **Gap Ref**: `RESOLVED` (`FE-05`)
 
 ---
 

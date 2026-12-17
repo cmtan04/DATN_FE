@@ -1,6 +1,7 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { getAccessToken } from "@shared/services/auth.storage";
+import { AUTH_TOKEN_REFRESHED_EVENT } from "@shared/services/axiosClient";
 import type { NotificationItem } from "../type";
 import { notificationsQueryKey } from "./useNotifications";
 
@@ -14,6 +15,21 @@ export const useNotificationStream = ({
   userId,
 }: UseNotificationStreamParams) => {
   const queryClient = useQueryClient();
+  const [tokenRevision, setTokenRevision] = useState(0);
+
+  useEffect(() => {
+    const handleTokenRefreshed = () => {
+      setTokenRevision((prev) => prev + 1);
+    };
+
+    window.addEventListener(AUTH_TOKEN_REFRESHED_EVENT, handleTokenRefreshed);
+    return () => {
+      window.removeEventListener(
+        AUTH_TOKEN_REFRESHED_EVENT,
+        handleTokenRefreshed,
+      );
+    };
+  }, []);
 
   useEffect(() => {
     const token = getAccessToken();
@@ -46,7 +62,7 @@ export const useNotificationStream = ({
     return () => {
       eventSource.close();
     };
-  }, [enabled, queryClient, userId]);
+  }, [enabled, queryClient, tokenRevision, userId]);
 };
 
 const buildNotificationStreamUrl = (userId: number, token: string) => {

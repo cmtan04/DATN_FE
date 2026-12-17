@@ -28,9 +28,9 @@ let isRefreshing = false;
 let pendingRequests: PendingRequest[] = [];
 
 export const AUTH_SESSION_EXPIRED_EVENT = "auth:session-expired";
+export const AUTH_TOKEN_REFRESHED_EVENT = "auth:token-refreshed";
 
 const handleSessionExpired = () => {
-  console.log("Phien dang nhap da het han");
   authStorage.clearAuthToken();
   if (typeof window !== "undefined") {
     window.dispatchEvent(new CustomEvent(AUTH_SESSION_EXPIRED_EVENT));
@@ -79,6 +79,14 @@ const refreshAccessToken = async (refreshToken: string) => {
     accessToken: data.accessToken,
     refreshToken: data.refreshToken || refreshToken,
   });
+
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent(AUTH_TOKEN_REFRESHED_EVENT, {
+        detail: { accessToken: data.accessToken },
+      }),
+    );
+  }
 
   return data.accessToken;
 };

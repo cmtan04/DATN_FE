@@ -1,10 +1,12 @@
-import { useEffect } from "react";
-import { App as AntdApp, Button, Checkbox, Form, Typography } from "antd";
+import { useEffect, useState } from "react";
+import { Alert, App as AntdApp, Button, Checkbox, Form, Typography } from "antd";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { ROUTER_PATH } from "@app/router";
+import { ROUTER_PATH } from "@app/router/routes";
 import { useAuth } from "@/shared/hooks/useAuth";
 import { FormInput } from "@shared/components/FormInput/formInput";
 import { FormPassword } from "@shared/components/FormPassword/formPassword";
+import { trimNormalize } from "@/shared/utils/auth-validation";
+import { getAuthErrorMessage } from "../../api/auth.errors";
 import { AuthLayout } from "../../components/AuthLayout";
 import type { LoginRequest, SignInLocationState } from "../../types";
 
@@ -17,6 +19,7 @@ const isAuthPath = (pathname?: string): boolean => {
     pathname === ROUTER_PATH.SIGNIN ||
     pathname === ROUTER_PATH.SIGNUP ||
     pathname === ROUTER_PATH.FORGOT_PASSWORD ||
+    pathname === ROUTER_PATH.OWNER_REGISTER ||
     pathname.startsWith("/auth")
   );
 };
@@ -26,7 +29,9 @@ export const SignIn = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { message } = AntdApp.useApp();
-  const { isSigningIn, signIn } = useAuth();
+  const { isAuthenticated, isBootstrapping, isSigningIn, signIn, user } =
+    useAuth();
+  const [submitError, setSubmitError] = useState("");
   const locationState = location.state as SignInLocationState | null;
 
   useEffect(() => {
@@ -35,9 +40,26 @@ export const SignIn = () => {
     }
   }, [form, locationState?.email]);
 
+  useEffect(() => {
+    if (!isBootstrapping && isAuthenticated && user) {
+      const redirectTarget = locationState?.from;
+      if (redirectTarget?.pathname && !isAuthPath(redirectTarget.pathname)) {
+        const destination = `${redirectTarget.pathname}${redirectTarget.search ?? ""}${redirectTarget.hash ?? ""}`;
+        navigate(destination, { replace: true });
+      } else {
+        navigate(ROUTER_PATH.HOME, { replace: true });
+      }
+    }
+  }, [isAuthenticated, isBootstrapping, locationState?.from, navigate, user]);
+
   const handleSubmit = async (values: LoginRequest) => {
+    setSubmitError("");
     try {
-      await signIn(values);
+      await signIn({
+        email: values.email.trim(),
+        password: values.password,
+        rememberMe: Boolean(values.rememberMe),
+      });
       message.success("Đăng nhập thành công.");
 
       const redirectTarget = locationState?.from;
@@ -47,11 +69,10 @@ export const SignIn = () => {
       } else {
         navigate(ROUTER_PATH.HOME, { replace: true });
       }
-    } catch {
-      // AuthProvider already normalizes auth errors for a consistent Alert.
-      message.error(
-        "Đăng nhập thất bại. Vui lòng kiểm tra thông tin và thử lại.",
-      );
+    } catch (error) {
+      const errorText = getAuthErrorMessage(error);
+      setSubmitError(errorText);
+      message.error(errorText);
     }
   };
 
@@ -61,12 +82,21 @@ export const SignIn = () => {
         Đăng nhập
       </Typography.Title>
 
+      {submitError ? (
+        <Alert
+          className="auth-page__alert"
+          title={submitError}
+          type="error"
+          showIcon
+        />
+      ) : null}
+
       <Form
         form={form}
         layout="vertical"
         requiredMark={false}
         onFinish={handleSubmit}
-        initialValues={{ rememberMe: true }}
+        initialValues={{ rememberMe: false }}
       >
         <FormInput
           label="Email"
@@ -76,9 +106,11 @@ export const SignIn = () => {
           vertical
           placeholder="Nhập email"
           formItemProps={{
+            normalize: trimNormalize,
             rules: [
               { required: true, message: "Vui lòng nhập email." },
               { type: "email", message: "Email không hợp lệ." },
+              { max: 255, message: "Email tối đa 255 ký tự." },
             ],
           }}
         />
@@ -93,6 +125,7 @@ export const SignIn = () => {
             rules: [
               { required: true, message: "Vui lòng nhập mật khẩu." },
               { min: 6, message: "Mật khẩu cần tối thiểu 6 ký tự." },
+              { max: 255, message: "Mật khẩu tối đa 255 ký tự." },
             ],
           }}
         />
@@ -127,6 +160,11 @@ export const SignIn = () => {
         <Link to={ROUTER_PATH.SIGNUP} state={locationState} replace>
           Đăng ký ngay
         </Link>
+      </Typography.Paragraph>
+
+      <Typography.Paragraph className="auth-page__switch">
+        Muốn cho thuê địa điểm?{" "}
+        <Link to={ROUTER_PATH.OWNER_REGISTER}>Đăng ký làm chủ nhà</Link>
       </Typography.Paragraph>
     </AuthLayout>
   );

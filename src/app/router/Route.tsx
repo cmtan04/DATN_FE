@@ -1,6 +1,6 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { WebLayout } from "@app/layouts";
-import { ForgotPassword, SignIn, SignUp } from "@modules/auth";
+import { ForgotPassword, OwnerRegister, SignIn, SignUp } from "@modules/auth";
 import { HomePage } from "@modules/home";
 import {
   LocationBooking,
@@ -21,6 +21,7 @@ export const WebRouter = () => (
       <Route path={ROUTER_NAME.SIGNIN} element={<SignIn />} />
       <Route path={ROUTER_NAME.SIGNUP} element={<SignUp />} />
       <Route path={ROUTER_NAME.FORGOT_PASSWORD} element={<ForgotPassword />} />
+      <Route path={ROUTER_NAME.OWNER_REGISTER} element={<OwnerRegister />} />
       <Route path={ROUTER_NAME.HOME} element={<HomePage />} />
       <Route path={ROUTER_NAME.LOCATIONS} element={<LocationList />} />
       <Route path={ROUTER_NAME.LOCATION_DETAIL} element={<LocationDetail />} />

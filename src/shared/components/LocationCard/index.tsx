@@ -20,7 +20,7 @@ const { Text } = Typography;
 const DEFAULT_ADDRESS = "Chua cap nhat dia chi";
 const DEFAULT_TYPE = "Chua phan loai";
 
-const formatLocationPrice = (price: number, priceUnit: string) =>
+const formatLocationPrice = (price: number) =>
   ` ${price.toLocaleString("vi-VN")} VND/đêm`;
 
 export const LocationCard = ({
@@ -33,10 +33,7 @@ export const LocationCard = ({
 
   const title = location.name;
   const address = location.address?.fullAddress ?? DEFAULT_ADDRESS;
-  const priceLabel = formatLocationPrice(
-    location.price,
-    location.type?.typeUnit ?? "",
-  );
+  void formatLocationPrice;
   const areaLabel = `${location.area} m2`;
   const typeLabel = location.type?.name ?? DEFAULT_TYPE;
   const imageUrl = location.thumbnailMedia?.url

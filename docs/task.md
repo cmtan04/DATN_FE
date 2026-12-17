@@ -1,10 +1,10 @@
 # Session Handoff Task Checklist — `fe-datn`
 
-- **Updated**: `2026-12-16`
-- **Branch**: `chore/setup-playwright-e2e`
-- **HEAD Commit**: `bde338f`
-- **Working Tree Note**: Clean except untracked [usecase-audit.md](file:///d:/DATN/CODE/fe-datn/docs/usecase-audit.md).
-- **Audit Doc**: [usecase-audit.md](file:///d:/DATN/CODE/fe-datn/docs/usecase-audit.md) (`3 PASS / 16 PARTIAL / 2 MISMATCH / 3 MISSING / 22 N/A`; 24 Portal-applicable)
+- **Updated**: `2026-12-17`
+- **Branch**: `001-uc01-account-management`
+- **Base Audit Commit**: `076e87a`
+- **Working Tree Note**: UC-01 completed cleanly via `speckit-flow-full` (Vitest + Playwright E2E + ESLint + Build verified).
+- **Audit Doc**: [usecase-audit.md](file:///d:/DATN/CODE/fe-datn/docs/usecase-audit.md) (`9 PASS / 11 PARTIAL / 2 MISMATCH / 2 MISSING / 22 N/A`; 24 Portal-applicable)
 - **Gap Doc**: [gap-analysis.md](file:///d:/DATN/CODE/fe-datn/docs/gap-analysis.md)
 - **Constitution**: [constitution.md](file:///d:/DATN/CODE/fe-datn/.specify/memory/constitution.md) (`v1.0.0`)
 
@@ -17,8 +17,8 @@
 ## Roadmap & Task Checklist (`fe-datn`)
 
 - [x] Bootstrap Spec Kit, `constitution.md` (`v1.0.0`), `docs/gap-analysis.md`, `docs/usecase-audit.md`
-- [ ] **NEXT -> UC-01 (`UC-01.1`–`UC-01.7`)** (`PARTIAL`: `1.1`–`1.4`, `1.6`; `MISSING`: `1.7`; `1.5` code works -> still verify unit + Playwright E2E) — Run `speckit-flow-full` + unit tests + Playwright E2E
-- [ ] **UC-02 (`UC-02.1`–`UC-02.3`; `2.4` N/A)** (`2.1` code works -> needs unit + E2E; `PARTIAL`: `2.2`, `2.3`)
+- [x] **UC-01 (`UC-01.1`–`UC-01.7`)** (`[PASS]` — `9/9` Vitest suites / `24` unit tests, `eslint`, `tsc -b && vite build`, `8/8` Playwright Chromium E2E specs; spec: [spec.md](file:///d:/DATN/CODE/fe-datn/specs/001-uc01-account-management/spec.md))
+- [ ] **NEXT -> UC-02 (`UC-02.1`–`UC-02.3`; `2.4` N/A)** (`2.1` code works -> needs unit + E2E; `PARTIAL`: `2.2`, `2.3`)
 - [ ] **UC-03 (`UC-03.1`–`UC-03.5`)** (`PARTIAL`: `3.1`, `3.2`, `3.4`, `3.5`; `3.3` code works -> needs unit + E2E)
 - [ ] **UC-04 (`UC-04.1`–`UC-04.5`)** (`PARTIAL`: `4.1`, `4.3`, `4.5`; `MISMATCH`: `4.2`, `4.4`)
 - [ ] **UC-05 (`UC-05.1`; `5.2`, `5.3` N/A)** (`MISSING`: `5.1` Digital QR Ticket)
