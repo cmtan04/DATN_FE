@@ -77,6 +77,9 @@ export function ProfilePage() {
     }
   }, [location.hash]);
 
+  const effectiveNav: NavKey =
+    location.hash === "#owner-upgrade" ? "info" : activeNav;
+
   const roleName = getRoleLabel(user?.userRole);
   const ownerStatusLabel = getOwnerStatusLabel(user?.ownerRequestStatus);
   const avatarSrc = user?.profile?.avatarUrl
@@ -201,8 +204,13 @@ export function ProfilePage() {
           {navItems.map((item, idx) => (
             <div key={item.key}>
               <div
-                className={`profile-sidenav__item ${activeNav === item.key ? "active" : ""}`}
-                onClick={() => setActiveNav(item.key)}
+                className={`profile-sidenav__item ${effectiveNav === item.key ? "active" : ""}`}
+                onClick={() => {
+                  setActiveNav(item.key);
+                  if (location.hash) {
+                    navigate(location.pathname, { replace: true });
+                  }
+                }}
               >
                 <span className="nav-icon">{item.icon}</span>
                 {item.label}
@@ -213,13 +221,13 @@ export function ProfilePage() {
         </nav>
 
         <div className="profile-panel">
-          {activeNav === "info" && (
+          {effectiveNav === "info" && (
             <>
               <PersonalInfoForm user={user} />
               <OwnerUpgradeSection user={user} />
             </>
           )}
-          {activeNav === "password" && <ChangePasswordForm />}
+          {effectiveNav === "password" && <ChangePasswordForm />}
         </div>
       </div>
     </div>
