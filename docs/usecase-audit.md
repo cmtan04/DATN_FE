@@ -61,7 +61,7 @@
 ### `UC-01.7`: Đăng ký làm Chủ cơ sở (Gửi hồ sơ chờ duyệt)
 - **Status**: `[PASS]`
 - **Main Flow**: Hỗ trợ cả 2 luồng (`Q-02`): (a) Khách hàng đăng nhập nâng cấp qua `OwnerUpgradeSection` trong `ProfilePage` / `NavAccountMenu` (`POST /users/me/owner-request`, hỗ trợ tải ảnh hoặc URL `identityDocUrl` + `OWN` OTP); (b) Khách vãng lai đăng ký qua `/register-owner` (`OwnerRegister`, `POST /auth/owner-register`, URL-only `identityDocUrl` + `OWN` OTP, tự điều hướng nếu đã đăng nhập).
-- **Alt/Exception Flows**: Hiển thị trạng thái `OWNER`/`PENDING`/`REJECTED`, chặn nộp trùng, vô hiệu hóa `verificationToken` khi đổi email. Verified by Vitest (`OwnerUpgradeSection/index.test.tsx`, `ownerRegister/index.test.tsx`) + Playwright (`e2e/uc01-account.spec.ts`).
+- **Alt/Exception Flows**: Hiển thị trạng thái `OWNER`/`PENDING`/`REJECTED`, chặn nộp trùng, vô hiệu hóa `verificationToken` khi đổi email; tự chuyển tab `"info"` khi vào `#owner-upgrade`. Verified by Vitest (`OwnerUpgradeSection/index.test.tsx`, `ownerRegister/index.test.tsx`), Playwright mocked (`e2e/uc01-account.spec.ts`), and **Live Full-Stack E2E** (`e2e/uc01-live-fullstack.spec.ts` `LIVE_E2E=1` hitting live `be-datn:8089` + MySQL `datn:3306`).
 - **Gap Ref**: `RESOLVED` (`FE-05`)
 
 ---
