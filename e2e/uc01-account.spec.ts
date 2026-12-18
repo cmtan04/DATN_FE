@@ -300,6 +300,44 @@ async function setupApiMocks(
 }
 
 test.describe("fe-datn UC-01 Account Management E2E", () => {
+  test("keeps sign-in field backgrounds uniform during Chromium autofill", async ({
+    page,
+  }) => {
+    await setupApiMocks(page);
+    await page.goto("/signin");
+
+    const session = await page.context().newCDPSession(page);
+    await session.send("DOM.enable");
+    await session.send("CSS.enable");
+    const { root } = await session.send("DOM.getDocument");
+
+    for (const field of [
+      { name: "Email", type: "email", value: "customer@example.com" },
+      { name: "Mật khẩu", type: "password", value: "Secret123" },
+    ]) {
+      const input = page.getByLabel(field.name, { exact: true });
+      await input.fill(field.value);
+      await input.blur();
+
+      const { nodeId } = await session.send("DOM.querySelector", {
+        nodeId: root.nodeId,
+        selector: `.auth-page input[type="${field.type}"]`,
+      });
+      await session.send("CSS.forcePseudoState", {
+        nodeId,
+        forcedPseudoClasses: ["autofill"],
+      });
+
+      const background = await input
+        .locator("..")
+        .evaluate((wrapper) => getComputedStyle(wrapper).backgroundColor);
+      await expect(input).toHaveCSS(
+        "box-shadow",
+        `${background} 0px 0px 0px 1000px inset`,
+      );
+    }
+  });
+
   test("UC-01.1: signs in Customer with client audience and rejects Admin role", async ({
     page,
   }) => {
