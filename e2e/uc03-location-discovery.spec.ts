@@ -295,9 +295,21 @@ test("UC-03.1: filters by region + amenities, toggles desktop split-view & mobil
   await expect(page.getByText("Studio Hồ Tây")).toBeVisible();
   await expect(page.getByText("Loft Quận 1")).toHaveCount(0);
 
+  await expect(page.getByRole("checkbox", { name: "Wi-Fi tốc độ cao" })).toBeHidden();
+  await page.getByText("Bộ lọc nâng cao", { exact: true }).click();
+  await expect(page.getByRole("checkbox", { name: "Wi-Fi tốc độ cao" })).toBeChecked();
+  await page.getByText("Bộ lọc nâng cao", { exact: true }).click();
+
+  await page.getByRole("button", { name: "Xem trong bản đồ" }).click();
+  await expect(page.getByRole("button", { name: "Xem dạng lưới" })).toBeVisible();
+  await page.getByRole("button", { name: "Xem dạng lưới" }).click();
+  await expect(page.getByText("Studio Hồ Tây")).toBeVisible();
+
   await page.getByRole("button", { name: /Chia đôi/i }).click();
   await expect(page.locator(".location-page__split-map")).toBeVisible();
   await expect(page.getByText("Studio Hồ Tây")).toBeVisible();
+  await page.getByRole("button", { name: "Chia đôi", pressed: true }).click();
+  await expect(page.locator(".location-page__split-map")).toBeHidden();
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: /Bộ lọc/i }).click();
@@ -320,7 +332,15 @@ test("UC-03.1: filters by region + amenities, toggles desktop split-view & mobil
   await expect(
     mapPage.getByText(/Trình duyệt đã chặn quyền truy cập vị trí/i),
   ).toBeVisible();
-  await expect(mapPage.getByLabel("Từ khóa")).toBeVisible();
+  await expect(mapPage.getByLabel("Từ khóa")).toBeHidden();
+  await mapPage.getByRole("button", { name: "Bộ lọc", exact: true }).click();
+  await mapPage.getByLabel("Từ khóa").fill("Loft");
+  const filteredRequest = mapPage.waitForRequest((request) =>
+    new URL(request.url()).searchParams.get("keyword") === "Loft",
+  );
+  await mapPage.getByRole("button", { name: "Áp dụng" }).click();
+  await filteredRequest;
+  await expect(mapPage.getByText("Bộ lọc & Sắp xếp")).toBeHidden();
   await mapPage.close();
 });
 

@@ -29,6 +29,16 @@
     }
   }
 
+  &__advanced {
+    summary {
+      cursor: pointer;
+    }
+
+    &[open] summary {
+      margin-bottom: 12px;
+    }
+  }
+
   &__quick-keywords {
     margin-top: 10px;
   }

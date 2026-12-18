@@ -65,13 +65,9 @@
 
   &__layout {
     display: grid;
-    grid-template-columns: 280px minmax(0, 1fr) 340px;
+    grid-template-columns: minmax(0, 1fr) 360px;
     gap: 18px;
-    align-items: start;
-  }
-
-  &__filter-col {
-    min-width: 0;
+    align-items: stretch;
   }
 
   &__map-wrap {

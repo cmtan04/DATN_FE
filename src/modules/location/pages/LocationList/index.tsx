@@ -4,7 +4,7 @@ import {
   EnvironmentOutlined,
   FilterOutlined,
 } from "@ant-design/icons";
-import { Button, Col, Grid, Row, Space } from "antd";
+import { Button, Col, Grid, Row } from "antd";
 import { isAxiosError } from "axios";
 import { useEffect, useRef, useState } from "react";
 import { LocationCard } from "@shared/components/LocationCard";
@@ -86,7 +86,7 @@ export const LocationList = () => {
   }, [effectiveViewMode, fetchNextPage, hasNextPage, isFetchingNextPage]);
 
   const renderCards = (isSplit: boolean) => (
-    <Row gutter={[20, 20]}>
+    <Row gutter={[24, 24]}>
       {locations.map((locationItem) => (
         <Col
           xs={24}
@@ -191,13 +191,13 @@ export const LocationList = () => {
       <section className="location-page__list">
         <Row gutter={[24, 24]}>
           {isDesktop ? (
-            <Col lg={7}>
+            <Col lg={8}>
               <LocationFilterDrawer
                 open={false}
                 onClose={() => undefined}
                 initialFilter={filter}
                 onApply={handleFilterApply}
-                showRegion
+                collapseAdvancedFilters
               />
             </Col>
           ) : (
@@ -206,11 +206,10 @@ export const LocationList = () => {
               onClose={() => setIsFilterOpen(false)}
               initialFilter={filter}
               onApply={handleFilterApply}
-              showRegion
             />
           )}
 
-          <Col xs={24} lg={17}>
+          <Col xs={24} lg={16}>
             <div className="location-page__toolbar">
               <h2>Tổng số địa điểm: {total}</h2>
 
@@ -225,34 +224,37 @@ export const LocationList = () => {
                   </Button>
                 )}
 
-                <Space.Compact className="location-page__view-toggle">
+                {isDesktop && (
                   <Button
-                    type={effectiveViewMode === "grid" ? "primary" : "default"}
-                    icon={<AppstoreOutlined />}
-                    onClick={() => setViewMode("grid")}
+                    type={effectiveViewMode === "split" ? "primary" : "default"}
+                    aria-pressed={effectiveViewMode === "split"}
+                    icon={<ColumnWidthOutlined aria-hidden="true" />}
+                    onClick={() =>
+                      setViewMode(effectiveViewMode === "split" ? "grid" : "split")
+                    }
                     size="small"
                   >
-                    Lưới
+                    Chia đôi
                   </Button>
-                  {isDesktop && (
-                    <Button
-                      type={effectiveViewMode === "split" ? "primary" : "default"}
-                      icon={<ColumnWidthOutlined />}
-                      onClick={() => setViewMode("split")}
-                      size="small"
-                    >
-                      Chia đôi
-                    </Button>
-                  )}
-                  <Button
-                    type={effectiveViewMode === "map" ? "primary" : "default"}
-                    icon={<EnvironmentOutlined />}
-                    onClick={() => setViewMode("map")}
-                    size="small"
-                  >
-                    Bản đồ
-                  </Button>
-                </Space.Compact>
+                )}
+                <Button
+                  type={effectiveViewMode === "map" ? "primary" : "default"}
+                  icon={
+                    effectiveViewMode === "map" ? (
+                      <AppstoreOutlined aria-hidden="true" />
+                    ) : (
+                      <EnvironmentOutlined aria-hidden="true" />
+                    )
+                  }
+                  onClick={() =>
+                    setViewMode(effectiveViewMode === "map" ? "grid" : "map")
+                  }
+                  size="small"
+                >
+                  {effectiveViewMode === "map"
+                    ? "Xem dạng lưới"
+                    : "Xem trong bản đồ"}
+                </Button>
               </div>
             </div>
             {isFetching && !isLoading && !isFetchingNextPage && (

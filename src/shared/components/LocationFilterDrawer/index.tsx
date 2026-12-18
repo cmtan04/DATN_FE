@@ -30,6 +30,8 @@ export interface LocationFilterDrawerProps {
   onApply: (filter: LocationQueryFilter) => void;
   showRegion?: boolean;
   showSearchFields?: boolean;
+  collapseAdvancedFilters?: boolean;
+  drawerOnly?: boolean;
 }
 
 const REGION_OPTIONS: Array<{ label: string; value: LocationRegion | "" }> = [
@@ -55,10 +57,12 @@ export const LocationFilterDrawer = ({
   onApply,
   showRegion = true,
   showSearchFields = false,
+  collapseAdvancedFilters = false,
+  drawerOnly = false,
 }: LocationFilterDrawerProps) => {
   const [form] = Form.useForm();
   const screens = Grid.useBreakpoint();
-  const isDesktop = Boolean(screens.lg);
+  const isDesktop = Boolean(screens.lg) && !drawerOnly;
 
   const { data: locationTypes } = useQuery({
     queryKey: LOCATION_CATALOG_QUERY_KEYS.types,
@@ -71,6 +75,8 @@ export const LocationFilterDrawer = ({
   });
 
   useEffect(() => {
+    if (!isDesktop && !open) return;
+
     const sortValue = initialFilter.sortBy
       ? `${initialFilter.sortBy}-${initialFilter.sortOrder || "DESC"}`
       : "averageRating-DESC";
@@ -88,7 +94,7 @@ export const LocationFilterDrawer = ({
       areaRange: [initialFilter.minArea ?? 0, initialFilter.maxArea ?? 200],
       sort: sortValue,
     });
-  }, [form, initialFilter]);
+  }, [form, initialFilter, isDesktop, open]);
 
   const getFilterFromForm = (): LocationQueryFilter => {
     const values = form.getFieldsValue();
@@ -167,20 +173,8 @@ export const LocationFilterDrawer = ({
       value: service.id,
     })) ?? [];
 
-  const formContent = (
-    <Form layout="vertical" form={form} onValuesChange={handleValuesChange}>
-      {showSearchFields && (
-        <>
-          <Form.Item label="Từ khóa" name="keyword">
-            <Input allowClear placeholder="Tên địa điểm, khu vực..." />
-          </Form.Item>
-          <Form.Item label="Số khách tối thiểu" name="guestCount">
-            <InputNumber min={1} max={100} placeholder="Ví dụ: 2" />
-          </Form.Item>
-          <Divider />
-        </>
-      )}
-
+  const advancedFilters = (
+    <>
       {showRegion && (
         <>
           <div className="location-filter__section">
@@ -193,6 +187,38 @@ export const LocationFilterDrawer = ({
               />
             </Form.Item>
           </div>
+          <Divider />
+        </>
+      )}
+
+      <div className="location-filter__section">
+        <Typography.Title level={5}>Tiện ích</Typography.Title>
+        {serviceOptions.length > 0 ? (
+          <Form.Item name="serviceIds" noStyle>
+            <Checkbox.Group
+              className="location-filter__checkboxes"
+              options={serviceOptions}
+            />
+          </Form.Item>
+        ) : (
+          <Typography.Text type="secondary">
+            Chưa có danh mục tiện ích khả dụng.
+          </Typography.Text>
+        )}
+      </div>
+    </>
+  );
+
+  const formContent = (
+    <Form layout="vertical" form={form} onValuesChange={handleValuesChange}>
+      {showSearchFields && (
+        <>
+          <Form.Item label="Từ khóa" name="keyword">
+            <Input allowClear placeholder="Tên địa điểm, khu vực..." />
+          </Form.Item>
+          <Form.Item label="Số khách tối thiểu" name="guestCount">
+            <InputNumber min={1} max={100} placeholder="Ví dụ: 2" />
+          </Form.Item>
           <Divider />
         </>
       )}
@@ -217,24 +243,6 @@ export const LocationFilterDrawer = ({
             }))}
           />
         </Form.Item>
-      </div>
-
-      <Divider />
-
-      <div className="location-filter__section">
-        <Typography.Title level={5}>Tiện ích</Typography.Title>
-        {serviceOptions.length > 0 ? (
-          <Form.Item name="serviceIds" noStyle>
-            <Checkbox.Group
-              className="location-filter__checkboxes"
-              options={serviceOptions}
-            />
-          </Form.Item>
-        ) : (
-          <Typography.Text type="secondary">
-            Chưa có danh mục tiện ích khả dụng.
-          </Typography.Text>
-        )}
       </div>
 
       <Divider />
@@ -274,6 +282,15 @@ export const LocationFilterDrawer = ({
         {areaRange[0]} m² -{" "}
         {areaRange[1] >= 200 ? "Trên 200 m²" : `${areaRange[1]} m²`}
       </div>
+      <Divider />
+      {collapseAdvancedFilters ? (
+        <details className="location-filter__advanced">
+          <summary>Bộ lọc nâng cao</summary>
+          {advancedFilters}
+        </details>
+      ) : (
+        advancedFilters
+      )}
     </Form>
   );
 

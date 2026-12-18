@@ -1,5 +1,5 @@
 import { FilterOutlined } from "@ant-design/icons";
-import { Alert, Button, Grid, Slider } from "antd";
+import { Alert, Button, Slider } from "antd";
 import { LocationFilterDrawer } from "@shared/components/LocationFilterDrawer";
 import {
   LocationMapCanvas,
@@ -12,9 +12,6 @@ import { formatRadius } from "../utils/locationMap";
 import "./style.scss";
 
 export const LocationMap = () => {
-  const screens = Grid.useBreakpoint();
-  const isDesktop = Boolean(screens.lg);
-
   const {
     searchState,
     locationNotice,
@@ -56,14 +53,12 @@ export const LocationMap = () => {
           </p>
         </div>
 
-        {!isDesktop && (
-          <Button
-            icon={<FilterOutlined />}
-            onClick={() => setIsFilterOpen(true)}
-          >
-            Bộ lọc
-          </Button>
-        )}
+        <Button
+          icon={<FilterOutlined aria-hidden="true" />}
+          onClick={() => setIsFilterOpen(true)}
+        >
+          Bộ lọc
+        </Button>
       </div>
 
       {locationNotice && (
@@ -75,29 +70,17 @@ export const LocationMap = () => {
         />
       )}
 
-      <div className="location-map__layout">
-        {isDesktop ? (
-          <div className="location-map__filter-col">
-            <LocationFilterDrawer
-              open={false}
-              onClose={() => undefined}
-              initialFilter={filter}
-              onApply={handleFilterApply}
-              showRegion={false}
-              showSearchFields
-            />
-          </div>
-        ) : (
-          <LocationFilterDrawer
-            open={isFilterOpen}
-            onClose={() => setIsFilterOpen(false)}
-            initialFilter={filter}
-            onApply={handleFilterApply}
-            showRegion={false}
-            showSearchFields
-          />
-        )}
+      <LocationFilterDrawer
+        open={isFilterOpen}
+        onClose={() => setIsFilterOpen(false)}
+        initialFilter={filter}
+        onApply={handleFilterApply}
+        showRegion={false}
+        showSearchFields
+        drawerOnly
+      />
 
+      <div className="location-map__layout">
         <div className="location-map__map-wrap">
           {searchState && <LocationMapSearch searchState={searchState} />}
 

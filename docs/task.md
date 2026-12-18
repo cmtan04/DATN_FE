@@ -16,6 +16,7 @@
 
 ## Roadmap & Task Checklist (`fe-datn`)
 
+- [x] Restore the UC-03 discovery layout used before `00b4674` on `/locations` and `/map`. Keep split view and advanced filters available. See the [UC-03 audit](./usecase-audit.md#uc-03-tìm-kiếm-và-lưu-địa-điểm-yêu-thích) for verification.
 - [x] Bootstrap Spec Kit, `constitution.md` (`v1.0.0`), `docs/gap-analysis.md`, `docs/usecase-audit.md`
 - [x] **UC-01 (`UC-01.1`–`UC-01.7`)** (`[PASS]` — `9/9` Vitest suites / `24` unit tests, `eslint`, `tsc -b && vite build`, `8/8` Playwright Chromium E2E specs + `1/1` live full-stack Playwright E2E `e2e/uc01-live-fullstack.spec.ts` against `be-datn` + MySQL; spec: [spec.md](file:///d:/DATN/CODE/fe-datn/specs/001-uc01-account-management/spec.md))
 - [x] **UC-02 (`UC-02.1`–`UC-02.3`; `2.4` N/A)** (`[PASS]` — `002-uc02-portal-notifications`; `npm run lint` `0`, `npm run build` `0`, `npm test` `13/13` suites / `33/33` tests, `npm run test:e2e` `11/11` mocked tests + `1/1` live full-stack Playwright E2E `e2e/uc02-notifications-live.spec.ts` against `be-datn` UC-02 + MySQL `127.0.0.1:3306` with `63 ms` latency, Independent Spec Reviewer `0` blockers; spec: [spec.md](file:///d:/DATN/CODE/fe-datn/specs/002-uc02-portal-notifications/spec.md))
