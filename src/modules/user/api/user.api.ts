@@ -5,6 +5,7 @@ import type {
   GetUserBookingsParams,
   GetUserBookingsResponse,
   NotificationItem,
+  NotificationList,
   OwnerRequestPayload,
   UpdateCurrentUserPayload,
   User,
@@ -32,9 +33,10 @@ export const userApi = {
     return data;
   },
 
-  async listNotifications() {
-    const { data } = await axiosClient.get<NotificationItem[]>(
+  async listNotifications(signal?: AbortSignal) {
+    const { data } = await axiosClient.get<NotificationList>(
       USER_ENDPOINTS.NOTIFICATIONS,
+      { params: { includeUnreadCount: true }, signal },
     );
     return data;
   },

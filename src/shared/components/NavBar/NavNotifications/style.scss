@@ -14,18 +14,64 @@
   width: min(360px, calc(100vw - 48px));
   max-height: 360px;
   overflow-y: auto;
+}
 
-  .ant-list-item {
-    padding-inline: 10px;
-    border-radius: 10px;
-    cursor: pointer;
+.navbarNotificationsStatus {
+  margin: 0;
+  padding: 8px 4px;
+  color: #6b7280;
+}
 
-    &:hover {
-      background: rgba($primary, 0.06);
-    }
+.navbarNotificationList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.navbarNotificationItem {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 10px;
+  text-align: left;
+}
+
+.navbarNotificationButton {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: rgba($primary, 0.06);
+  }
+
+  &:focus-visible {
+    outline: 2px solid $primary;
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    cursor: wait;
+    opacity: 0.7;
   }
 }
 
 .navbarNotificationUnread {
+  border-radius: 10px;
   background: rgba($primary, 0.1);
+}
+
+.navbarNotificationSrOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }

@@ -1,0 +1,118 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { App as AntdApp } from "antd";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { userApi } from "@/modules/user/api/user.api";
+import type { NotificationList } from "@/modules/user/type";
+import { NavNotifications } from "./index";
+
+const renderBell = (userId = 10) => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+
+  return render(
+    <QueryClientProvider client={client}>
+      <AntdApp>
+        <MemoryRouter>
+          <NavNotifications isAuthenticated userId={userId} />
+        </MemoryRouter>
+      </AntdApp>
+    </QueryClientProvider>,
+  );
+};
+
+describe("NavNotifications (UC-02.1 & UC-02.2)", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("renders error with retry, then ordered list with type labels, Chung fallback, keyboard button, and no CMS shortcut", async () => {
+    const user = userEvent.setup();
+    const list: NotificationList = {
+      unreadCount: 1,
+      items: [
+        {
+          id: 2,
+          userId: 10,
+          type: "PAYMENT_SUCCEEDED",
+          title: "Thanh toán thành công",
+          message: "Đơn #102 đã xác nhận",
+          isRead: false,
+          createdAt: "2026-12-18T10:05:00.000Z",
+          updatedAt: "2026-12-18T10:05:00.000Z",
+        },
+        {
+          id: 1,
+          userId: 10,
+          type: "UNKNOWN_LEGACY_EVENT",
+          title: "Thông báo cũ",
+          message: "Nội dung cũ",
+          isRead: true,
+          createdAt: "2026-12-18T09:00:00.000Z",
+          updatedAt: "2026-12-18T09:00:00.000Z",
+        },
+      ],
+    };
+
+    const listSpy = vi
+      .spyOn(userApi, "listNotifications")
+      .mockRejectedValueOnce(new Error("Boom"))
+      .mockResolvedValueOnce(list);
+
+    renderBell(10);
+
+    const bell = screen.getByRole("button", { name: "Thông báo" });
+    await user.click(bell);
+    expect(await screen.findByText("Không thể tải thông báo.")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Thử lại" }));
+    expect(await screen.findByText("Thanh toán thành công")).toBeInTheDocument();
+    expect(listSpy).toHaveBeenCalledTimes(2);
+    expect(screen.getByText(/Thanh toán ·/)).toBeInTheDocument();
+    expect(screen.getByText(/Chung ·/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Thanh toán thành công/ })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /admin/i })).not.toBeInTheDocument();
+  });
+
+  it("shows empty state when list is empty and shows error toast when mark read fails", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(userApi, "listNotifications")
+      .mockResolvedValueOnce({ items: [], unreadCount: 0 });
+
+    const { unmount } = renderBell(10);
+    await user.click(screen.getByRole("button", { name: "Thông báo" }));
+    expect(await screen.findByText("Chưa có thông báo.")).toBeInTheDocument();
+    unmount();
+
+    vi.spyOn(userApi, "listNotifications").mockResolvedValueOnce({
+      unreadCount: 1,
+      items: [
+        {
+          id: 5,
+          userId: 10,
+          type: "OWNER_APPLICATION_SUBMITTED",
+          title: "Hồ sơ",
+          message: "Đang xử lý",
+          isRead: false,
+          createdAt: "2026-12-18T10:00:00.000Z",
+          updatedAt: "2026-12-18T10:00:00.000Z",
+        },
+      ],
+    });
+    vi.spyOn(userApi, "markNotificationRead").mockRejectedValueOnce(new Error("Forbidden"));
+
+    renderBell(10);
+    await user.click(screen.getByRole("button", { name: "Thông báo" }));
+    const itemBtn = await screen.findByRole("button", { name: /Hồ sơ/ });
+    await user.click(itemBtn);
+
+    await waitFor(() => {
+      expect(
+        screen.getByText("Không thể đánh dấu thông báo đã đọc. Vui lòng thử lại."),
+      ).toBeInTheDocument();
+    });
+  });
+});

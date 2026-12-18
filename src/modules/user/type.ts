@@ -8,12 +8,18 @@ export interface UpdateCurrentUserPayload {
 
 export interface NotificationItem {
   id: number;
+  userId: number;
+  type: string;
   title: string;
   message: string;
-  userId: number;
   isRead: boolean;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface NotificationList {
+  items: NotificationItem[];
+  unreadCount: number;
 }
 
 export interface ChangePasswordPayload {
