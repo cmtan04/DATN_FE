@@ -12,24 +12,24 @@
 
 ### Session 2026-12-18
 
-- Q: Trên Desktop Web (`fe-datn`), trải nghiệm kết hợp giữa danh sách địa điểm và bản đồ nên hoạt động như thế nào? → A: Option A — Trang khám phá danh sách hỗ trợ chế độ chia đôi Danh sách + Bản đồ (Split-view trên desktop) bên cạnh dạng lưới và bản đồ, đồng thời trang tìm theo bán kính trên bản đồ dùng chung đầy đủ bộ lọc (từ khóa, loại hình, giá, diện tích, số khách, tiện ích).
+- Q: Trên Desktop Web (`fe-datn`), trải nghiệm giữa danh sách địa điểm và bản đồ nên hoạt động như thế nào? → A: Theo yêu cầu cập nhật ngày 2026-12-18, trang khám phá chuyển qua lại giữa lưới và bản đồ. Trang tìm theo bán kính dùng chung bộ lọc từ khóa, loại hình, giá, diện tích, số khách và tiện ích.
 - Q: Khi khách vãng lai (chưa đăng nhập) bấm biểu tượng Yêu thích trên thẻ địa điểm hoặc trang chi tiết (`UC-03.4`), giao diện nên phản hồi như thế nào? → A: Option A — Điều hướng trực tiếp sang trang Đăng nhập (lưu URL hiện tại để quay lại sau khi đăng nhập thành công) kèm thông báo ngắn nhắc đăng nhập.
 
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Search and Filter Locations Across List and Map (Priority: P1)
 
-Guests and signed-in customers can discover active, unlocked StayHub locations from Home or the exploration page using Vietnamese accent-insensitive keywords, region shortcuts, location type, guest capacity, price range, area range, multi-select amenities (`ALL` match), sorting, and map radius/split-view, including on mobile/tablet screens via an accessible filter drawer.
+Guests and signed-in customers can discover active, unlocked StayHub locations from Home or the exploration page using Vietnamese accent-insensitive keywords, region shortcuts, location type, guest capacity, price range, area range, multi-select amenities (`ALL` match), sorting, grid and map views, and radius search, including on mobile/tablet screens via an accessible filter drawer.
 
 **Why this priority**: Search and filtering are the primary customer entry points on Desktop Web; missing amenity filters, unresponsive mobile/tablet filter drawers, unapplied region links, or disconnected map views prevent customers from finding suitable stays.
 
-**Independent Test**: Can be fully tested by navigating from Home region/keyword inputs and exploration filter controls (including amenities, mobile drawer trigger, split-view, and map radius explorer), verifying URL synchronization, filtered results, empty-result guidance, and localized Vietnamese error recovery.
+**Independent Test**: Can be fully tested by navigating from Home region/keyword inputs and exploration controls (including amenities, mobile drawer trigger, grid/map toggle, and map radius explorer), verifying URL synchronization, filtered results, empty-result guidance, and localized Vietnamese error recovery.
 
 **Acceptance Scenarios**:
 
 1. **Given** a customer entering keywords, region links from Home (`Miền Bắc`, `Miền Trung`, `Miền Nam`), price/area/guest/type filters, sorting, or amenities, **When** filters are applied or changed via URL navigation, **Then** the search bar and filter controls remain synchronized with URL parameters and display matching active, unlocked locations (`ALL` selected amenities).
 2. **Given** a customer on a mobile or tablet viewport (`< lg`), **When** the customer opens the filter trigger button, **Then** the filter drawer opens cleanly, lets the customer adjust or clear criteria, and closes upon applying filters.
-3. **Given** a customer switching between grid, split-view (List + Map side-by-side on desktop), or map view on the exploration page, or using the dedicated radius map explorer, **When** locations are displayed or filtered, **Then** both exploration and radius map pages apply the full filter set (keyword, guest capacity, type, price, area, amenities, and sort; region filter on list exploration while radius coordinates anchor the map explorer) and keep list cards and map markers synchronized.
+3. **Given** a customer switching between grid and map on the exploration page, or using the dedicated radius map explorer, **When** locations are displayed or filtered, **Then** both pages apply keyword, guest capacity, type, price, area, amenities, and sort filters. Exploration also applies the region filter, and radius coordinates anchor the radius map results.
 4. **Given** valid filters yielding zero locations or a search failure, **When** results load, **Then** empty results show clear guidance to broaden filters and failed requests show a localized Vietnamese error with a `"Thử lại"` action.
 
 ---
@@ -109,7 +109,7 @@ Signed-in customers can open their saved favourites page (`/user/favorites`) to 
 
 ### Functional Requirements
 
-- **FR-001**: System MUST support complete `UC-03.1` filtering on Desktop Web—including Vietnamese keyword, `region` parameter propagation, location type, guest count, price range, area range, multi-select amenities (`serviceIds` matched as `ALL` on backend), sorting, URL back/forward synchronization, and an accessible mobile/tablet filter drawer (`< lg`)—with desktop split-view (List + Map) alongside grid/map modes on `/locations` and shared full filtering (keyword, guests, type, price, area, amenities, sort) alongside radius search on `/map`.
+- **FR-001**: System MUST support Vietnamese keyword, `region` parameter propagation, location type, guest count, price range, area range, multi-select amenities (`serviceIds` matched as `ALL` on backend), sorting, and URL back/forward synchronization on `/locations`. The page MUST offer grid and map modes and an accessible mobile/tablet filter drawer (`< lg`). The `/map` radius search MUST share keyword, guests, type, price, area, amenities, and sort filters.
 - **FR-002**: System MUST display complete `UC-03.2` location details—normalizing case-insensitive image/video media and relative URLs, displaying room quantity, hourly/nightly pricing, minimum hours, buffer time, amenities, map, host summary card, share link feedback, and related locations—and MUST render a clear unavailable/not-found screen when a location is missing, inactive, or locked (`404`).
 - **FR-003**: System MUST integrate `UC-03.3` real-time hourly and nightly room availability checks supporting selectable `roomCount` (default `1`) before and after checking, displaying remaining rooms, `unitPrice`, `durationUnits`, `estimatedTotal`, and 15% `depositAmount`, disabling reservation when remaining rooms equal `0`, and displaying clear Vietnamese errors for past, inverted, or sub-`minHours` ranges.
 - **FR-004**: System MUST handle `UC-03.4` favourite toggling for authenticated customers with optimistic UI sync and Vietnamese error rollback/feedback, and redirect unauthenticated guests directly to `/signin` (preserving the current URL in return state) with a brief Vietnamese prompt.
@@ -141,5 +141,5 @@ Signed-in customers can open their saved favourites page (`/user/favorites`) to 
 
 | ID | Type | Content | Decision / Assumption | Status | Source | Impact |
 |---|---|---|---|---|---|---|
-| Q-01 | GAP | Unified list + map split-view layout on `/locations` vs `/map` radius explorer | Option A: `/locations` supports desktop Split-view (List + Map side-by-side) alongside grid/map modes, and `/map` shares the full filter set (keyword, guests, type, price, area, `serviceIds`, sort) | RESOLVED | User (Clarify `Q-01`) | FR-001, US1, SC-001 |
+| Q-01 | GAP | Exploration view modes and radius map filters | Updated user decision: `/locations` supports grid and map modes, and `/map` shares the full filter set (keyword, guests, type, price, area, `serviceIds`, sort) | RESOLVED | User (2026-12-18) | FR-001, US1, SC-001 |
 | Q-02 | GAP | Guest favourite click UX (`redirect /signin` vs modal) | Option A: Redirect directly to `/signin` preserving current URL in `from` state with a short Vietnamese reminder | RESOLVED | User (Clarify `Q-02`) | FR-004, US4, SC-004 |

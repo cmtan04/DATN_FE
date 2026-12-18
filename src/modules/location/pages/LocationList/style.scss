@@ -39,23 +39,6 @@
     gap: 24px;
   }
 
-  &__split {
-    display: grid;
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-    gap: 20px;
-    align-items: start;
-  }
-
-  &__split-list {
-    min-width: 0;
-  }
-
-  &__split-map {
-    position: sticky;
-    top: 24px;
-    min-width: 0;
-  }
-
   &__state {
     width: 100%;
     padding: 28px 24px;

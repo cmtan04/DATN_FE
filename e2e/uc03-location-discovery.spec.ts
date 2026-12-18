@@ -284,7 +284,7 @@ async function installUc03Mocks(
   };
 }
 
-test("UC-03.1: filters by region + amenities, toggles desktop split-view & mobile drawer, and forwards full filters on /map with GPS-denied notice", async ({
+test("UC-03.1: filters by region and amenities, switches grid and map, and applies filters from responsive drawers", async ({
   page,
   context,
 }) => {
@@ -300,16 +300,12 @@ test("UC-03.1: filters by region + amenities, toggles desktop split-view & mobil
   await expect(page.getByRole("checkbox", { name: "Wi-Fi tốc độ cao" })).toBeChecked();
   await page.getByText("Bộ lọc nâng cao", { exact: true }).click();
 
+  await expect(page.getByRole("button", { name: "Chia đôi" })).toHaveCount(0);
   await page.getByRole("button", { name: "Xem trong bản đồ" }).click();
+  await expect(page.getByText("Studio Hồ Tây")).toBeHidden();
   await expect(page.getByRole("button", { name: "Xem dạng lưới" })).toBeVisible();
   await page.getByRole("button", { name: "Xem dạng lưới" }).click();
   await expect(page.getByText("Studio Hồ Tây")).toBeVisible();
-
-  await page.getByRole("button", { name: /Chia đôi/i }).click();
-  await expect(page.locator(".location-page__split-map")).toBeVisible();
-  await expect(page.getByText("Studio Hồ Tây")).toBeVisible();
-  await page.getByRole("button", { name: "Chia đôi", pressed: true }).click();
-  await expect(page.locator(".location-page__split-map")).toBeHidden();
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: /Bộ lọc/i }).click();
