@@ -278,10 +278,15 @@ async function setupApiMocks(
     }
 
     if (pathname.includes("/notifications")) {
+      const includeUnreadCount = new URL(route.request().url()).searchParams.has(
+        "includeUnreadCount",
+      );
       await route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify([]),
+        body: JSON.stringify(
+          includeUnreadCount ? { items: [], unreadCount: 0 } : [],
+        ),
       });
       return;
     }

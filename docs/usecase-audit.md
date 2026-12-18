@@ -1,7 +1,7 @@
 # Use-Case-by-Use-Case Audit — Desktop Web Portal (`fe-datn`)
 
 - **Repository**: `CODE/fe-datn`
-- **Audit Date**: `2026-12-17`
+- **Audit Date**: `2026-12-18`
 - **Reference Specs**:
   - `Báo cáo/Tuần 4/Tuan_04_Phan_tich_yeu_cau_SRS.md` (§4, `UC-01.1`–`UC-10.4`)
   - `Báo cáo/Tuần 5/Tuan_05_Thiet_ke_he_thong.md` (§2.1, §3.4, §5.2, §6.2)
@@ -11,8 +11,8 @@
 
 | Status | Count | Use Cases |
 | :--- | :---: | :--- |
-| **`PASS`** | **9** | `UC-01.1`–`UC-01.7`, `UC-02.1`, `UC-03.3` |
-| **`PARTIAL`** | **11** | `UC-02.2`, `UC-02.3`, `UC-03.1`, `UC-03.2`, `UC-03.4`, `UC-03.5`, `UC-04.1`, `UC-04.3`, `UC-04.5`, `UC-06.1`, `UC-06.2` |
+| **`PASS`** | **11** | `UC-01.1`–`UC-01.7`, `UC-02.1`, `UC-02.2`, `UC-02.3`, `UC-03.3` |
+| **`PARTIAL`** | **9** | `UC-03.1`, `UC-03.2`, `UC-03.4`, `UC-03.5`, `UC-04.1`, `UC-04.3`, `UC-04.5`, `UC-06.1`, `UC-06.2` |
 | **`MISMATCH`** | **2** | `UC-04.2`, `UC-04.4` |
 | **`MISSING`** | **2** | `UC-05.1`, `UC-06.3` |
 | **`N/A`** | **22** | `UC-02.4`, `UC-05.2`, `UC-05.3`, `UC-06.4`, `UC-07.1`–`UC-07.7`, `UC-08.1`–`UC-08.3`, `UC-09.1`–`UC-09.4`, `UC-10.1`–`UC-10.4` |
@@ -68,23 +68,29 @@
 
 ## UC-02: Quản lý thông báo
 
+- **Branch Verified**: `002-uc02-portal-notifications`
+- **Verification Evidence**: `npm run lint` (`0` errors), `npm run build` (`tsc -b && vite build`, `0` errors), `npm test` (`13/13` Vitest suites, `33/33` tests passed), `npm run test:e2e` (`11/11` Playwright mocked tests passed, `1` live UC-01 skipped), **Live Full-Stack E2E** (`LIVE_E2E=1` `e2e/uc02-notifications-live.spec.ts`: `1/1` Playwright suite passed hitting live `be-datn` UC-02 + MySQL `127.0.0.1:3306`, request-to-visible `63 ms` `< 1000 ms`, disposable schema cleaned), Independent Spec Reviewer (`0` blockers, `1` suggestion).
+
 ### `UC-02.1`: Xem danh sách thông báo cá nhân
 - **Status**: `[PASS]`
-- **Main Flow**: `NavNotifications` + `useNotifications` (`GET /notifications/me`) renders unread badge, list, and unread highlight.
-- **Alt/Exception Flows**: `2a` (empty): **PASS**.
-- **Gap Ref**: `NONE`
+- **Main Flow**: `NavNotifications` (reused in `NavBar` and `TopBar`) + `useNotifications(enabled, userId)` (`GET /notifications/me?includeUnreadCount=true`) renders newest-first list, Vietnamese `typeLabels` (`"Chung"` fallback), localized timestamps, unread styling + sr-only label, and `unreadCount` badge scoped by `notificationsQueryKeys.me(userId)`.
+- **Alt/Exception Flows**: `2a` (empty): **PASS** (`<Empty description="Chưa có thông báo." />`); load error + `"Thử lại"` button; keyboard `<button>` access; zero CMS `/admin/owners` shortcuts; cache cleared on logout/account switch — **PASS**.
+- **Test Evidence**: `src/modules/user/api/user.api.test.ts`, `src/modules/user/hooks/useNotifications.test.tsx`, `src/shared/components/NavBar/NavNotifications/NavNotifications.test.tsx`, `e2e/uc02-notifications.spec.ts`, `e2e/uc02-notifications-live.spec.ts`.
+- **Gap Ref**: `RESOLVED` (`NONE`)
 
 ### `UC-02.2`: Đánh dấu thông báo đã đọc
-- **Status**: `[PARTIAL]`
-- **Main Flow**: `NavNotifications` marks read (`PATCH /notifications/:id/read`) and updates unread count.
-- **Alt/Exception Flows**: `2a` (missing/not owned): **FAIL** (`useMarkNotificationRead` lacks `onError` feedback).
-- **Gap Ref**: `NEW`
+- **Status**: `[PASS]`
+- **Main Flow**: `NavNotifications` + `useMarkNotificationRead(userId)` (`PATCH /notifications/:id/read`) skips repeat `PATCH` on already-read items, updates `isRead` and decrements `unreadCount` once, guards stale-session mutations (`isCurrent()`), and resyncs cache.
+- **Alt/Exception Flows**: `2a` (`403`/`404`/network error): **PASS** — displays Vietnamese `message.error(...)` toast, preserves confirmed state on network error, and cancels + invalidates cache on `403`/`404`.
+- **Test Evidence**: `src/modules/user/hooks/useNotifications.test.tsx`, `src/shared/components/NavBar/NavNotifications/NavNotifications.test.tsx`, `e2e/uc02-notifications.spec.ts`, `e2e/uc02-notifications-live.spec.ts`.
+- **Gap Ref**: `RESOLVED` (`NEW`)
 
 ### `UC-02.3`: Nhận thông báo thời gian thực (SSE Web Stream)
-- **Status**: `[PARTIAL]`
-- **Main Flow**: `NotificationStream` (`EventSource` `/notifications/stream/:userId`) prepends incoming items.
-- **Alt/Exception Flows**: `2a`: **PASS**; `3a` (reconnect resync): **FAIL** (no `onopen`/`onerror` query invalidation).
-- **Gap Ref**: `FE-18`
+- **Status**: `[PASS]`
+- **Main Flow**: `NotificationStream` + `useNotificationStream` connects `EventSource` to `/notifications/stream/:userId?token=...&audience=client`, validates `NotificationItem` payload + `userId`, deduplicates by `id`, sorts newest-first, updates `unreadCount`, and reconnects on `AUTH_TOKEN_REFRESHED_EVENT` while closing stale streams on logout/account switch.
+- **Alt/Exception Flows**: `2a`/`3a` (reconnect/terminal `CLOSED` resync): **PASS** (`onopen` and terminal `onerror` reconcile via `cancelQueries` + `invalidateQueries`).
+- **Test Evidence**: `src/modules/user/hooks/useNotificationStream.test.tsx`, `e2e/uc02-notifications.spec.ts`, `e2e/uc02-notifications-live.spec.ts`.
+- **Gap Ref**: `RESOLVED` (`FE-18`)
 
 ### `UC-02.4`: Đăng ký thiết bị nhận thông báo (FCM Device Token)
 - **Status**: `[N/A]` (Mobile App only)

@@ -33,7 +33,7 @@ export function NavBar() {
 
   const authenticatedActions = (
     <>
-      <NavNotifications isAuthenticated={isAuthenticated} />
+      <NavNotifications isAuthenticated={isAuthenticated} userId={user?.id} />
       <NavAccountMenu user={user} signOut={signOut} />
     </>
   );

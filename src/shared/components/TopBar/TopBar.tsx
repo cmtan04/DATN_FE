@@ -1,22 +1,16 @@
 import {
   Alert,
   Avatar,
-  Badge,
   Button,
   Checkbox,
   Descriptions,
   Drawer,
   Dropdown,
-  Empty,
-  List,
   Menu,
   Modal,
-  Popover,
   Space,
-  Typography,
 } from "antd";
 import {
-  BellOutlined,
   HeartOutlined,
   HistoryOutlined,
   HomeOutlined,
@@ -29,10 +23,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/shared/hooks/useAuth";
 import { ROUTER_PATH } from "@app/router";
 import { useProtectedNavigation } from "@shared/hooks/useProtectedNavigation";
-import {
-  useMarkNotificationRead,
-  useNotifications,
-} from "@modules/user/hooks/useNotifications";
+import { NavNotifications } from "@shared/components/NavBar/NavNotifications";
 import "./topbar.scss";
 import type { MenuProps } from "antd";
 
@@ -57,8 +48,6 @@ export const TopBar = () => {
   const [menuDrawerOpen, setMenuDrawerOpen] = useState(false);
   const [hostRequestOpen, setHostRequestOpen] = useState(false);
   const [hostTermsAccepted, setHostTermsAccepted] = useState(false);
-  const notificationsQuery = useNotifications(isAuthenticated);
-  const markNotificationRead = useMarkNotificationRead();
 
   const profile = user?.profile;
   const displayName =
@@ -73,10 +62,6 @@ export const TopBar = () => {
   const isOwnerRequestApproved = ownerRequestStatus === OWNER_REQUEST_APPROVED;
   const canShowOwnerRequestAction =
     isAuthenticated && !isOwner && !isOwnerRequestApproved;
-  const notifications = notificationsQuery.data ?? [];
-  const unreadNotificationCount = notifications.filter(
-    (item) => !item.isRead,
-  ).length;
 
   const navItems = useMemo(
     () => [
@@ -152,10 +137,6 @@ export const TopBar = () => {
     navigate(`${ROUTER_PATH.USER_PROFILE}#owner-upgrade`);
   };
 
-  const handleNotificationClick = (notificationId: number) => {
-    markNotificationRead.mutate(notificationId);
-  };
-
   const handleAccountMenuClick: MenuProps["onClick"] = async ({ key }) => {
     if (key === "sign-out") {
       setMenuDrawerOpen(false);
@@ -167,59 +148,8 @@ export const TopBar = () => {
     navigateToProtectedRoute(key);
   };
 
-  const notificationContent = (
-    <div className="topbar__notifications">
-      {notifications.length ? (
-        <List
-          dataSource={notifications}
-          renderItem={(item) => (
-            <List.Item
-              className={
-                item.isRead ? undefined : "topbar__notification--unread"
-              }
-              onClick={() => handleNotificationClick(item.id)}
-            >
-              <List.Item.Meta
-                title={item.title}
-                description={
-                  <Space direction="vertical" size={2}>
-                    <Typography.Text>{item.message}</Typography.Text>
-                    <Typography.Text type="secondary">
-                      {new Date(item.createdAt).toLocaleString("vi-VN")}
-                    </Typography.Text>
-                  </Space>
-                }
-              />
-            </List.Item>
-          )}
-        />
-      ) : (
-        <Empty
-          image={Empty.PRESENTED_IMAGE_SIMPLE}
-          description="Chua co thong bao."
-        />
-      )}
-    </div>
-  );
-
   const notificationButton = (
-    <Popover
-      content={notificationContent}
-      title="Thong bao"
-      trigger="click"
-      placement="bottomRight"
-    >
-      <Button
-        type="text"
-        shape="circle"
-        className="topbar__notification-button"
-        aria-label="Thong bao"
-      >
-        <Badge count={unreadNotificationCount} size="small" offset={[-2, 2]}>
-          <BellOutlined />
-        </Badge>
-      </Button>
-    </Popover>
+    <NavNotifications isAuthenticated={isAuthenticated} userId={user?.id} />
   );
 
   const ownerRequestButton = canShowOwnerRequestAction ? (
