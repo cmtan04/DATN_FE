@@ -87,7 +87,7 @@ describe("LocationList page (UC-03.1)", () => {
     );
   };
 
-  it("supports desktop Lưới / Chia đôi / Bản đồ view toggles", async () => {
+  it("switches between grid and map as the only desktop view modes", async () => {
     vi.spyOn(Grid, "useBreakpoint").mockReturnValue({ lg: true } as ReturnType<
       typeof Grid.useBreakpoint
     >);
@@ -116,13 +116,15 @@ describe("LocationList page (UC-03.1)", () => {
     expect(screen.queryByTestId("location-list-map")).not.toBeInTheDocument();
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: /Chia đôi/i }));
-    expect(screen.getByTestId("location-card")).toBeInTheDocument();
-    expect(screen.getByTestId("location-list-map")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Chia đôi/i })).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /Bản đồ/i }));
+    await user.click(screen.getByRole("button", { name: "Xem trong bản đồ" }));
     expect(screen.queryByTestId("location-card")).not.toBeInTheDocument();
     expect(screen.getByTestId("location-list-map")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Xem dạng lưới" }));
+    expect(screen.getByTestId("location-card")).toBeInTheDocument();
+    expect(screen.queryByTestId("location-list-map")).not.toBeInTheDocument();
   });
 
   it("opens filter drawer on mobile trigger click and closes after applying", async () => {

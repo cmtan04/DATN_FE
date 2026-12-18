@@ -104,8 +104,9 @@
 
 ### `UC-03.1`: Tìm kiếm và lọc địa điểm (Từ khóa, bản đồ, giá, loại hình, tiện ích)
 - **Status**: `[PASS]`
-- **Kiểm chứng sau khôi phục bố cục**: `/locations` dùng lại nút chuyển lưới/bản đồ và giữ nút «Chia đôi». Khu vực và tiện ích nằm trong «Bộ lọc nâng cao» trên desktop. `/map` dùng lại bố cục hai cột và mở bộ lọc bằng nút «Bộ lọc». Đã chạy lại lint, build/typecheck, 52 unit test, 14 mocked E2E và live E2E UC-03 với MySQL cục bộ. Fixture xác nhận đã dọn schema test. Rà soát độc lập ghi nhận 0 blocker.
-- **Main Flow**: `HomePage`, `LocationList` (`grid` / `split` / `map` trên desktop + `< lg` nút `"Bộ lọc"` mở Drawer), `SearchBar` đồng bộ URL (`q`, `guestCount`, `allowClear`), và `LocationMap` (`/map`) dùng chung `@shared/api/locationCatalog.api` (`GET /services` lọc active) + `@shared/components/LocationFilterDrawer` (không import chéo giữa `map` và `location`). Hỗ trợ `region` (`north`/`central`/`south`), `serviceIds` (`ALL` match), giá, diện tích, số khách, loại hình, sắp xếp và đồng bộ URL.
+- **Kiểm chứng sau khôi phục bố cục**: `/locations` chuyển qua lại giữa lưới và bản đồ. Khu vực và tiện ích nằm trong «Bộ lọc nâng cao» trên desktop. `/map` dùng lại bố cục hai cột và mở bộ lọc bằng nút «Bộ lọc».
+- **Kiểm chứng sau khi bỏ «Chia đôi»**: Lint và build/typecheck đạt, 52 unit test, 14 mocked E2E và 1 live E2E UC-03 với MySQL cục bộ đều đạt. Rà soát độc lập ghi nhận 0 blocker.
+- **Main Flow**: `HomePage`, `LocationList` (`grid` / `map` + `< lg` nút `"Bộ lọc"` mở Drawer), `SearchBar` đồng bộ URL (`q`, `guestCount`, `allowClear`), và `LocationMap` (`/map`) dùng chung `@shared/api/locationCatalog.api` (`GET /services` lọc active) + `@shared/components/LocationFilterDrawer` (không import chéo giữa `map` và `location`). Hỗ trợ `region` (`north`/`central`/`south`), `serviceIds` (`ALL` match), giá, diện tích, số khách, loại hình, sắp xếp và đồng bộ URL.
 - **Alt/Exception Flows**: `2a` (empty results + lỗi tìm kiếm kèm nút `"Thử lại"`), từ chối GPS trên `/map` hiển thị `<Alert>` tiếng Việt — **PASS**.
 - **Test Evidence**: `src/modules/location/utils/filter.test.ts`, `src/shared/components/LocationFilterDrawer/LocationFilterDrawer.test.tsx`, `src/modules/location/pages/LocationList/LocationList.test.tsx`, `e2e/uc03-location-discovery.spec.ts`, `e2e/uc03-location-discovery-live.spec.ts`.
 - **Gap Ref**: `RESOLVED` (`FE-07`)

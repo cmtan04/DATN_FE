@@ -6,7 +6,7 @@
 - **API**: `GET /locations` + `GET /locations/location-types` + `GET /services`.
 - **Shared Layer**: `LocationQueryFilter`, `LocationFilterDrawer`, and `locationCatalog.api.ts` live in `src/shared/` so `/locations` and `/map` share them without cross-module imports.
 - **URL Params (`/locations`)**: `q`, `region` (`north` | `central` | `south`), `locationTypeId`, `guestCount`, `minPrice`, `maxPrice`, `minArea`, `maxArea`, `serviceIds` (`1,2`), `sortBy`, `sortOrder`, `page`, `limit`.
-- **Desktop (`/locations`)**: `Xem trong bản đồ` and `Xem dạng lưới` switch between map and grid. `Chia đôi` toggles the side-by-side view. The sidebar groups region and amenities under `Bộ lọc nâng cao`.
+- **View modes (`/locations`)**: `Xem trong bản đồ` and `Xem dạng lưới` switch between map and grid at all widths. The desktop sidebar groups region and amenities under `Bộ lọc nâng cao`.
 - **Mobile/Tablet (`< lg`)**: Visible `"Bộ lọc"` button opens `LocationFilterDrawer` (`open={isFilterOpen}`); applying filters triggers `onApply` and closes drawer.
 - **`/map`**: The map and result list use a two-column desktop layout. The `Bộ lọc` button opens the shared drawer at all widths, with keyword and guest count fields. Applying filters forwards `LocationRadiusSearchParam` to `GET /locations`. The map also displays a Vietnamese notice when geolocation permission is denied.
 

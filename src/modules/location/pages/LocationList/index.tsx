@@ -1,6 +1,5 @@
 import {
   AppstoreOutlined,
-  ColumnWidthOutlined,
   EnvironmentOutlined,
   FilterOutlined,
 } from "@ant-design/icons";
@@ -15,8 +14,6 @@ import { useLocationMapLocations } from "../../hooks/useLocationMapLocations";
 
 import { SearchBar } from "../../components/SearchBar";
 import "./style.scss";
-
-type LocationViewMode = "grid" | "split" | "map";
 
 const DEFAULT_MESSAGE = "Đã có lỗi xảy ra. Vui lòng thử lại.";
 
@@ -40,21 +37,16 @@ export const LocationList = () => {
 
   const screens = Grid.useBreakpoint();
   const isDesktop = Boolean(screens.lg);
-  const [viewMode, setViewMode] = useState<LocationViewMode>("grid");
+  const [showMap, setShowMap] = useState(false);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const loadMoreRef = useRef<HTMLDivElement>(null);
-
-  const effectiveViewMode: LocationViewMode =
-    !isDesktop && viewMode === "split" ? "grid" : viewMode;
 
   const errorMessage = isAxiosError(error)
     ? ((error.response?.data as { message?: string } | undefined)?.message ??
       DEFAULT_MESSAGE)
     : DEFAULT_MESSAGE;
 
-  const shouldFetchMapLocations =
-    (effectiveViewMode === "map" || effectiveViewMode === "split") &&
-    total > locations.length;
+  const shouldFetchMapLocations = showMap && total > locations.length;
 
   const { data: mapLocationData, isFetching: isFetchingMapLocations } =
     useLocationMapLocations(filter, total, shouldFetchMapLocations);
@@ -65,7 +57,7 @@ export const LocationList = () => {
   };
 
   useEffect(() => {
-    if (effectiveViewMode === "map" || !hasNextPage || isFetchingNextPage) {
+    if (showMap || !hasNextPage || isFetchingNextPage) {
       return;
     }
 
@@ -83,22 +75,7 @@ export const LocationList = () => {
     }
 
     return () => observer.disconnect();
-  }, [effectiveViewMode, fetchNextPage, hasNextPage, isFetchingNextPage]);
-
-  const renderCards = (isSplit: boolean) => (
-    <Row gutter={[24, 24]}>
-      {locations.map((locationItem) => (
-        <Col
-          xs={24}
-          sm={isSplit ? 24 : 12}
-          md={isSplit ? 12 : 8}
-          key={locationItem.id}
-        >
-          <LocationCard location={locationItem} onClick={openLocationDetail} />
-        </Col>
-      ))}
-    </Row>
-  );
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage, showMap]);
 
   const renderContent = () => {
     if (isLoading) {
@@ -107,9 +84,9 @@ export const LocationList = () => {
           {Array.from({ length: 8 }, (_, index) => (
             <Col
               xs={24}
-              sm={effectiveViewMode !== "map" ? 12 : 24}
-              md={effectiveViewMode !== "map" ? 8 : 24}
-              xl={effectiveViewMode !== "map" ? 6 : 24}
+              sm={showMap ? 24 : 12}
+              md={showMap ? 24 : 8}
+              xl={showMap ? 24 : 6}
               key={index}
             >
               <div className="location-page__card-skeleton" />
@@ -144,7 +121,7 @@ export const LocationList = () => {
 
     return (
       <>
-        {effectiveViewMode === "map" ? (
+        {showMap ? (
           <>
             {isFetchingMapLocations && (
               <p className="location-page__status">
@@ -156,29 +133,19 @@ export const LocationList = () => {
               onOpenDetail={handleMapOpenDetail}
             />
           </>
-        ) : effectiveViewMode === "split" ? (
-          <div className="location-page__split">
-            <div className="location-page__split-list">{renderCards(true)}</div>
-            <div className="location-page__split-map">
-              {isFetchingMapLocations && (
-                <p className="location-page__status">
-                  Đang cập nhật dữ liệu bản đồ...
-                </p>
-              )}
-              <LocationListMap
-                locations={mapLocations}
-                onOpenDetail={handleMapOpenDetail}
-              />
-            </div>
-          </div>
         ) : (
-          renderCards(false)
-        )}
-
-        {effectiveViewMode !== "map" && (
-          <div ref={loadMoreRef} className="location-page__load-more">
-            {isFetchingNextPage && <span>Đang tải thêm kết quả...</span>}
-          </div>
+          <>
+            <Row gutter={[24, 24]}>
+              {locations.map((locationItem) => (
+                <Col xs={24} sm={12} md={8} key={locationItem.id}>
+                  <LocationCard location={locationItem} onClick={openLocationDetail} />
+                </Col>
+              ))}
+            </Row>
+            <div ref={loadMoreRef} className="location-page__load-more">
+              {isFetchingNextPage && <span>Đang tải thêm kết quả...</span>}
+            </div>
+          </>
         )}
       </>
     );
@@ -224,36 +191,19 @@ export const LocationList = () => {
                   </Button>
                 )}
 
-                {isDesktop && (
-                  <Button
-                    type={effectiveViewMode === "split" ? "primary" : "default"}
-                    aria-pressed={effectiveViewMode === "split"}
-                    icon={<ColumnWidthOutlined aria-hidden="true" />}
-                    onClick={() =>
-                      setViewMode(effectiveViewMode === "split" ? "grid" : "split")
-                    }
-                    size="small"
-                  >
-                    Chia đôi
-                  </Button>
-                )}
                 <Button
-                  type={effectiveViewMode === "map" ? "primary" : "default"}
+                  type={showMap ? "primary" : "default"}
                   icon={
-                    effectiveViewMode === "map" ? (
+                    showMap ? (
                       <AppstoreOutlined aria-hidden="true" />
                     ) : (
                       <EnvironmentOutlined aria-hidden="true" />
                     )
                   }
-                  onClick={() =>
-                    setViewMode(effectiveViewMode === "map" ? "grid" : "map")
-                  }
+                  onClick={() => setShowMap((current) => !current)}
                   size="small"
                 >
-                  {effectiveViewMode === "map"
-                    ? "Xem dạng lưới"
-                    : "Xem trong bản đồ"}
+                  {showMap ? "Xem dạng lưới" : "Xem trong bản đồ"}
                 </Button>
               </div>
             </div>
