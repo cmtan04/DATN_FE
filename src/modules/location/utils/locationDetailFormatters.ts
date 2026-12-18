@@ -10,7 +10,12 @@ const LOCATION_GALLERY_MEDIA_TYPES = ["image", "video", "image360"];
 const isGalleryMedia = (
   media?: LocationMedia | null,
 ): media is LocationMedia =>
-  Boolean(media?.url && LOCATION_GALLERY_MEDIA_TYPES.includes(media.type));
+  Boolean(
+    media?.url &&
+      LOCATION_GALLERY_MEDIA_TYPES.includes(
+        media.type?.trim().toLowerCase() ?? "",
+      ),
+  );
 
 const sortLocationMediaByDisplayOrder = (
   mediaItems: LocationMedia[],
@@ -23,16 +28,16 @@ const sortLocationMediaByDisplayOrder = (
 
 export const formatLocationPrice = (price?: number, unit?: string) => {
   const value = Number(price ?? 0);
-  if (!value) return "Lien he";
+  if (!value) return "Liên hệ";
 
   return `${value.toLocaleString()} VND${unit ? `/${unit}` : ""}`;
 };
 
 export const formatLocationArea = (area?: number | null) =>
-  typeof area === "number" && area > 0 ? `${area} m2` : "Chua cap nhat";
+  typeof area === "number" && area > 0 ? `${area} m²` : "Chưa cập nhật";
 
 export const formatLocationDate = (value?: string | Date) => {
-  if (!value) return "Chua cap nhat";
+  if (!value) return "Chưa cập nhật";
 
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return String(value);
@@ -58,7 +63,9 @@ export const getLocationDescriptionMediaItems = (
 ): LocationMedia[] => {
   return (
     location.media?.filter((media: LocationMedia) =>
-      ["image", "video", "image360"].includes(media.type),
+      LOCATION_GALLERY_MEDIA_TYPES.includes(
+        media.type?.trim().toLowerCase() ?? "",
+      ),
     ) ?? []
   );
 };

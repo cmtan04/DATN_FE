@@ -1,12 +1,17 @@
 import { axiosClient } from "@shared/services/axiosClient";
+import {
+  getAllLocationType,
+  getAllServices,
+  getLocationsNearCoordinates,
+  toLocationQueryParams,
+} from "@shared/api/locationCatalog.api";
 import type {
-  GetLocationsQuery,
   GetLocationsResponse,
   LocationDetail,
-  LocationType,
-  LocationRadiusSearchParam,
+  LocationQueryFilter,
   CreateBookingRequest,
   GetAvailableRoomsRequest,
+  GetAvailableRoomsResponse,
   GetLocationReviewsQuery,
   GetLocationReviewsResponse,
   CreateLocationReviewRequest,
@@ -15,42 +20,12 @@ import type {
 import { LocationEndpoint } from "./location.endpoints";
 import type { CreateBookingResponse } from "@/shared/types";
 
-export type LocationQueryFilter = Omit<
-  Partial<GetLocationsQuery>,
-  "sortBy" | "sortOrder"
-> & {
-  searchValue?: string;
-  locationTypeId?: number;
-  guestCount?: number;
-  hasRent?: number;
-  sortBy?: string;
-  sortOrder?: "ASC" | "DESC";
-};
-
-const toLocationQueryParams = (filter: LocationQueryFilter) => ({
-  keyword: filter.searchValue ?? filter.keyword,
-  locationTypeId: filter.locationTypeId,
-  guestCount: filter.guestCount,
-  minPrice: filter.minPrice,
-  maxPrice: filter.maxPrice,
-  minArea: filter.minArea,
-  maxArea: filter.maxArea,
-  page: filter.page,
-  limit: filter.limit,
-  sortBy: filter.sortBy,
-  sortOrder: filter.sortOrder,
-  isFavourite: filter.isFavourite,
-});
-
-export const getAllLocationType = async (): Promise<LocationType[]> => {
-  const response = await axiosClient.get<LocationType[]>(
-    LocationEndpoint.GET_ALL_LOCATION_TYPE,
-  );
-
-  return [
-    { id: 0, name: "Tất cả", code: "ALL", typeUnit: "" },
-    ...response.data,
-  ];
+export type { LocationQueryFilter };
+export {
+  getAllLocationType,
+  getAllServices,
+  getLocationsNearCoordinates,
+  toLocationQueryParams,
 };
 
 export const getLocationByFilter = async (
@@ -59,17 +34,6 @@ export const getLocationByFilter = async (
   const response = await axiosClient.get<GetLocationsResponse>(
     LocationEndpoint.GET_LOCATIONS,
     { params: toLocationQueryParams(filter) },
-  );
-
-  return response.data;
-};
-
-export const getLocationsNearCoordinates = async (
-  params: LocationRadiusSearchParam,
-): Promise<GetLocationsResponse> => {
-  const response = await axiosClient.get<GetLocationsResponse>(
-    LocationEndpoint.GET_LOCATIONS,
-    { params },
   );
 
   return response.data;
@@ -104,14 +68,21 @@ export const toggleFavoriteLocation = async (
   return { isFavourite: response.data.isFavourite };
 };
 
-export const getAvailableRooms = async (
+export const getAvailableRoomsDetail = async (
   params: GetAvailableRoomsRequest,
-): Promise<number> => {
-  const response = await axiosClient.get<{ availableRooms: number }>(
+): Promise<GetAvailableRoomsResponse> => {
+  const response = await axiosClient.get<GetAvailableRoomsResponse>(
     LocationEndpoint.GET_AVAILABLE_ROOMS,
     { params },
   );
-  return response.data.availableRooms;
+  return response.data;
+};
+
+export const getAvailableRooms = async (
+  params: GetAvailableRoomsRequest,
+): Promise<number> => {
+  const detail = await getAvailableRoomsDetail(params);
+  return detail.availableRooms;
 };
 
 export const createBooking = async (

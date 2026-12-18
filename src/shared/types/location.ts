@@ -1,5 +1,6 @@
 export type LocationSortBy = "price" | "area" | "averageRating" | "createdAt";
 export type LocationSortOrder = "ASC" | "DESC";
+export type LocationRegion = "north" | "central" | "south";
 
 export interface GetLocationsQuery {
   page: number;
@@ -13,6 +14,8 @@ export interface GetLocationsQuery {
   minArea?: number;
   maxArea?: number;
   locationTypeId?: number;
+  serviceIds?: number[] | string;
+  region?: LocationRegion;
   keyword?: string;
   sortBy?: LocationSortBy;
   sortOrder?: LocationSortOrder;
@@ -53,10 +56,20 @@ export interface LocationOwner {
   id: number;
   fullName: string | null;
   phoneNumber: string | null;
+  avatarUrl?: string | null;
+}
+
+export interface ServiceCatalogItem {
+  id: number;
+  name: string;
+  icon?: string | null;
+  isActive?: boolean;
 }
 
 export interface LocationServiceItem {
+  id?: number;
   name: string;
+  icon?: string | null;
   isFree: boolean;
   price?: number;
   priceUnit?: string;
@@ -73,6 +86,8 @@ export interface LocationListItem {
   maxGuestCount: number;
   averageRating: number;
   isFavourite: boolean;
+  isActive?: boolean;
+  isLocked?: boolean;
   address: LocationAddress | null;
   type: LocationType | null;
   thumbnailMedia: LocationMedia | null;
@@ -95,6 +110,7 @@ export interface LocationDetail {
   name: string;
   description?: string | null;
   owner: LocationOwner | null;
+  quantity?: number;
   price: number;
   hourlyPrice?: number | null;
   nightlyPrice?: number | null;
@@ -105,6 +121,8 @@ export interface LocationDetail {
   maxGuestCount: number;
   averageRating: number;
   isFavourite: boolean;
+  isActive?: boolean;
+  isLocked?: boolean;
   createdAt: string;
   address: LocationAddress | null;
   type: LocationType | null;
@@ -128,10 +146,17 @@ export interface GetAvailableRoomsRequest {
   endDate?: string | Date;
   startTime?: string | Date;
   endTime?: string | Date;
+  roomCount?: number;
 }
 
 export interface GetAvailableRoomsResponse {
   availableRooms: number;
+  bookingType: BookingType;
+  unitPrice: number;
+  durationUnits: number;
+  roomCount: number;
+  estimatedTotal: number;
+  depositAmount: number;
 }
 
 export interface CreateBookingRequest {
@@ -226,4 +251,35 @@ export interface LocationRadiusSearchParam {
   radiusKm: number;
   page?: number;
   limit?: number;
+  keyword?: string;
+  locationTypeId?: number;
+  guestCount?: number;
+  minPrice?: number;
+  maxPrice?: number;
+  minArea?: number;
+  maxArea?: number;
+  serviceIds?: number[];
+  sortBy?: LocationSortBy | string;
+  sortOrder?: LocationSortOrder;
 }
+
+export type LocationQueryFilter = Omit<
+  Partial<GetLocationsQuery>,
+  "sortBy" | "sortOrder" | "serviceIds"
+> & {
+  searchValue?: string;
+  region?: LocationRegion;
+  locationTypeId?: number;
+  guestCount?: number;
+  hasRent?: number;
+  minPrice?: number;
+  maxPrice?: number;
+  minArea?: number;
+  maxArea?: number;
+  serviceIds?: number[];
+  sortBy?: string;
+  sortOrder?: "ASC" | "DESC";
+  page?: number;
+  limit?: number;
+  isFavourite?: boolean;
+};

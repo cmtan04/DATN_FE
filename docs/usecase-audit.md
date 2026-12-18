@@ -11,8 +11,8 @@
 
 | Status | Count | Use Cases |
 | :--- | :---: | :--- |
-| **`PASS`** | **11** | `UC-01.1`–`UC-01.7`, `UC-02.1`, `UC-02.2`, `UC-02.3`, `UC-03.3` |
-| **`PARTIAL`** | **9** | `UC-03.1`, `UC-03.2`, `UC-03.4`, `UC-03.5`, `UC-04.1`, `UC-04.3`, `UC-04.5`, `UC-06.1`, `UC-06.2` |
+| **`PASS`** | **15** | `UC-01.1`–`UC-01.7`, `UC-02.1`, `UC-02.2`, `UC-02.3`, `UC-03.1`–`UC-03.5` |
+| **`PARTIAL`** | **5** | `UC-04.1`, `UC-04.3`, `UC-04.5`, `UC-06.1`, `UC-06.2` |
 | **`MISMATCH`** | **2** | `UC-04.2`, `UC-04.4` |
 | **`MISSING`** | **2** | `UC-05.1`, `UC-06.3` |
 | **`N/A`** | **22** | `UC-02.4`, `UC-05.2`, `UC-05.3`, `UC-06.4`, `UC-07.1`–`UC-07.7`, `UC-08.1`–`UC-08.3`, `UC-09.1`–`UC-09.4`, `UC-10.1`–`UC-10.4` |
@@ -99,39 +99,43 @@
 
 ## UC-03: Tìm kiếm và lưu địa điểm yêu thích
 
-### `UC-03.1`: Tìm kiếm và lọc địa điểm (Từ khóa, bản đồ, giá, loại hình)
-- **Status**: `[PARTIAL]`
-- **Main Flow**:
-  - **Works**: `HomePage`, `LocationList`, `LocationMap` (`/map`) support keyword, type, guests, price/area, sort, radius slider.
-  - **Fails**: Missing amenities filter (`GET /services`), disconnected list vs map split-view, `< lg` `LocationFilterDrawer` stuck `open={false}`, `region` param ignored, `SearchBar` state not synced to URL changes.
-- **Alt/Exception Flows**: `2a` (empty results): **PASS**.
-- **Gap Ref**: `FE-07`, `NEW`
+- **Branch Verified**: `003-uc03-portal-location-discovery`
+- **Verification Evidence**: `npm run lint` (`0` errors), `npm run build` (`tsc -b && vite build`, `0` errors), `npm test` (`20/20` Vitest suites, `52/52` tests passed), `npm run test:e2e` (`14/14` Chromium mocked tests passed, `3` live-only skipped), **Live Full-Stack E2E** (`LIVE_E2E=1` `e2e/uc03-location-discovery-live.spec.ts`: `1/1` passed in `8.7s` against live `be-datn` `003-uc03-location-discovery` + disposable MySQL `127.0.0.1:3306` schema cleaned on teardown), Independent Spec Reviewer (`APPROVED`, `0` blockers).
+
+### `UC-03.1`: Tìm kiếm và lọc địa điểm (Từ khóa, bản đồ, giá, loại hình, tiện ích)
+- **Status**: `[PASS]`
+- **Main Flow**: `HomePage`, `LocationList` (`grid` / `split` / `map` trên desktop + `< lg` nút `"Bộ lọc"` mở Drawer), `SearchBar` đồng bộ URL (`q`, `guestCount`, `allowClear`), và `LocationMap` (`/map`) dùng chung `@shared/api/locationCatalog.api` (`GET /services` lọc active) + `@shared/components/LocationFilterDrawer` (không import chéo giữa `map` và `location`). Hỗ trợ `region` (`north`/`central`/`south`), `serviceIds` (`ALL` match), giá, diện tích, số khách, loại hình, sắp xếp và đồng bộ URL.
+- **Alt/Exception Flows**: `2a` (empty results + lỗi tìm kiếm kèm nút `"Thử lại"`), từ chối GPS trên `/map` hiển thị `<Alert>` tiếng Việt — **PASS**.
+- **Test Evidence**: `src/modules/location/utils/filter.test.ts`, `src/shared/components/LocationFilterDrawer/LocationFilterDrawer.test.tsx`, `src/modules/location/pages/LocationList/LocationList.test.tsx`, `e2e/uc03-location-discovery.spec.ts`, `e2e/uc03-location-discovery-live.spec.ts`.
+- **Gap Ref**: `RESOLVED` (`FE-07`)
 
 ### `UC-03.2`: Xem chi tiết địa điểm
-- **Status**: `[PARTIAL]`
-- **Main Flow**:
-  - **Works**: `LocationDetail` renders gallery, tags, header, map, amenities, availability calendar, reviews, booking summary, related locations.
-  - **Fails**: `LocationDetailGallery` checks lowercase `"video"` against `"VIDEO"` and skips `resolveMediaUrl` (also skipped in `BookingSummary`/`LocationResultPanel`); `LocationOwnerCard` unused; `quantity` omitted; Share button has no handler.
-- **Alt/Exception Flows**: `2a` (missing/inactive/locked): **PASS** (shows `<Result>` error view).
-- **Gap Ref**: `FE-16`, `NEW`
+- **Status**: `[PASS]`
+- **Main Flow**: `LocationDetail` & `LocationDetailGallery` chuẩn hóa `"VIDEO"`/`"IMAGE360"` không phân biệt hoa/thường và `resolveMediaUrl` (trên gallery, `BookingSummary`, `LocationOwnerCard`, `LocationResultPanel`), hiển thị `LocationOwnerCard`, số phòng (`quantity`), giá theo giờ/đêm + `minHours` + `bufferMinutes`, nút Chia sẻ (`navigator.share` / clipboard + toast tiếng Việt), nhãn tiếng Việt có dấu đồng nhất và gợi ý địa điểm tương tự.
+- **Alt/Exception Flows**: `2a` (404 / tạm ngừng / bị khóa -> `<Result status="404" title="Địa điểm hiện không khả dụng" />` + nút `"Quay lại danh sách"`) — **PASS**.
+- **Test Evidence**: `src/modules/location/pages/LocationDetail/LocationDetail.test.tsx`, `e2e/uc03-location-discovery.spec.ts`, `e2e/uc03-location-discovery-live.spec.ts`.
+- **Gap Ref**: `RESOLVED` (`FE-16`)
 
 ### `UC-03.3`: Kiểm tra lịch phòng trống (Theo giờ / Theo đêm)
 - **Status**: `[PASS]`
-- **Main Flow**: `LocationAvailabilityCalendar` & `LocationBookingSummary` check `HOURLY`/`NIGHTLY` via `GET /booking/available-rooms` with live cost estimation.
-- **Alt/Exception Flows**: `2a` (invalid/past range), `3a` (0 available): **PASS**.
-- **Gap Ref**: `NONE`
+- **Main Flow**: `LocationAvailabilityCalendar` & `LocationBookingSummary` hỗ trợ chọn `roomCount` trước & sau khi kiểm tra qua `GET /booking/available-rooms` (`getAvailableRoomsDetail`), tự động truy vấn lại khi đổi `roomCount` (và kẹp an toàn nếu vượt `availableRooms`), hiển thị `unitPrice`, `durationUnits`, `estimatedTotal` và 15% `depositAmount` trực tiếp từ backend.
+- **Alt/Exception Flows**: `2a` (lỗi khoảng ngày/giờ/`minHours` qua `extractApiErrorMessage`), `3a` (hết phòng `0` vô hiệu hóa `"Đặt ngay"`) — **PASS**.
+- **Test Evidence**: `src/modules/location/components/LocationBookingSummary/LocationBookingSummary.test.tsx`, `e2e/uc03-location-discovery.spec.ts`, `e2e/uc03-location-discovery-live.spec.ts`.
+- **Gap Ref**: `RESOLVED` (`NONE`)
 
 ### `UC-03.4`: Lưu / bỏ lưu địa điểm yêu thích
-- **Status**: `[PARTIAL]`
-- **Main Flow**: `useToggleLocationFavourite` (`POST /locations/:id/toggle-favourite`) updates list/detail/map caches optimistically.
-- **Alt/Exception Flows**: `1a` (guest -> redirect to login): **FAIL** (only shows `message.info`); `2a` (404): **PARTIAL** (generic error toast).
-- **Gap Ref**: `FE-15`, `NEW`
+- **Status**: `[PASS]`
+- **Main Flow**: `useToggleLocationFavourite` (`POST /locations/:id/toggle-favourite`) cập nhật optimistic và đồng bộ cache chi tiết, trang chủ, danh sách (kể cả infinite cache `/user/favorites`) & bản đồ; đăng xuất/đổi phiên tự xóa cache `isFavourite`.
+- **Alt/Exception Flows**: `1a` (khách vãng lai bấm tim -> toast tiếng Việt + điều hướng `/signin` giữ `AuthRedirectLocation` quay lại đúng URL sau đăng nhập), `2a` (`404`/lỗi mạng -> rollback + toast `extractApiErrorMessage`, vẫn cho phép bỏ lưu mục đã khóa) — **PASS**.
+- **Test Evidence**: `src/shared/components/LocationCard/LocationCard.test.tsx`, `e2e/uc03-location-discovery.spec.ts`, `e2e/uc03-location-discovery-live.spec.ts`.
+- **Gap Ref**: `RESOLVED` (`FE-15`)
 
 ### `UC-03.5`: Xem danh sách địa điểm yêu thích
-- **Status**: `[PARTIAL]`
-- **Main Flow**: `UserFavoritesPage` (`GET /locations?isFavourite=true`) supports infinite scroll and unfavourite.
-- **Alt/Exception Flows**: `2a` (empty -> CTA to search): **FAIL** (no CTA to `/locations`; English `"Try again"` text on error).
-- **Gap Ref**: `FE-15`
+- **Status**: `[PASS]`
+- **Main Flow**: `UserFavoritesPage` (`/user/favorites`) hiển thị danh sách yêu thích, gắn nhãn `"Hiện không khả dụng"` khi `isActive === false || isLocked === true` đồng thời vẫn bật nút bỏ tim và cảnh báo tiếng Việt khi bấm vào thẻ không khả dụng.
+- **Alt/Exception Flows**: `2a` (trống -> hiển thị CTA `"Khám phá địa điểm"` tới `/locations`; lỗi tải -> hiển thị `"Thử lại"`) — **PASS**.
+- **Test Evidence**: `src/modules/user/pages/UserFavoritesPage/UserFavoritesPage.test.tsx`, `e2e/uc03-location-discovery.spec.ts`, `e2e/uc03-location-discovery-live.spec.ts`.
+- **Gap Ref**: `RESOLVED` (`FE-15`)
 
 ---
 

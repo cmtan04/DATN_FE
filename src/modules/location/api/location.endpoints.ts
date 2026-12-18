@@ -3,6 +3,7 @@ export const LocationEndpoint = {
   GET_LOCATION_BY_FILTER: "/locations",
   GET_LOCATION_BY_CODE: "/locations",
   GET_ALL_LOCATION_TYPE: "/locations/location-types",
+  GET_SERVICES: "/services",
   GET_RELATED_LOCATIONS: "/locations/:id/related",
   GET_AVAILABLE_ROOMS: "/booking/available-rooms",
   CREATE_BOOKING: "/booking",

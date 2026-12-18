@@ -25,4 +25,7 @@ export type {
   UpdateLocationContentPayload,
   UpdateLocationServicePayload,
   LocationRadiusSearchParam,
+  LocationQueryFilter,
+  LocationRegion,
+  ServiceCatalogItem,
 } from "@shared/types/location";
