@@ -7,6 +7,7 @@ import { Button, Empty, Modal, Tag } from "antd";
 import type { SyntheticEvent } from "react";
 import { useMemo, useState } from "react";
 import type { LocationMedia } from "@shared/types";
+import { resolveMediaUrl } from "@shared/utils/media";
 import "./style.scss";
 
 interface LocationDetailGalleryProps {
@@ -18,9 +19,13 @@ type MediaOrientation = "landscape" | "portrait";
 
 const MAX_VISIBLE_GALLERY_ITEMS = 5;
 
+const normalizeMediaType = (type?: LocationMedia["type"]) =>
+  type?.trim().toUpperCase() ?? "";
+
 const getMediaLabel = (type: LocationMedia["type"]) => {
-  if (type === "video") return "Video";
-  if (type === "image360") return "Anh 360";
+  const normalized = normalizeMediaType(type);
+  if (normalized === "VIDEO") return "Video";
+  if (normalized === "IMAGE360") return "Ảnh 360";
 
   return undefined;
 };
@@ -120,12 +125,13 @@ export const LocationDetailGallery = ({
     };
 
   const renderMediaPreview = (media: LocationMedia) => {
-    if (media.type === "video") {
+    const resolvedUrl = resolveMediaUrl(media.url);
+    if (normalizeMediaType(media.type) === "VIDEO") {
       return (
         <>
           <video
             className="location-detail__gallery-media"
-            src={media.url}
+            src={resolvedUrl}
             muted
             playsInline
             preload="metadata"
@@ -139,7 +145,7 @@ export const LocationDetailGallery = ({
     return (
       <img
         className="location-detail__gallery-media"
-        src={media.url}
+        src={resolvedUrl}
         alt={locationName}
         loading="lazy"
         onLoad={handleImageLoad(media.id)}
@@ -243,7 +249,7 @@ export const LocationDetailGallery = ({
             {activeViewerItem ? (
               <div className="location-detail__gallery-viewer">
                 <Button
-                  aria-label="Anh truoc"
+                  aria-label="Ảnh trước"
                   className="location-detail__gallery-viewer-nav"
                   disabled={galleryItems.length < 2}
                   icon={<LeftOutlined />}
@@ -258,15 +264,22 @@ export const LocationDetailGallery = ({
                     </Tag>
                   ) : null}
 
-                  {activeViewerItem.type === "video" ? (
-                    <video src={activeViewerItem.url} controls autoPlay />
+                  {normalizeMediaType(activeViewerItem.type) === "VIDEO" ? (
+                    <video
+                      src={resolveMediaUrl(activeViewerItem.url)}
+                      controls
+                      autoPlay
+                    />
                   ) : (
-                    <img src={activeViewerItem.url} alt={locationName} />
+                    <img
+                      src={resolveMediaUrl(activeViewerItem.url)}
+                      alt={locationName}
+                    />
                   )}
                 </div>
 
                 <Button
-                  aria-label="Anh tiep theo"
+                  aria-label="Ảnh tiếp theo"
                   className="location-detail__gallery-viewer-nav"
                   disabled={galleryItems.length < 2}
                   icon={<RightOutlined />}
@@ -280,7 +293,7 @@ export const LocationDetailGallery = ({
       ) : (
         <Empty
           image={Empty.PRESENTED_IMAGE_SIMPLE}
-          description="Chua co hinh anh"
+          description="Chưa có hình ảnh"
         />
       )}
     </section>

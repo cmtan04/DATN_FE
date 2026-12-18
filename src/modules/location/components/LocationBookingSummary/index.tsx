@@ -18,13 +18,14 @@ import type { Dayjs } from "dayjs";
 import dayjs from "dayjs";
 import { useEffect, useMemo, useState } from "react";
 import type { BookingType, LocationDetail } from "../../types";
-import { getAvailableRooms } from "../../api/location.api";
+import { getAvailableRoomsDetail } from "../../api/location.api";
 import { useLocationBooking } from "../../hooks/useLocationBooking";
 import "./styles.scss";
 import { useLocation, useNavigate } from "react-router-dom";
 import { isAxiosError } from "axios";
 import { ROUTER_PATH } from "@/app/router/routes";
 import { useAuth } from "@shared/hooks/useAuth";
+import { extractApiErrorMessage } from "@shared/utils/api-error";
 import { useBookingStore } from "../../store/useBookingStore";
 
 interface LocationBookingSummaryProps {
@@ -57,12 +58,14 @@ export const LocationBookingSummary = ({
     rooms,
     availableRooms,
     isSearched,
+    unitPrice: checkedUnitPrice,
+    durationUnits: checkedDurationUnits,
+    totalAmount: checkedTotalAmount,
+    deposit: checkedDepositAmount,
     setBookingType,
     setDates: setStoreDates,
     setHourlyRange,
     setRooms,
-    setAvailableRooms,
-    setIsSearched,
     setBookingParams,
     setLocationId,
   } = useBookingStore();
@@ -80,6 +83,7 @@ export const LocationBookingSummary = ({
       setBookingType("NIGHTLY");
       setStoreDates(null, null);
       setHourlyRange(null, null);
+      setRooms(1);
     }
   }, [
     location.id,
@@ -87,6 +91,7 @@ export const LocationBookingSummary = ({
     setBookingType,
     setHourlyRange,
     setLocationId,
+    setRooms,
     setStoreDates,
   ]);
 
@@ -218,9 +223,10 @@ export const LocationBookingSummary = ({
     setHourlyRange(nextStart.toISOString(), nextEnd.toISOString());
   };
 
-  const handleCheckAvailability = async () => {
+  const handleCheckAvailability = async (overrideRoomCount?: number) => {
     if (!hasValidInput) return;
 
+    const targetRooms = Math.max(1, overrideRoomCount ?? rooms);
     setLoading(true);
     try {
       const params =
@@ -230,27 +236,55 @@ export const LocationBookingSummary = ({
               bookingType: "HOURLY" as BookingType,
               startTime: startTime!,
               endTime: endTime!,
+              roomCount: targetRooms,
             }
           : {
               locationId: location.id,
               bookingType: "NIGHTLY" as BookingType,
               startDate: dates![0]!.format("YYYY-MM-DD"),
               endDate: dates![1]!.format("YYYY-MM-DD"),
+              roomCount: targetRooms,
             };
 
-      const roomsResult = await getAvailableRooms(params);
-      setAvailableRooms(roomsResult);
-      setIsSearched(true);
-      if (roomsResult > 0) {
-        setRooms(1);
-      }
+      const initialDetail = await getAvailableRoomsDetail(params);
+      const detail =
+        initialDetail.availableRooms > 0 &&
+        targetRooms > initialDetail.availableRooms
+          ? await getAvailableRoomsDetail({
+              ...params,
+              roomCount: initialDetail.availableRooms,
+            })
+          : initialDetail;
+      const nextRooms =
+        detail.availableRooms > 0
+          ? Math.min(targetRooms, detail.availableRooms)
+          : targetRooms;
+      setBookingParams({
+        availableRooms: detail.availableRooms,
+        unitPrice: detail.unitPrice,
+        durationUnits: detail.durationUnits,
+        totalAmount: detail.estimatedTotal,
+        deposit: detail.depositAmount,
+        rooms: nextRooms,
+        isSearched: true,
+      });
     } catch (error) {
-      console.error("Lỗi kiểm tra số lượng trống:", error);
-      if (isAxiosError(error) && error.response?.data?.message) {
-        message.error(error.response.data.message);
-      }
+      message.error(
+        extractApiErrorMessage(
+          error,
+          "Không thể kiểm tra số lượng phòng trống. Vui lòng thử lại.",
+        ),
+      );
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleRoomsChange = (value: number | null) => {
+    const normalized = Math.max(1, Number(value) || 1);
+    setRooms(normalized);
+    if (isSearched && hasValidInput && normalized !== rooms) {
+      void handleCheckAvailability(normalized);
     }
   };
 
@@ -278,7 +312,7 @@ export const LocationBookingSummary = ({
               startTime: startTime!,
               endTime: endTime!,
               roomNumber: rooms,
-              totalAmount: pricing.total,
+              totalAmount: displayEstimatedTotal,
               currency: "vnd",
             }
           : {
@@ -287,12 +321,13 @@ export const LocationBookingSummary = ({
               startDate: dates![0]!.format("YYYY-MM-DD"),
               endDate: dates![1]!.format("YYYY-MM-DD"),
               roomNumber: rooms,
-              totalAmount: pricing.total,
+              totalAmount: displayEstimatedTotal,
               currency: "vnd",
             };
 
       const res = await createBooking(payload);
 
+      const finalTotal = res.totalAmount || displayEstimatedTotal;
       setBookingParams({
         locationId: location.id,
         bookingCode: res.bookingCode,
@@ -307,8 +342,8 @@ export const LocationBookingSummary = ({
             : dayjs(endTime!).format("YYYY-MM-DD"),
         startTime: bookingType === "HOURLY" ? startTime : null,
         endTime: bookingType === "HOURLY" ? endTime : null,
-        totalAmount: res.totalAmount || pricing.total,
-        deposit: Math.round((res.totalAmount || pricing.total) * 0.15),
+        totalAmount: finalTotal,
+        deposit: checkedDepositAmount > 0 ? checkedDepositAmount : Math.round(finalTotal * 0.15),
         rooms,
         currency: res.currency || "VND",
       });
@@ -340,6 +375,28 @@ export const LocationBookingSummary = ({
     bookingType === "HOURLY"
       ? (location.hourlyPrice ?? 0)
       : effectiveNightlyPrice;
+
+  const displayBreakdownUnitPrice =
+    checkedUnitPrice > 0 ? checkedUnitPrice : displayUnitPrice;
+  const displayDurationUnits =
+    checkedDurationUnits > 0
+      ? checkedDurationUnits
+      : bookingType === "HOURLY"
+        ? pricing.hours
+        : pricing.nights;
+  const displayEstimatedTotal =
+    checkedTotalAmount > 0 ? checkedTotalAmount : pricing.total;
+  const displayDepositAmount =
+    checkedDepositAmount > 0
+      ? checkedDepositAmount
+      : Math.round(displayEstimatedTotal * 0.15);
+
+  const maxSelectableRooms =
+    isSearched && availableRooms > 0
+      ? availableRooms
+      : location.quantity && location.quantity > 0
+        ? location.quantity
+        : undefined;
 
   return (
     <Card className="widget">
@@ -471,12 +528,30 @@ export const LocationBookingSummary = ({
           </Flex>
         )}
 
+        <Row gutter={16}>
+          <Col span={24}>
+            <div className="widgetField">
+              <label htmlFor="location-booking-rooms">
+                Số {location.type?.typeUnit || "phòng"} muốn đặt:
+              </label>
+              <InputNumber
+                id="location-booking-rooms"
+                min={1}
+                max={maxSelectableRooms}
+                precision={0}
+                value={rooms}
+                onChange={handleRoomsChange}
+              />
+            </div>
+          </Col>
+        </Row>
+
         <Button
           className="checkAvailabilityBtn"
           type="primary"
           block
           loading={loading}
-          onClick={handleCheckAvailability}
+          onClick={() => void handleCheckAvailability()}
           disabled={!hasValidInput}
         >
           Kiểm tra số lượng trống
@@ -492,49 +567,42 @@ export const LocationBookingSummary = ({
               Số lượng còn trống: {availableRooms}
             </Text>
 
-            {availableRooms > 0 && (
-              <>
-                <Row gutter={16}>
-                  <Col span={24}>
-                    <div className="widgetField">
-                      <label htmlFor="location-booking-rooms">
-                        Số {location.type?.typeUnit} muốn đặt:
-                      </label>
-                      <InputNumber
-                        id="location-booking-rooms"
-                        min={1}
-                        max={availableRooms}
-                        precision={0}
-                        value={rooms}
-                        onChange={(value) => setRooms(Number(value) || 1)}
-                      />
-                    </div>
-                  </Col>
-                </Row>
-
-                <div className="widgetSummary">
-                  <div className="row">
-                    <span>Thời gian:</span>
-                    <strong>
-                      {bookingType === "HOURLY"
-                        ? `${pricing.hours} giờ`
-                        : `${pricing.nights} đêm`}
-                    </strong>
-                  </div>
-
-                  <div className="row">
-                    <span>Số lượng:</span>
-                    <strong>
-                      {rooms} {location.type?.typeUnit}
-                    </strong>
-                  </div>
-
-                  <div className="total">
-                    <span>Tổng cộng</span>
-                    <strong>{formatMoney(pricing.total)}</strong>
-                  </div>
+            {availableRooms === 0 ? (
+              <Text type="danger" style={{ fontSize: 13 }}>
+                Không còn phòng trống trong khoảng thời gian đã chọn.
+              </Text>
+            ) : (
+              <div className="widgetSummary">
+                <div className="row">
+                  <span>Đơn giá:</span>
+                  <strong>{formatMoney(displayBreakdownUnitPrice)}</strong>
                 </div>
-              </>
+
+                <div className="row">
+                  <span>Thời gian:</span>
+                  <strong>
+                    {displayDurationUnits}{" "}
+                    {bookingType === "HOURLY" ? "giờ" : "đêm"}
+                  </strong>
+                </div>
+
+                <div className="row">
+                  <span>Số lượng:</span>
+                  <strong>
+                    {rooms} {location.type?.typeUnit || "phòng"}
+                  </strong>
+                </div>
+
+                <div className="total">
+                  <span>Tổng cộng</span>
+                  <strong>{formatMoney(displayEstimatedTotal)}</strong>
+                </div>
+
+                <div className="row">
+                  <span>Đặt cọc (15%):</span>
+                  <strong>{formatMoney(displayDepositAmount)}</strong>
+                </div>
+              </div>
             )}
             <Tooltip
               title={

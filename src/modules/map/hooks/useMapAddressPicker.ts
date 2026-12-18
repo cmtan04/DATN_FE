@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { hasDefaultCoordinates } from "@shared/constants/location";
-import { getCurrentCoordinates } from "@shared/utils/geolocation";
+import { getCurrentCoordinatesResult } from "@shared/utils/geolocation";
 import { mapApi } from "../api/map.api";
 import type {
   InitialMapAddress,
@@ -89,15 +89,18 @@ export const useMapAddressPicker = ({
   // hoặc tọa độ khác tọa độ mặc định (Hà Nội). Nếu không có, hook sẽ tự động
   // định vị vị trí hiện tại của người dùng để bản đồ mở đúng khu vực của họ.
   const hasResolvedInitialAddress = Boolean(
-    initialAddress?.fullAddress?.trim() ||
-      initialAddress?.addressDetail?.trim() ||
-      initialAddress?.ward?.trim() ||
-      initialAddress?.city?.trim() ||
-      initialAddress?.country?.trim() ||
-      !hasDefaultCoordinates(
-        initialAddress?.latitude,
-        initialAddress?.longitude,
-      ),
+    initialAddress &&
+      (initialAddress.fullAddress?.trim() ||
+        initialAddress.addressDetail?.trim() ||
+        initialAddress.ward?.trim() ||
+        initialAddress.city?.trim() ||
+        initialAddress.country?.trim() ||
+        (initialAddress.latitude != null &&
+          initialAddress.longitude != null &&
+          !hasDefaultCoordinates(
+            initialAddress.latitude,
+            initialAddress.longitude,
+          ))),
   );
 
   // ============================================================================
@@ -127,6 +130,7 @@ export const useMapAddressPicker = ({
   const [isResolvingAddress, setIsResolvingAddress] = useState(false);
   // Đang mở dropdown gợi ý kết quả
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [locationNotice, setLocationNotice] = useState<string | null>(null);
 
   // ============================================================================
   // 4. REFS QUẢN LÝ RACE CONDITION & CHỐNG VÒNG LẶP RENDER
@@ -306,8 +310,18 @@ export const useMapAddressPicker = ({
 
     void (async () => {
       // Lấy tọa độ GPS từ navigator.geolocation (hoặc fallback mặc định nếu người dùng từ chối)
-      const currentCoordinates = await getCurrentCoordinates();
-      await resolveCoordinates(currentCoordinates);
+      const currentCoordinates = await getCurrentCoordinatesResult();
+      if (currentCoordinates.denied) {
+        setLocationNotice(
+          "Trình duyệt đã chặn quyền truy cập vị trí. Đang hiển thị khu vực mặc định — bạn có thể tìm địa chỉ hoặc chọn trực tiếp trên bản đồ.",
+        );
+      } else {
+        setLocationNotice(null);
+      }
+      await resolveCoordinates({
+        lat: currentCoordinates.lat,
+        lng: currentCoordinates.lng,
+      });
     })();
   }, [hasResolvedInitialAddress, resolveCoordinates]);
 
@@ -386,6 +400,8 @@ export const useMapAddressPicker = ({
     resolveCoordinates,
     /** Toàn bộ state & handlers cho ô tìm kiếm địa chỉ */
     searchState,
+    /** Cảnh báo khi người dùng từ chối quyền GPS */
+    locationNotice,
   };
 };
 

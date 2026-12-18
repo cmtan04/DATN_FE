@@ -1,8 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
+import { isAxiosError } from "axios";
 import { useNavigate } from "react-router-dom";
 import { ROUTER_PATH } from "@app/router/routes";
 import { useAuth } from "@/shared/hooks/useAuth";
 import { useProtectedNavigation } from "@shared/hooks/useProtectedNavigation";
+import { extractApiErrorMessage } from "@shared/utils/api-error";
 import { getLocationDetail, getRelatedLocations } from "../api/location.api";
 import { LOCATION_QUERY_KEYS } from "../constants/queryKeys";
 
@@ -24,9 +26,18 @@ export const useLocationDetail = (
     queryKey: LOCATION_QUERY_KEYS.detail(id ?? ""),
     queryFn: () => getLocationDetail(id as string),
     enabled: Boolean(id),
+    retry: (failureCount, err) =>
+      !(isAxiosError(err) && err.response?.status === 404) &&
+      failureCount < 1,
   });
 
   const location = locationDetailQuery.data;
+  const isNotFound =
+    (isAxiosError(locationDetailQuery.error) &&
+      locationDetailQuery.error.response?.status === 404) ||
+    Boolean(
+      location && (location.isActive === false || location.isLocked === true),
+    );
 
   const relatedLocationsQuery = useQuery({
     queryKey: LOCATION_QUERY_KEYS.related(id ?? ""),
@@ -58,8 +69,12 @@ export const useLocationDetail = (
     location,
     isLoading: locationDetailQuery.isLoading,
     isError: locationDetailQuery.isError,
+    isNotFound,
     isFetching: locationDetailQuery.isFetching,
-    errorMessage: DEFAULT_MESSAGE,
+    errorMessage: extractApiErrorMessage(
+      locationDetailQuery.error,
+      DEFAULT_MESSAGE,
+    ),
     isOwner,
     isRelatedLocationLoading: relatedLocationsQuery.isLoading,
     relatedLocations: relatedLocationsQuery.data?.data ?? [],

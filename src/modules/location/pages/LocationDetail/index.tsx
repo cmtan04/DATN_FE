@@ -1,7 +1,8 @@
-import { Breadcrumb, Button, Col, Result, Row, Spin } from "antd";
+import { Breadcrumb, Button, Col, Result, Row, Space, Spin } from "antd";
 import { Link, useParams } from "react-router-dom";
 import { LocationBookingSummary } from "../../components/LocationBookingSummary";
 import { LocationDetailGallery } from "../../components/LocationDetail/LocationDetailGallery";
+import { LocationOwnerCard } from "../../components/LocationDetail/LocationOwnerCard";
 import { SimilarLocationsSection } from "../../components/LocationDetail/SimilarLocationsSection";
 import { useLocationDetail } from "../../hooks/useLocationDetail";
 import type { LocationDetail as LocationDetailData } from "../../types";
@@ -46,10 +47,10 @@ const LocationDetailView = ({ detail }: LocationDetailViewProps) => {
                 typeName={location.type?.name}
                 area={location.area}
                 maxGuestCount={location.maxGuestCount}
+                quantity={location.quantity}
               />
               <LocationDetailHeader location={location} />
               <LocationDetailMap location={location} />
-              {/* Description */}
               <div className="contentSection">
                 <h2>Tiện nghi & Dịch vụ</h2>
                 <LocationAmenitiesCard services={location.services ?? []} />
@@ -61,10 +62,16 @@ const LocationDetailView = ({ detail }: LocationDetailViewProps) => {
         </Col>
 
         <Col xs={24} lg={9}>
-          <LocationBookingSummary
-            isOwner={detail.isOwner}
-            location={location}
-          />
+          <Space orientation="vertical" size={20} style={{ width: "100%" }}>
+            <LocationBookingSummary
+              isOwner={detail.isOwner}
+              location={location}
+            />
+            <LocationOwnerCard
+              isOwner={detail.isOwner}
+              owner={location.owner}
+            />
+          </Space>
         </Col>
       </Row>
       <SimilarLocationsSection
@@ -83,19 +90,21 @@ export const LocationDetail = () => {
     errorMessage,
     handleBackToList,
     isError,
+    isNotFound,
     isLoading,
     refetch,
   } = detail;
 
-  if (!id) {
+  if (!id || isNotFound) {
     return (
       <main className="location-detail">
         <Result
           status="404"
-          title="Khong tim thay phong"
+          title="Địa điểm hiện không khả dụng"
+          subTitle="Địa điểm không tồn tại, đã tạm ngừng hoạt động hoặc đã bị khóa."
           extra={
-            <Button type="primary" onClick={detail.handleBackToList}>
-              Quay lai danh sach
+            <Button type="primary" onClick={handleBackToList}>
+              Quay lại danh sách
             </Button>
           }
         />
@@ -118,14 +127,14 @@ export const LocationDetail = () => {
       <main className="location-detail">
         <Result
           status="error"
-          title="Khong the tai chi tiet phong"
+          title="Không thể tải chi tiết phòng"
           subTitle={errorMessage}
           extra={[
             <Button key="retry" type="primary" onClick={() => void refetch()}>
-              Thu lai
+              Thử lại
             </Button>,
             <Button key="back" onClick={handleBackToList}>
-              Quay lai danh sach
+              Quay lại danh sách
             </Button>,
           ]}
         />
@@ -138,10 +147,10 @@ export const LocationDetail = () => {
       <main className="location-detail">
         <Result
           status="info"
-          title="Chua co du lieu chi tiet phong"
+          title="Chưa có dữ liệu chi tiết phòng"
           extra={
-            <Button type="primary" onClick={detail.handleBackToList}>
-              Quay lai danh sach
+            <Button type="primary" onClick={handleBackToList}>
+              Quay lại danh sách
             </Button>
           }
         />

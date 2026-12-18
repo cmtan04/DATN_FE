@@ -17,8 +17,8 @@ export interface LocationCardProps {
 }
 const { Text } = Typography;
 
-const DEFAULT_ADDRESS = "Chua cap nhat dia chi";
-const DEFAULT_TYPE = "Chua phan loai";
+const DEFAULT_ADDRESS = "Chưa cập nhật địa chỉ";
+const DEFAULT_TYPE = "Chưa phân loại";
 
 const formatLocationPrice = (price: number) =>
   ` ${price.toLocaleString("vi-VN")} VND/đêm`;
@@ -31,17 +31,19 @@ export const LocationCard = ({
   const { liked, isTogglingFavourite, handleToggleFavourite } =
     useToggleLocationFavourite(location.id, location.isFavourite);
 
+  const isUnavailable =
+    location.isActive === false || location.isLocked === true;
   const title = location.name;
   const address = location.address?.fullAddress ?? DEFAULT_ADDRESS;
   void formatLocationPrice;
-  const areaLabel = `${location.area} m2`;
+  const areaLabel = `${location.area} m²`;
   const typeLabel = location.type?.name ?? DEFAULT_TYPE;
   const imageUrl = location.thumbnailMedia?.url
     ? resolveMediaUrl(location.thumbnailMedia.url)
     : undefined;
   const rating = location.averageRating ?? 0;
   const ratingLabel =
-    rating > 0 ? `${Number(rating).toFixed(1)}` : "Chua co danh gia";
+    rating > 0 ? `${Number(rating).toFixed(1)}` : "Chưa có đánh giá";
   const maxGuestCount = Number(location.maxGuestCount);
   const shouldShowMaxGuestCount =
     Number.isFinite(maxGuestCount) && maxGuestCount > 0;
@@ -58,7 +60,7 @@ export const LocationCard = ({
   return (
     <Card
       hoverable
-      className="location-card"
+      className={`location-card${isUnavailable ? " location-card--unavailable" : ""}`}
       cover={
         <div className="location-card__media">
           {imageUrl ? (
@@ -70,7 +72,7 @@ export const LocationCard = ({
             className="location-card__favorite"
             type="default"
             shape="circle"
-            aria-label={liked ? "Bo yeu thich" : "Them vao yeu thich"}
+            aria-label={liked ? "Bỏ yêu thích" : "Thêm vào yêu thích"}
             icon={
               liked ? (
                 <HeartFilled className="location-card__favorite-icon" />
@@ -82,6 +84,11 @@ export const LocationCard = ({
             disabled={isTogglingFavourite}
             onClick={handleToggleFavourite}
           />
+          {isUnavailable && (
+            <Tag color="error" className="location-card__status">
+              Hiện không khả dụng
+            </Tag>
+          )}
           <Tag className="location-card__type">{typeLabel}</Tag>
         </div>
       }

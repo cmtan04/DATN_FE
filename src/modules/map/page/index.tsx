@@ -1,4 +1,6 @@
-import { Slider } from "antd";
+import { FilterOutlined } from "@ant-design/icons";
+import { Alert, Button, Grid, Slider } from "antd";
+import { LocationFilterDrawer } from "@shared/components/LocationFilterDrawer";
 import {
   LocationMapCanvas,
   LocationMapSearch,
@@ -10,13 +12,21 @@ import { formatRadius } from "../utils/locationMap";
 import "./style.scss";
 
 export const LocationMap = () => {
+  const screens = Grid.useBreakpoint();
+  const isDesktop = Boolean(screens.lg);
+
   const {
     searchState,
+    locationNotice,
     center,
     radiusKm,
     sliderRadiusKm,
     setSliderRadiusKm,
     setRadiusKm,
+    filter,
+    isFilterOpen,
+    setIsFilterOpen,
+    handleFilterApply,
     activePopupLocationId,
     setActivePopupLocationId,
     hoveredLocationId,
@@ -45,9 +55,49 @@ export const LocationMap = () => {
             phòng gần đó.
           </p>
         </div>
+
+        {!isDesktop && (
+          <Button
+            icon={<FilterOutlined />}
+            onClick={() => setIsFilterOpen(true)}
+          >
+            Bộ lọc
+          </Button>
+        )}
       </div>
 
+      {locationNotice && (
+        <Alert
+          type="info"
+          showIcon
+          message={locationNotice}
+          className="location-map__notice"
+        />
+      )}
+
       <div className="location-map__layout">
+        {isDesktop ? (
+          <div className="location-map__filter-col">
+            <LocationFilterDrawer
+              open={false}
+              onClose={() => undefined}
+              initialFilter={filter}
+              onApply={handleFilterApply}
+              showRegion={false}
+              showSearchFields
+            />
+          </div>
+        ) : (
+          <LocationFilterDrawer
+            open={isFilterOpen}
+            onClose={() => setIsFilterOpen(false)}
+            initialFilter={filter}
+            onApply={handleFilterApply}
+            showRegion={false}
+            showSearchFields
+          />
+        )}
+
         <div className="location-map__map-wrap">
           {searchState && <LocationMapSearch searchState={searchState} />}
 

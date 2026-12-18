@@ -1,5 +1,6 @@
 import { CheckCircleFilled, EnvironmentOutlined } from "@ant-design/icons";
 import type { BookingType, LocationDetail } from "@/shared/types/location.ts";
+import { resolveMediaUrl } from "@shared/utils/media";
 import { useMemo } from "react";
 import dayjs from "dayjs";
 import "./style.scss";
@@ -72,8 +73,9 @@ export const BookingSummary = ({ location, booking }: BookingSummaryProps) => {
       <div className="summaryImg">
         <img
           src={
-            location.media?.[0]?.url ||
-            "https://via.placeholder.com/400x200?text=No+Image"
+            location.media?.[0]?.url
+              ? resolveMediaUrl(location.media[0].url)
+              : "https://via.placeholder.com/400x200?text=No+Image"
           }
           alt={location.name}
         />

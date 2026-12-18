@@ -59,11 +59,19 @@
     white-space: nowrap;
   }
 
+  &__notice {
+    margin-bottom: 16px;
+  }
+
   &__layout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 360px;
+    grid-template-columns: 280px minmax(0, 1fr) 340px;
     gap: 18px;
-    align-items: stretch;
+    align-items: start;
+  }
+
+  &__filter-col {
+    min-width: 0;
   }
 
   &__map-wrap {

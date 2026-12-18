@@ -3,7 +3,8 @@ import {
   StarFilled,
 } from "@ant-design/icons";
 import { Button, Empty, Result, Tag } from "antd";
-import type { LocationListItem } from "../../../location/types";
+import type { LocationListItem } from "@shared/types/location";
+import { resolveMediaUrl } from "@shared/utils/media";
 import {
   calculateDistanceKm,
   formatDistance,
@@ -117,7 +118,9 @@ export const LocationResultPanel = ({
     {!isLoading &&
       !isError &&
       locations.map((location) => {
-        const image = location.thumbnailMedia?.url;
+        const image = location.thumbnailMedia?.url
+          ? resolveMediaUrl(location.thumbnailMedia.url)
+          : undefined;
         const isActive = hoveredLocationId === location.id;
         const distance = getItemDistance(location, center);
         const rating = location.averageRating ?? 0;

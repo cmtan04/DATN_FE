@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { LocationCard } from "@shared/components/LocationCard";
-import type { LocationListItem } from "../../../../location/types";
+import type { LocationListItem } from "@shared/types/location";
 
 export const PopupLocationCard = ({
   location,

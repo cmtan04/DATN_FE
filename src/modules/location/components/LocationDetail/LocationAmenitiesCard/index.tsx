@@ -46,7 +46,7 @@ export const LocationAmenitiesCard = ({
     ) : (
       <Empty
         image={Empty.PRESENTED_IMAGE_SIMPLE}
-        description="Chua co tien ich"
+        description="Chưa có tiện ích"
       />
     )}
   </>

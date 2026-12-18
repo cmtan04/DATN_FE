@@ -5,8 +5,10 @@ export const getLocationMutationErrorMessage = (error: unknown) => {
     const responseData = error.response?.data as
       | { message?: string }
       | undefined;
-    return responseData?.message ?? "Khong the cap nhat. Vui long thu lai.";
+    return (
+      responseData?.message ?? "Không thể cập nhật. Vui lòng thử lại."
+    );
   }
 
-  return "Khong the cap nhat. Vui long thu lai.";
+  return "Không thể cập nhật. Vui lòng thử lại.";
 };
