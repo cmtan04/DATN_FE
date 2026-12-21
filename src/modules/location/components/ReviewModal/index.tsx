@@ -147,8 +147,15 @@ export const ReviewModal = ({
 
         <Form.Item
           name="comment"
-          label="Nhận xét (tùy chọn)"
-          rules={[{ max: 2000, message: "Nhận xét tối đa 2000 ký tự" }]}
+          label="Nhận xét"
+          rules={[
+            {
+              required: true,
+              whitespace: true,
+              message: "Vui lòng nhập nhận xét của bạn",
+            },
+            { max: 2000, message: "Nhận xét tối đa 2000 ký tự" },
+          ]}
         >
           <Input.TextArea
             rows={4}

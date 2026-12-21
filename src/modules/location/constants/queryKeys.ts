@@ -58,6 +58,11 @@ export const LOCATION_QUERY_KEYS = {
       end,
       roomCount,
     ] as const,
-  reviews: (id: string | number, page?: number, limit?: number) =>
-    ["locations", "reviews", id, page ?? 1, limit ?? 10] as const,
+  reviews: (
+    id: string | number,
+    page?: number,
+    limit?: number,
+    rating?: number,
+  ) =>
+    ["locations", "reviews", id, page ?? 1, limit ?? 10, rating ?? "all"] as const,
 };

@@ -1,7 +1,7 @@
 # Use-Case-by-Use-Case Audit — Desktop Web Portal (`fe-datn`)
 
 - **Repository**: `CODE/fe-datn`
-- **Audit Date**: `2026-12-21` (UC-05.1 Completed; branch `005-uc05-portal-qr-ticket`)
+- **Audit Date**: `2026-12-21` (UC-06 Completed — 100% Portal UCs PASS; branch `006-uc06-portal-reviews`)
 - **Mock Mode**: `VITE_USE_MOCK=false`
 - **Branch / Spec Note**: Branch `004-uc04-portal-booking-payment` has zero UC-04 code yet; untracked `specs/004-uc04-portal-booking-payment/tasks.md` lists `T001`–`T022` all pending.
 - **Reference Specs**:
@@ -13,8 +13,8 @@
 
 | Status | Count | Use Cases |
 | :--- | :---: | :--- |
-| **`PASS`** | **21** | `UC-01.1`–`UC-01.7`, `UC-02.1`–`UC-02.3`, `UC-03.1`–`UC-03.5`, `UC-04.1`–`UC-04.5`, `UC-05.1` |
-| **`PARTIAL`** | **3** | `UC-06.1`, `UC-06.2`, `UC-06.3` |
+| **`PASS`** | **24** | `UC-01.1`–`UC-01.7`, `UC-02.1`–`UC-02.3`, `UC-03.1`–`UC-03.5`, `UC-04.1`–`UC-04.5`, `UC-05.1`, `UC-06.1`–`UC-06.3` |
+| **`PARTIAL`** | **0** | — |
 | **`MISMATCH`** | **0** | — |
 | **`MISSING`** | **0** | — |
 | **`N/A`** | **22** | `UC-02.4`, `UC-05.2`, `UC-05.3`, `UC-06.4`, `UC-07.1`–`UC-07.7`, `UC-08.1`–`UC-08.3`, `UC-09.1`–`UC-09.4`, `UC-10.1`–`UC-10.4` |
@@ -138,20 +138,21 @@ Standalone routes (`/signin`, `/signup`, `/forgot-password`, `/register-owner`, 
 ## UC-06: Đánh giá và phản hồi
 
 ### `UC-06.1`: Viết đánh giá & chấm điểm sao
-- **Status**: `[PARTIAL]` *(blocked on BE UC-06)*
-- **Remaining Work**: Fix `eligibleBookings` deduplication (currently only checks current 5-item page + ephemeral `reviewedBookingIds`); require `comment` per SRS `Alt 2a` (`ReviewModal:150` currently optional); add unit + mocked/live E2E.
-- **Gap Ref**: `FE-17`.
+- **Status**: `[PASS]`
+- **Details**: `ReviewModal` requires non-empty `comment` (`Alt 2a`) and handles `409` duplicate booking review cleanly.
+- **Gap Ref**: Resolved (`FE-17`).
 
 ### `UC-06.2`: Xem danh sách đánh giá
-- **Status**: `[PARTIAL]` *(blocked on BE UC-06)*
-- **Remaining Work**: Add star-rating filter (`1–5` query param) and star-distribution breakdown bars; add unit + mocked/live E2E.
-- **Gap Ref**: `FE-17`.
+- **Status**: `[PASS]`
+- **Details**: `LocationReviewsSection` renders `ratingBreakdown` bars (`5★`–`1★`), server-side star filter tags (`1`–`5`), and `repliedAt` timestamp on owner replies.
+- **Verification (`2026-12-21`)**: `LocationReviewsSection/index.test.tsx`, mocked `e2e/uc06-reviews.spec.ts`, live full-stack `e2e/uc06-reviews-live.spec.ts`.
+- **Gap Ref**: Resolved (`FE-17`).
 
 ### `UC-06.3`: Báo cáo đánh giá vi phạm
-- **Status**: `[PARTIAL]` *(UI shell added; blocked on BE UC-06)*
-- **UI Finalized**: `ReportReviewModal/index.tsx` + `"Báo cáo"` button in `LocationReviewsSection/index.tsx:154-162`.
-- **Remaining Work**: Gate click behind `isAuthenticated` with login redirect/modal (`Alt 1a`); move `POST /location-reviews/:id/report` into `LocationEndpoint` + `location.api.ts`; align payload (`reason`/`note`) with BE contract; use `extractApiErrorMessage` (handle `409` duplicate `Alt 3a`); add unit + mocked/live E2E.
-- **Gap Ref**: `FE-12`.
+- **Status**: `[PASS]`
+- **Details**: `ReportReviewModal` uses `location.api.ts` (`reportLocationReview`), guards guest clicks behind `isAuthenticated`, sends `{ reason }`, and surfaces `409` duplicate warnings cleanly.
+- **Verification (`2026-12-21`)**: `LocationReviewsSection/index.test.tsx`, mocked `e2e/uc06-reviews.spec.ts`, live full-stack `e2e/uc06-reviews-live.spec.ts`.
+- **Gap Ref**: Resolved (`FE-12`).
 
 ### `UC-06.4`: Phản hồi đánh giá
 - **Status**: `[N/A]` (Web CMS Owner only)

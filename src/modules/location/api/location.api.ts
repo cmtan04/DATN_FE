@@ -115,3 +115,14 @@ export const createLocationReview = async (
   );
   return response.data;
 };
+
+export const reportLocationReview = async (
+  reviewId: number,
+  reason: string,
+): Promise<{ id: number; status: string }> => {
+  const response = await axiosClient.post<{ id: number; status: string }>(
+    LocationEndpoint.REPORT_LOCATION_REVIEW(reviewId),
+    { reason },
+  );
+  return response.data;
+};

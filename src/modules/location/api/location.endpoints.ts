@@ -11,6 +11,8 @@ export const LocationEndpoint = {
   GET_LOCATION_REVIEWS: (locationId: string | number) =>
     `/location-reviews/location/${locationId}`,
   CREATE_LOCATION_REVIEW: "/location-reviews",
+  REPORT_LOCATION_REVIEW: (reviewId: string | number) =>
+    `/location-reviews/${reviewId}/report`,
   TOGGLE_FAVORITE_LOCATION: (id: string | number) =>
     `/locations/${id}/toggle-favourite`,
   LOCATION_MEDIA: (id: string | number) => `/locations/${id}/media`,
