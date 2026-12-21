@@ -27,6 +27,7 @@ import {
   type AuthModalMode,
 } from "@shared/stores/authModal.store";
 import { isMockModeEnabled } from "@shared/services/mock";
+import { OwnerUpgradeSection } from "@modules/user/components/OwnerUpgradeSection";
 import { authApi } from "../../api/auth.api";
 import { getAuthErrorMessage } from "../../api/auth.errors";
 
@@ -466,6 +467,7 @@ const AuthModalContent = ({
 };
 
 export const AuthModal = () => {
+  const { user } = useAuth();
   const { mode, prefilledEmail, openAuthModal, closeAuthModal } =
     useAuthModalStore();
 
@@ -476,17 +478,21 @@ export const AuthModal = () => {
       footer={null}
       centered
       destroyOnHidden
-      width={mode === "owner-register" ? 560 : 460}
-      styles={{ body: { padding: "20px 24px 24px" } }}
+      width={mode === "owner-upgrade" ? 640 : mode === "owner-register" ? 560 : 460}
+      styles={{ body: { padding: "20px 24px 24px", maxHeight: "85vh", overflowY: "auto" } }}
     >
-      {mode && (
-        <AuthModalContent
-          key={`${mode}-${prefilledEmail ?? ""}`}
-          mode={mode}
-          prefilledEmail={prefilledEmail}
-          onSwitchMode={openAuthModal}
-          onClose={closeAuthModal}
-        />
+      {mode === "owner-upgrade" ? (
+        <OwnerUpgradeSection user={user} />
+      ) : (
+        mode && (
+          <AuthModalContent
+            key={`${mode}-${prefilledEmail ?? ""}`}
+            mode={mode}
+            prefilledEmail={prefilledEmail}
+            onSwitchMode={openAuthModal}
+            onClose={closeAuthModal}
+          />
+        )
       )}
     </Modal>
   );

@@ -12,6 +12,7 @@ import { ROUTER_PATH } from "@/app/router/routes";
 import { USER_ROLE, type User } from "@/shared/types/user.types";
 import { UserAvatar } from "@/shared/components/UserAvatar";
 import { resolveMediaUrl } from "@/shared/utils/media";
+import { useAuthModalStore } from "@/shared/stores/authModal.store";
 import "./style.scss";
 
 interface NavAccountMenuProps {
@@ -21,6 +22,7 @@ interface NavAccountMenuProps {
 
 export function NavAccountMenu({ user, signOut }: NavAccountMenuProps) {
   const navigate = useNavigate();
+  const openAuthModal = useAuthModalStore((s) => s.openAuthModal);
   const fullName = user?.profile?.fullName ?? "";
   const avatarSrc = user?.profile?.avatarUrl
     ? resolveMediaUrl(user.profile.avatarUrl)
@@ -75,7 +77,7 @@ export function NavAccountMenu({ user, signOut }: NavAccountMenuProps) {
 
     if (user?.userRole === USER_ROLE.USER) {
       items.push({
-        key: `${ROUTER_PATH.USER_PROFILE}#owner-upgrade`,
+        key: "owner-upgrade",
         icon: <ShopOutlined />,
         label: "Đăng ký làm chủ nhà",
       });
@@ -98,6 +100,11 @@ export function NavAccountMenu({ user, signOut }: NavAccountMenuProps) {
     if (key === "sign-out") {
       await signOut();
       navigate(ROUTER_PATH.HOME);
+      return;
+    }
+
+    if (key === "owner-upgrade") {
+      openAuthModal("owner-upgrade");
       return;
     }
 
