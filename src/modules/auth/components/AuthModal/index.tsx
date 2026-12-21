@@ -471,29 +471,45 @@ export const AuthModal = () => {
   const { mode, prefilledEmail, openAuthModal, closeAuthModal } =
     useAuthModalStore();
 
+  const modalTitle =
+    mode === "owner-upgrade"
+      ? "Đăng ký trở thành Chủ nhà"
+      : mode === "owner-register"
+        ? "Đăng ký đối tác Chủ cơ sở"
+        : mode === "signup"
+          ? "Tạo tài khoản Hostings"
+          : mode === "forgot-password"
+            ? "Khôi phục mật khẩu"
+            : "Đăng nhập";
+
   return (
     <Modal
       open={mode !== null}
+      title={modalTitle}
       onCancel={closeAuthModal}
       footer={null}
       centered
       destroyOnHidden
       width={mode === "owner-upgrade" ? 640 : mode === "owner-register" ? 560 : 460}
-      styles={{ body: { padding: "20px 24px 24px", maxHeight: "85vh", overflowY: "auto" } }}
+      styles={{
+        body: { padding: 0 },
+      }}
     >
-      {mode === "owner-upgrade" ? (
-        <OwnerUpgradeSection user={user} />
-      ) : (
-        mode && (
-          <AuthModalContent
-            key={`${mode}-${prefilledEmail ?? ""}`}
-            mode={mode}
-            prefilledEmail={prefilledEmail}
-            onSwitchMode={openAuthModal}
-            onClose={closeAuthModal}
-          />
-        )
-      )}
+      <div style={{ maxHeight: "75vh", overflowY: "auto", padding: "12px 24px 24px" }}>
+        {mode === "owner-upgrade" ? (
+          <OwnerUpgradeSection user={user} />
+        ) : (
+          mode && (
+            <AuthModalContent
+              key={`${mode}-${prefilledEmail ?? ""}`}
+              mode={mode}
+              prefilledEmail={prefilledEmail}
+              onSwitchMode={openAuthModal}
+              onClose={closeAuthModal}
+            />
+          )
+        )}
+      </div>
     </Modal>
   );
 };
