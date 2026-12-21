@@ -1,7 +1,7 @@
 # Gap Analysis — Desktop Web Portal (`fe-datn`)
 
 - **Repository**: `CODE/fe-datn`
-- **Analysis Date**: `2026-12-16`
+- **Analysis Date**: `2026-12-21` (Post-UI Freeze Review; branch `feat/ui-design-system-mock-mode` @ `5c02d65`, `VITE_USE_MOCK=false`)
 - **Reference Specs**:
   - `Báo cáo/Tuần 4/Tuan_04_Phan_tich_yeu_cau_SRS.md` (SRS)
   - `Báo cáo/Tuần 5/Tuan_05_Thiet_ke_he_thong.md` (System Design)
@@ -9,12 +9,14 @@
 
 ## Summary
 
-| Priority | `[MISSING]` | `[PARTIAL]` | `[MISMATCH]` | Total |
-| :--- | :---: | :---: | :---: | :---: |
-| **P0** | 2 | 1 | 1 | **4** |
-| **P1** | 3 | 4 | 2 | **9** |
-| **P2** | 0 | 3 | 2 | **5** |
-| **Total** | **5** | **8** | **5** | **18** |
+| Priority | `[RESOLVED]` | `[MISSING]` | `[PARTIAL]` | `[MISMATCH]` | Total |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **P0** | 0 | 0 | 2 | 2 | **4** |
+| **P1** | 2 | 1 | 3 | 3 | **9** |
+| **P2** | 3 | 0 | 2 | 0 | **5** |
+| **Total** | **5** | **1** | **7** | **5** | **18** |
+
+*(Resolved: `FE-06`, `FE-07`, `FE-14`, `FE-15`, `FE-16`. Regressed/Partial post-redesign: `FE-01`, `FE-02`, `FE-05`, `FE-13`. UI added / mismatch or partial: `FE-04`, `FE-12`. Open: `FE-03`, `FE-08`, `FE-09`, `FE-10`, `FE-11`, `FE-17`, `FE-18`.)*
 
 ## Verified Implemented Baseline
 
@@ -30,22 +32,17 @@
 
 ## P0 (Blocker / Security / Core Flow)
 
-### 1. FE-01: Sign-Up Lacks 6-Digit Email OTP Verification Flow
-- **Status**: `[MISSING]`
-- **Spec Ref**: `UC-01.6` (steps 3–5), `FR-1.1`, Tuần 5 §5.2 (`POST /auth/sign-up`, `POST /otp/send`, `POST /otp/verify`), Constitution V
-- **Code Evidence**:
-  - `src/modules/auth/pages/signUp/index.tsx` (`SignUp`, `handleSubmit`) submits `{ fullName, email, phoneNumber, password }` to `signUp()`, immediately shows a success toast, and navigates to `ROUTER_PATH.SIGNIN`.
-  - `src/app/providers/AuthProvider.tsx` (`signUpMutation`) calls `handleAuthSuccess` directly without initiating `POST /otp/send` or `POST /otp/verify` with a 6-digit `Input.OTP` step (those endpoints are only wired in `useForgotPasswordFlow`).
-- **Required Action**: Add a 6-digit Email OTP verification step during account sign-up before activating/signing in the user.
+### 1. FE-01: Sign-Up & AuthModal Email OTP Verification Parity
+- **Status**: `[PARTIAL — standalone /signup RESOLVED; AuthModal regressed]`
+- **Spec Ref**: `UC-01.5`, `UC-01.6`, `FR-1.1`, Tuần 5 §5.2
+- **Code Evidence**: Standalone `/signup` and `/forgot-password` pass, **but** new `AuthModal` (`src/modules/auth/components/AuthModal/index.tsx:347-379, 433-464`) lacks `PHONE_REGEX`, `PASSWORD_REGEX`, confirm password, 60s resend, back-to-edit-email, `Input.OTP`, and has hardcoded `"mock-reset-token"` fallback (`line 207`).
+- **Required Action**: Bring `AuthModal` to full parity with standalone pages and remove `"mock-reset-token"` fallback.
 
-### 2. FE-02: Missing `aud = "client"` Enforcement, Admin Role Blocking, and Auth Error Surfacing
-- **Status**: `[PARTIAL]`
-- **Spec Ref**: `UC-01.1`, `FR-1.2`, Tuần 5 §3.4 (`Admin (0)` blocked `403` on Desktop Web `aud = "client"`), §5.2, §6.2, Constitution II
-- **Code Evidence**:
-  - `src/modules/auth/api/auth.api.ts` (`authApi.signIn`) and `src/modules/auth/types.ts` (`LoginRequest`) send `{ email, password, rememberMe }` with no `aud: "client"` scope field.
-  - `src/app/providers/AuthProvider.tsx` (`handleAuthSuccess`, `currentUserQuery`) and `src/app/router/ProtectedRoute.tsx` have no check rejecting `user.userRole === 0` (`Admin`). `src/modules/user/pages/ProfilePage/index.tsx` (`RoleOptions`) includes `"Quản trị viên"` at index `0`.
-  - `SignIn` and `SignUp` (`handleSubmit`) ignore `authError` from `useAuth()`, replacing backend `403`/unverified/locked messages with a generic login failure toast.
-- **Required Action**: Send client audience scope on sign-in, reject/clear Admin sessions if returned, and display exact backend auth error messages.
+### 2. FE-02: `aud = "client"` Enforcement, Admin Role Blocking, and Auth Error Surfacing
+- **Status**: `[PARTIAL — logic RESOLVED; uc01-ui-review #2 open]`
+- **Spec Ref**: `UC-01.1`, `FR-1.2`, Tuần 5 §3.4, §5.2, §6.2, Constitution II
+- **Code Evidence**: `aud = "client"`, Admin role block, and backend error surfacing are implemented. Remaining: `SignIn` button retains loading icon/accessible name after Admin rejection (`src/modules/auth/pages/signIn/index.tsx:145-155`; `docs/uc01-ui-review.md` #2).
+- **Required Action**: Reset loading state cleanly on auth rejection and re-run UC-01 E2E.
 
 ### 3. FE-03: VietQR Checkout Uses Hardcoded 15-Minute Countdown Instead of 10-Minute `holdExpiresAt`
 - **Status**: `[MISMATCH]`
@@ -56,42 +53,32 @@
   - `PaymentQRCode` calls `navigate("/", { replace: true })` during render when `location.state` is missing, breaking on browser refresh.
 - **Required Action**: Drive the checkout timer from `holdExpiresAt` / `expiredAt` with a 10-minute (`600s`) ceiling and support reload-safe checkout state.
 
-### 4. FE-04: Digital QR Ticket Display for `CONFIRMED` Bookings Is Not Implemented
-- **Status**: `[MISSING]`
+### 4. FE-04: Digital QR Ticket Display for `CONFIRMED` Bookings
+- **Status**: `[MISMATCH — UI added; fabricated token, no API call]`
 - **Spec Ref**: `UC-05.1`, `FR-5.1`, `UC-04.5` (step 4), Tuần 5 §3.3, §5.2 (`GET /booking/:bookingCode/ticket`), §6.2, Constitution III
-- **Code Evidence**:
-  - Neither `USER_ENDPOINTS`, `userApi`, nor `LocationEndpoint` defines or calls `GET /booking/:bookingCode/ticket`.
-  - `QRCodeSVG` (`qrcode.react`) is only used in `PaymentQRCode` for VietQR payment; `BookingCard`, `BookingDetailModal`, and `PaymentCheckoutResult` have no action or modal to view the signed check-in QR ticket for `CONFIRMED` bookings.
-- **Required Action**: Integrate `GET /booking/:bookingCode/ticket` and render a dedicated Digital QR Ticket modal/view for `CONFIRMED` bookings.
+- **Code Evidence**: `DigitalQrTicketModal` UI is built, **but** `BookingCard` (`src/modules/user/components/BookingCard/index.tsx:237-254`) fabricates unsigned `STH-QR.${booking.bookingCode || booking.id}` (wrong `guestCount: booking.roomNumber || 1`) and never calls `GET /booking/:bookingCode/ticket`. Missing from `BookingDetailModal` & `PaymentCheckoutResult`.
+- **Required Action**: Call `GET /booking/:bookingCode/ticket`, handle loading/error/non-`CONFIRMED`, fix `guestCount`, and wire into `BookingDetailModal` & `PaymentCheckoutResult`.
 
 ---
 
 ## P1 (Required UC / Screen / Flow)
 
-### 5. FE-05: Owner Registration Application (`UC-01.7`) Unreachable & Lacks Fields, Document Upload, and OTP
-- **Status**: `[MISSING]`
+### 5. FE-05: Owner Registration Application (`UC-01.7`) OTP Regression & `AuthModal` Parity
+- **Status**: `[MISMATCH — REGRESSED by commit 5c02d65]`
 - **Spec Ref**: `UC-01.7`, `FR-1.4`, Tuần 5 §4.2 (`tb_owner_application`), §5.2 (`POST /users/me/owner-request`)
 - **Code Evidence**:
-  - `WebLayout.tsx` renders `<NavBar />` with no Owner Registration link or route. `src/shared/components/TopBar/TopBar.tsx` (which has a host request modal) is dead code never rendered in `src/`.
-  - `userApi.submitOwnerRequest` (`src/modules/user/api/user.api.ts`) calls `POST /users/me/owner-request` with no payload (`businessName`, `businessAddress`, `identityDocUrl`, `description`), no document upload, and no OTP verification.
-- **Required Action**: Expose a reachable Owner Registration flow with business profile fields, identity document upload, and OTP verification.
+  - Commit `5c02d65` deleted OTP and `verificationToken` from `OwnerUpgradeSection` (`src/modules/user/components/OwnerUpgradeSection/index.tsx:70-75`), conflicting with `be-datn` `OwnerRequestDto` (`400`) and breaking UC-01 E2E (`e2e/uc01-account.spec.ts:536-579`, `e2e/uc01-live-fullstack.spec.ts:125-161`).
+  - Guest `OwnerRegister` (`ownerRegister/index.tsx:160-194`) remains stuck on expired OTP (`uc01-ui-review.md` #1).
+  - `AuthModal` guest owner form (`lines 381-431`) lacks fields and has hardcoded `"verified"` fallback (`line 170`).
+- **Required Action**: Align logged-in `POST /users/me/owner-request` OTP requirement with `be-datn`, fix expired-OTP recovery, remove `"verified"` fallback, and bring `AuthModal` to parity.
 
 ### 6. FE-06: Logout Does Not Send `refreshToken` & Fails to Clear Local Session on API Failure
-- **Status**: `[PARTIAL]`
-- **Spec Ref**: `UC-01.2` (steps 2–4, Alt 3a), `FR-1.2`, `NFR-03`, Constitution II
-- **Code Evidence**:
-  - `AuthProvider.tsx` (`logoutMutation`, `signOut`) and `NavAccountMenu` call `authApi.logout({})` without passing `getRefreshToken()`.
-  - `logoutMutation` only runs `clearSessionState` in `onSuccess` — if `POST /auth/logout` fails (e.g., expired session), tokens and `NotificationStream` remain active in browser state.
-- **Required Action**: Pass `refreshToken` to `POST /auth/logout` and clear local session state inside `onSettled`/`finally`.
+- **Status**: `[RESOLVED on 001-uc01-account-management]`
+- **Resolution**: `AuthProvider.tsx:172-201` sends `refreshToken` and clears session/cache/SSE inside `onSettled`/`finally`.
 
-### 7. FE-07: Search Lacks Amenities Filter, Unified Split-View, and Working Mobile/Tablet Filter Drawer
-- **Status**: `[PARTIAL]`
-- **Spec Ref**: `UC-03.1`, `FR-3.1`, Tuần 5 §5.2 (`GET /locations`, `GET /services`), §6.2, Constitution III
-- **Code Evidence**:
-  - `LocationFilterDrawer`, `GetLocationsQuery`, `toLocationQueryParams`, and `filter.ts` lack amenities/services filtering and never call `GET /services`.
-  - `LocationList` toggles exclusively between grid and map (`viewMode`) rather than unified split-view, while `LocationMap` (`/map`) has split-view + `radiusKm` slider but lacks keyword, type, price, area, and amenity filters.
-  - `LocationList` hardcodes `<LocationFilterDrawer open={false} onClose={() => undefined} ... />` with no trigger on `< lg` screens, and `parseFilterFromURL` ignores `region` set by `useHomePage.ts`.
-- **Required Action**: Add `GET /services` amenity filter, unify filters across list and map split-view, wire the mobile filter drawer trigger, and support `region` query param.
+### 7. FE-07: Search Amenities Filter, Unified Split-View, and Working Mobile/Tablet Filter Drawer
+- **Status**: `[RESOLVED on 003-uc03-portal-location-discovery]`
+- **Resolution**: `LocationList`, `LocationMap`, and shared `LocationFilterDrawer` support `GET /services` active amenities, `region`, and mobile Drawer trigger.
 
 ### 8. FE-08: Package (`PKG` / `pricingId`) Booking Mode Is Missing
 - **Status**: `[MISSING]`
@@ -122,39 +109,30 @@
   - `BookingDetailModal` hardcodes `"Đã cọc (15%)"` regardless of status and omits refund status/amounts (`tb_refund_request`).
 - **Required Action**: Add `CHECKED_IN` and unpaid filter tabs, enable continue-payment and unpaid-cancel actions, and render accurate payment/refund statuses.
 
-### 12. FE-12: Report Violating Review (`POST /location-reviews/:id/report`) Is Not Implemented
-- **Status**: `[MISSING]`
+### 12. FE-12: Report Violating Review (`POST /location-reviews/:id/report`)
+- **Status**: `[PARTIAL — UI shell added]`
 - **Spec Ref**: `UC-06.3`, `FR-6.3`, Tuần 5 §5.2 (`POST /location-reviews/:id/report`)
-- **Code Evidence**: `LocationEndpoint`, `locationApi`, and `LocationReviewsSection` have no "Báo cáo vi phạm" button, reason modal, or call to `POST /location-reviews/:id/report`.
-- **Required Action**: Add review reporting button + reason modal calling `POST /location-reviews/:id/report` (with login redirect for guests).
+- **Code Evidence**: `ReportReviewModal/index.tsx` and `"Báo cáo"` button (`LocationReviewsSection/index.tsx:154-162`) are added, **but** missing guest auth guard (`Alt 1a`), `LocationEndpoint`/`location.api.ts` wiring, `extractApiErrorMessage` / `409` duplicate handling (`Alt 3a`), and tests.
+- **Required Action**: Gate click behind login, wire API cleanly, handle errors/409, and add tests.
 
-### 13. FE-13: Playwright E2E Coverage Limited to a Single Root Smoke Test
+### 13. FE-13: Playwright E2E Coverage
 - **Status**: `[PARTIAL]`
 - **Spec Ref**: Constitution V
-- **Code Evidence**: `e2e/smoke.spec.ts` (12 lines) only checks `/` title, `#root` visibility, and `pageErrors === []`; zero E2E tests cover auth/OTP, search/filter/map, booking, VietQR checkout/SSE, QR ticket, cancellation, or reviews.
-- **Required Action**: Add Playwright E2E coverage for core customer booking, payment, and review journeys.
+- **Code Evidence**: `uc01`, `uc02`, `uc03` E2E specs exist, **but** UC-01 Path A (`e2e/uc01-account.spec.ts:536-579`, `uc01-live-fullstack.spec.ts:125-161`) and UC-03.3 (`e2e/uc03-location-discovery.spec.ts:360-374`, `uc03-location-discovery-live.spec.ts:43-56`) are currently broken after UI redesign; zero E2E exist for `UC-04`, `UC-05`, `UC-06`.
+- **Required Action**: Fix UC-01 & UC-03.3 E2E selectors and add E2E coverage for `UC-04`, `UC-05`, `UC-06`.
 
 ---
 
 ## P2 (Secondary / Polish / Hygiene)
 
-### 14. FE-14: Profile Page Hardcodes Booking Stats and Lacks Avatar Upload / Bio Editing
-- **Status**: `[PARTIAL]`
-- **Spec Ref**: `UC-01.4`
-- **Code Evidence**: `ProfilePage` hardcodes `"5"` ("Chuyến đã đặt") and `"3"` ("Hoàn thành") and omits `src={user?.profile?.avatarUrl}` on `UserAvatar`; `PersonalInfoForm` lacks avatar upload (`avatarUrl`) and personal description fields, and keeps `email` editable without submitting it.
-- **Required Action**: Compute stats from real bookings, pass `avatarUrl` to `UserAvatar`, add avatar upload + bio, and mark `email` read-only.
+### 14. FE-14: Profile Page Hardcodes Booking Stats and Lacks Avatar Upload
+- **Status**: `[RESOLVED on 001-uc01-account-management — intact after 86fd3ba redesign]`
 
-### 15. FE-15: Guest Favourite Toggle Does Not Redirect to Sign-In; Empty Favourites Lacks CTA
-- **Status**: `[MISMATCH]`
-- **Spec Ref**: `UC-03.4` (Alt 1a), `UC-03.5` (Alt 2a)
-- **Code Evidence**: `useToggleLocationFavourite` shows `message.info(...)` instead of redirecting/opening login modal; `UserFavoritesPage` lacks a CTA button to `/locations` and renders English `"Try again"`.
-- **Required Action**: Trigger login prompt/redirect on guest favourite toggle and localize + add CTA on empty favourites page.
+### 15. FE-15: Guest Favourite Toggle Redirect & Empty Favourites CTA
+- **Status**: `[RESOLVED on 003-uc03-portal-location-discovery]`
 
 ### 16. FE-16: Location Media Uppercase `"VIDEO"` / Relative URL Mismatch and Unused Owner Card
-- **Status**: `[MISMATCH]`
-- **Spec Ref**: `UC-03.2`, Tuần 5 §4.2 (`tb_location_media`)
-- **Code Evidence**: `LocationDetailGallery` checks `media.type === "video"` (lowercase) against backend `"VIDEO"` and skips `resolveMediaUrl`; `LocationOwnerCard` exists but is not rendered in `LocationDetail`.
-- **Required Action**: Normalize media type comparisons, apply `resolveMediaUrl`, and render `LocationOwnerCard`.
+- **Status**: `[RESOLVED on 003-uc03-portal-location-discovery — intact after LocationDetail redesign]`
 
 ### 17. FE-17: Reviews Section Lacks Star-Rating Filter/Distribution and Makes Comment Optional
 - **Status**: `[PARTIAL]`
@@ -162,8 +140,8 @@
 - **Code Evidence**: `LocationReviewsSection` and `GetLocationReviewsQuery` lack star-rating filter and distribution bars, and deduplicate `eligibleBookings` only against the current page of 5 reviews; `ReviewModal` marks `comment` optional instead of required.
 - **Required Action**: Add star-rating filter + distribution summary and validate required review comment.
 
-### 18. FE-18: Notification SSE Lacks Reconnect Resync; Unused Zustand Store & Placeholder Routes
-- **Status**: `[PARTIAL]`
+### 18. FE-18: Notification SSE Resync; Unused Store, Dead `TopBar`, & Placeholder Routes
+- **Status**: `[PARTIAL — SSE resync RESOLVED on 002; dead code & routes remain]`
 - **Spec Ref**: `UC-02.3` (Alt 3a), Constitution I & IV
-- **Code Evidence**: `useNotificationStream` lacks `onopen`/`onerror` invalidation to resync missed notifications on reconnect; `useNotificationStore` (`src/shared/stores/notification.store.ts`) is dead code; `WebRouter` renders placeholder `<div>Chat</div>`, `<div>My Locations</div>`, `<div>Package</div>` and lacks a `*` 404 route.
-- **Required Action**: Resync notifications on SSE reconnect, remove unused `useNotificationStore`, and clean up placeholder/404 routes.
+- **Code Evidence**: SSE `onopen`/`onerror` resync is resolved. Remaining: dead `src/shared/stores/notification.store.ts`, dead `src/shared/components/TopBar/TopBar.tsx`, placeholder routes (`Route.tsx:58-63`: `Chat`, `My Locations`, `Package`), and missing `*` 404 route.
+- **Required Action**: Remove dead store/`TopBar`/placeholder routes and add `*` 404 fallback route.
