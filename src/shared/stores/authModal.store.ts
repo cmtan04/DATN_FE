@@ -4,6 +4,7 @@ export type AuthModalMode =
   | "signin"
   | "signup"
   | "owner-register"
+  | "owner-upgrade"
   | "forgot-password";
 
 interface AuthModalState {
