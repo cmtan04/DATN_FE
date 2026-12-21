@@ -31,45 +31,83 @@
     color: $foreground;
   }
 
-  &__grid {
+  &__two-col {
     display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 8px;
+    grid-template-columns: minmax(280px, 1fr) minmax(260px, 1fr);
+    gap: 16px;
+    align-items: start;
 
     @media (max-width: 768px) {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: 1fr;
     }
   }
 
-  &__day-tile {
+  &__calendar-box {
     border: 1px solid $border;
-    background: $background;
     border-radius: $radius-md;
-    padding: 10px 6px;
+    padding: 8px;
+    background: $card;
+  }
+
+  &__slots-box {
+    border: 1px solid $border;
+    border-radius: $radius-md;
+    padding: 14px;
+    background: $background;
     display: flex;
     flex-direction: column;
+    gap: 10px;
+  }
+
+  &__slots-heading {
+    font-size: 13px;
+    color: $foreground;
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 4px;
+    gap: 6px;
+  }
+
+  &__slots-sub {
+    font-size: 11px;
+    font-weight: 500;
+    color: $muted-fg;
+    margin-left: auto;
+  }
+
+  &__slots-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 320px;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+
+  &__slot-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+    border: 1px solid $border;
+    border-radius: $radius-sm;
+    background: $card;
     cursor: pointer;
     transition: border-color 180ms ease, background-color 180ms ease;
 
     &:hover:not(:disabled) {
       border-color: $primary;
-      background: $card;
     }
 
     &.is-selected {
-      background: $primary;
-      border-color: $primary;
-      color: #ffffff;
+      border-color: $accent;
+      background: #fff1f2;
 
-      .availability-card__day-name,
-      .availability-card__day-stock {
-        color: #e4e4e7;
-      }
-
-      .availability-card__day-num {
-        color: #ffffff;
+      .availability-card__slot-label {
+        color: $accent-dark;
+        font-weight: 700;
       }
     }
 
@@ -78,60 +116,15 @@
     }
 
     &:disabled {
-      opacity: 0.4;
       cursor: not-allowed;
+      opacity: 0.55;
     }
   }
 
-  &__day-name {
-    font-size: 11px;
-    text-transform: uppercase;
-    color: $muted-fg;
-  }
-
-  &__day-num {
-    font-size: 14px;
-    font-weight: 700;
-    color: $foreground;
-  }
-
-  &__day-stock {
-    font-size: 11px;
-    color: $success;
-    font-weight: 600;
-  }
-
-  &__hour-pills {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  &__hour-pill {
-    border: 1px solid $border;
-    background: $background;
-    color: $foreground;
-    border-radius: 999px;
-    padding: 8px 14px;
+  &__slot-label {
     font-size: 13px;
     font-weight: 600;
-    cursor: pointer;
-    transition: border-color 180ms ease, background-color 180ms ease;
-
-    &:hover:not(:disabled) {
-      border-color: $primary;
-    }
-
-    &.is-selected {
-      background: $primary;
-      border-color: $primary;
-      color: #ffffff;
-    }
-
-    &:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-    }
+    color: $foreground;
   }
 
   &__status {
