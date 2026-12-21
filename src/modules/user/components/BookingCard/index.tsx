@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   Button,
   Card,
@@ -14,10 +15,12 @@ import {
   CloseCircleOutlined,
   EnvironmentOutlined,
   EyeOutlined,
+  QrcodeOutlined,
   ReloadOutlined,
   StarOutlined,
   TeamOutlined,
 } from "@ant-design/icons";
+import { DigitalQrTicketModal } from "../DigitalQrTicketModal";
 import { BookingStatus, type UserBookingItem } from "../../type";
 import { statusConfig } from "../../constants";
 import {
@@ -58,6 +61,8 @@ export function BookingCard({
   const isHourly = booking.bookingType === "HOURLY";
   const nights = calculateNights(booking?.startDate, booking?.endDate);
   const hours = calculateHours(booking?.startTime, booking?.endTime);
+
+  const [isQrOpen, setIsQrOpen] = useState(false);
 
   const isConfirmed = booking.status === BookingStatus.CONFIRMED;
   const isCompleted = booking.status === BookingStatus.COMPLETED;
@@ -186,14 +191,24 @@ export function BookingCard({
             </Button>
 
             {isConfirmed && (
-              <Button
-                danger
-                icon={<CloseCircleOutlined />}
-                block
-                onClick={() => onCancel(booking)}
-              >
-                Hủy đặt phòng
-              </Button>
+              <>
+                <Button
+                  type="primary"
+                  icon={<QrcodeOutlined />}
+                  block
+                  onClick={() => setIsQrOpen(true)}
+                >
+                  Xem vé QR
+                </Button>
+                <Button
+                  danger
+                  icon={<CloseCircleOutlined />}
+                  block
+                  onClick={() => onCancel(booking)}
+                >
+                  Hủy đặt phòng
+                </Button>
+              </>
             )}
 
             {isCompleted && !isReviewed && onReview && (
@@ -219,6 +234,24 @@ export function BookingCard({
           </Flex>
         </Col>
       </Row>
+      <DigitalQrTicketModal
+        open={isQrOpen}
+        onClose={() => setIsQrOpen(false)}
+        ticket={{
+          bookingCode: booking.bookingCode || `SHB-${booking.id}`,
+          locationName: hotelName,
+          locationAddress: address,
+          checkInDate: isHourly
+            ? formatDateTime(booking.startTime ?? booking.startDate)
+            : formatDate(booking.startDate),
+          checkOutDate: isHourly
+            ? formatDateTime(booking.endTime ?? booking.endDate)
+            : formatDate(booking.endDate),
+          guestCount: booking.roomNumber || 1,
+          status: statusInfo.label,
+          qrToken: `STH-QR.${booking.bookingCode || booking.id}`,
+        }}
+      />
     </Card>
   );
 }

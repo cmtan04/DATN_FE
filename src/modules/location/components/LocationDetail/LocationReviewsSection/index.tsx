@@ -9,7 +9,8 @@ import {
   Skeleton,
   Typography,
 } from "antd";
-import { EditOutlined, StarFilled, UserOutlined } from "@ant-design/icons";
+import { EditOutlined, FlagOutlined, StarFilled, UserOutlined } from "@ant-design/icons";
+import { ReportReviewModal } from "../../ReportReviewModal";
 import { useQuery } from "@tanstack/react-query";
 import dayjs from "dayjs";
 import type { LocationDetail } from "../../../types";
@@ -36,6 +37,7 @@ export const LocationReviewsSection = ({
   const { isAuthenticated } = useAuth();
   const [page, setPage] = useState(1);
   const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
+  const [reportReviewId, setReportReviewId] = useState<number | null>(null);
   const [reviewedBookingIds, setReviewedBookingIds] = useState<number[]>([]);
 
   const { data, isLoading } = useQuery({
@@ -147,7 +149,18 @@ export const LocationReviewsSection = ({
                     </Text>
                   </div>
                 </Flex>
-                <Rate disabled value={review.rating} style={{ fontSize: 14 }} />
+                <Flex align="center" gap={8}>
+                  <Rate disabled value={review.rating} style={{ fontSize: 14 }} />
+                  <Button
+                    type="text"
+                    size="small"
+                    icon={<FlagOutlined />}
+                    onClick={() => setReportReviewId(review.id)}
+                    style={{ color: "#64748b" }}
+                  >
+                    Báo cáo
+                  </Button>
+                </Flex>
               </Flex>
 
               {review.comment && (
@@ -193,6 +206,11 @@ export const LocationReviewsSection = ({
           setReviewedBookingIds((prev) => [...prev, reviewedId]);
           setPage(1);
         }}
+      />
+      <ReportReviewModal
+        open={reportReviewId !== null}
+        reviewId={reportReviewId}
+        onClose={() => setReportReviewId(null)}
       />
     </div>
   );

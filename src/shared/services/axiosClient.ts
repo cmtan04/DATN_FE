@@ -2,6 +2,7 @@ import type { AuthResponse } from "@/modules/auth/types";
 import axios, { AxiosError, type InternalAxiosRequestConfig } from "axios";
 import * as authStorage from "@/shared/services/auth.storage";
 import { AUTH_ENDPOINT } from "@/modules/auth/api/auth.endpoints";
+import { isMockModeEnabled, portalMockAdapter } from "./mock";
 
 const baseURL = import.meta.env.VITE_API_BASE_URL || "";
 const AUTH_ENDPOINTS = Object.values(AUTH_ENDPOINT);
@@ -22,6 +23,7 @@ export const axiosClient = axios.create({
     "ngrok-skip-browser-warning": "true",
     "Content-Type": "application/json",
   },
+  ...(isMockModeEnabled() ? { adapter: portalMockAdapter } : {}),
 });
 
 let isRefreshing = false;
