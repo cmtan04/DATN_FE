@@ -22,7 +22,7 @@ const renderSection = (userObj: User | null) => {
   );
 };
 
-describe("OwnerUpgradeSection authenticated upgrade (UC-01.7 Path A)", () => {
+describe("OwnerUpgradeSection authenticated upgrade (no OTP required)", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
   });
@@ -53,7 +53,7 @@ describe("OwnerUpgradeSection authenticated upgrade (UC-01.7 Path A)", () => {
     expect(screen.queryByRole("button", { name: /Gửi hồ sơ/i })).not.toBeInTheDocument();
   });
 
-  it("verifies OWN OTP, uploads optional identityDoc image, and submits POST /users/me/owner-request", async () => {
+  it("submits POST /users/me/owner-request directly without calling OTP APIs", async () => {
     const user = userEvent.setup();
     const customer: User = {
       id: 3,
@@ -63,14 +63,8 @@ describe("OwnerUpgradeSection authenticated upgrade (UC-01.7 Path A)", () => {
       profile: { fullName: "Customer C", phoneNumber: "0912345678" },
     };
 
-    const getOtpSpy = vi
-      .spyOn(authApi, "getOtp")
-      .mockResolvedValue({ success: true, message: "OTP sent" });
-    const verifyOtpSpy = vi.spyOn(authApi, "verifyOtp").mockResolvedValue({
-      success: true,
-      message: "OTP verified",
-      resetToken: "own-verify-tok",
-    });
+    const getOtpSpy = vi.spyOn(authApi, "getOtp");
+    const verifyOtpSpy = vi.spyOn(authApi, "verifyOtp");
     const uploadSpy = vi
       .spyOn(uploadService, "uploadImageWithSignature")
       .mockResolvedValue("https://cdn.example.com/id-card.png");
@@ -81,24 +75,7 @@ describe("OwnerUpgradeSection authenticated upgrade (UC-01.7 Path A)", () => {
     renderSection(customer);
 
     expect(screen.getByText("Bị từ chối", { exact: true })).toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: /Gửi mã OTP/i }));
-    await waitFor(() => {
-      expect(getOtpSpy).toHaveBeenCalledWith({
-        email: "cust@example.com",
-        purpose: "OWN",
-      });
-    });
-
-    await user.type(screen.getByPlaceholderText(/Nhập 6 số OTP/i), "123456");
-    await user.click(screen.getByRole("button", { name: /Xác thực OTP/i }));
-    await waitFor(() => {
-      expect(verifyOtpSpy).toHaveBeenCalledWith({
-        email: "cust@example.com",
-        otp: "123456",
-        purpose: "OWN",
-      });
-    });
+    expect(screen.queryByRole("button", { name: /Gửi mã OTP/i })).not.toBeInTheDocument();
 
     const docFileInput = screen.getByLabelText(/Tải ảnh giấy tờ/i);
     const idFile = new File(["id"], "cccd.png", { type: "image/png" });
@@ -119,8 +96,10 @@ describe("OwnerUpgradeSection authenticated upgrade (UC-01.7 Path A)", () => {
         businessAddress: "12 Trần Phú, Đà Nẵng",
         identityDocUrl: "https://cdn.example.com/id-card.png",
         description: "Homestay gần biển",
-        verificationToken: "own-verify-tok",
       });
     });
+
+    expect(getOtpSpy).not.toHaveBeenCalled();
+    expect(verifyOtpSpy).not.toHaveBeenCalled();
   });
 });

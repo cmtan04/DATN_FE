@@ -1,14 +1,9 @@
-import { useEffect, useState, type ChangeEvent } from "react";
-import { Alert, App as AntdApp, Button, Divider, Form, Input, Space, Tag, Typography } from "antd";
-import { SafetyCertificateOutlined, UploadOutlined, ShopOutlined } from "@ant-design/icons";
-import { authApi } from "@modules/auth/api/auth.api";
+import { useState, type ChangeEvent } from "react";
+import { Alert, App as AntdApp, Button, Form, Input, Space, Tag } from "antd";
+import { UploadOutlined, ShopOutlined } from "@ant-design/icons";
 import { uploadImageWithSignature } from "@/shared/services/upload.service";
 import { extractApiErrorMessage } from "@/shared/utils/api-error";
-import {
-  OTP_REGEX,
-  isValidHttpUrl,
-  trimNormalize,
-} from "@/shared/utils/auth-validation";
+import { isValidHttpUrl, trimNormalize } from "@/shared/utils/auth-validation";
 import {
   OWNER_REQUEST_STATUS,
   USER_ROLE,
@@ -32,25 +27,8 @@ export function OwnerUpgradeSection({ user }: OwnerUpgradeSectionProps) {
   const { message } = AntdApp.useApp();
   const submitMutation = useSubmitOwnerRequest();
 
-  const [otpCode, setOtpCode] = useState("");
-  const [verificationToken, setVerificationToken] = useState("");
-  const [countdown, setCountdown] = useState(0);
-  const [isSendingOtp, setIsSendingOtp] = useState(false);
-  const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
   const [isUploadingDoc, setIsUploadingDoc] = useState(false);
   const [sectionError, setSectionError] = useState("");
-
-  useEffect(() => {
-    if (countdown <= 0) {
-      return;
-    }
-
-    const timer = window.setInterval(() => {
-      setCountdown((prev) => (prev > 0 ? prev - 1 : 0));
-    }, 1000);
-
-    return () => window.clearInterval(timer);
-  }, [countdown]);
 
   if (!user) {
     return null;
@@ -58,62 +36,6 @@ export function OwnerUpgradeSection({ user }: OwnerUpgradeSectionProps) {
 
   const isOwner = user.userRole === USER_ROLE.OWNER;
   const status = user.ownerRequestStatus ?? OWNER_REQUEST_STATUS.NONE;
-
-  const handleSendOtp = async () => {
-    if (countdown > 0 || !user.email) {
-      return;
-    }
-
-    setSectionError("");
-    setIsSendingOtp(true);
-    try {
-      await authApi.getOtp({ email: user.email, purpose: "OWN" });
-      setCountdown(60);
-      setVerificationToken("");
-      message.success(`Mã OTP xác nhận nâng cấp đã gửi về ${user.email}.`);
-    } catch (error) {
-      const msg = extractApiErrorMessage(
-        error,
-        "Không thể gửi mã OTP. Vui lòng thử lại.",
-      );
-      setSectionError(msg);
-      message.error(msg);
-    } finally {
-      setIsSendingOtp(false);
-    }
-  };
-
-  const handleVerifyOtp = async () => {
-    const trimmedOtp = otpCode.trim();
-    if (!OTP_REGEX.test(trimmedOtp)) {
-      setSectionError("Vui lòng nhập đủ 6 chữ số OTP.");
-      return;
-    }
-
-    setSectionError("");
-    setIsVerifyingOtp(true);
-    try {
-      const res = await authApi.verifyOtp({
-        email: user.email,
-        otp: trimmedOtp,
-        purpose: "OWN",
-      });
-      if (!res.resetToken) {
-        throw new Error("Không nhận được mã xác nhận OTP.");
-      }
-      setVerificationToken(res.resetToken);
-      message.success("Xác thực Email OTP thành công.");
-    } catch (error) {
-      const msg = extractApiErrorMessage(
-        error,
-        "Mã OTP không hợp lệ hoặc đã hết hạn.",
-      );
-      setSectionError(msg);
-      message.error(msg);
-    } finally {
-      setIsVerifyingOtp(false);
-    }
-  };
 
   const handleUploadIdentityDoc = async (
     event: ChangeEvent<HTMLInputElement>,
@@ -143,13 +65,6 @@ export function OwnerUpgradeSection({ user }: OwnerUpgradeSectionProps) {
   };
 
   const handleSubmit = async (values: OwnerUpgradeFormValues) => {
-    if (!verificationToken) {
-      const msg = "Vui lòng xác thực Email OTP trước khi gửi hồ sơ.";
-      setSectionError(msg);
-      message.error(msg);
-      return;
-    }
-
     setSectionError("");
     try {
       await submitMutation.mutateAsync({
@@ -157,10 +72,7 @@ export function OwnerUpgradeSection({ user }: OwnerUpgradeSectionProps) {
         businessAddress: values.businessAddress.trim(),
         identityDocUrl: values.identityDocUrl?.trim() || undefined,
         description: values.description?.trim() || undefined,
-        verificationToken,
       });
-      setOtpCode("");
-      setVerificationToken("");
       form.resetFields();
       message.success(
         "Đã gửi hồ sơ đăng ký Chủ nhà. Vui lòng chờ quản trị viên xét duyệt.",
@@ -176,23 +88,24 @@ export function OwnerUpgradeSection({ user }: OwnerUpgradeSectionProps) {
   };
 
   return (
-    <section
-      id="owner-upgrade"
-      style={{ marginTop: 28, paddingTop: 20, borderTop: "1px solid #f0f0f0" }}
-    >
-      <div className="profile-panel__header" style={{ paddingLeft: 0, paddingRight: 0 }}>
-        <Space align="center" size={8}>
-          <ShopOutlined />
-          <h2 style={{ margin: 0 }}>Đăng ký trở thành Chủ nhà</h2>
+    <section id="owner-upgrade">
+      <div style={{ marginBottom: 16 }}>
+        <Space align="center" size={8} wrap>
+          <ShopOutlined style={{ color: "#e11d48" }} />
+          <span style={{ fontWeight: 600, color: "#09090b" }}>
+            Tài khoản: {user.email}
+          </span>
           {isOwner ? (
-            <Tag color="green">Đã là Chủ nhà</Tag>
+            <Tag color="green" style={{ margin: 0 }}>Đã là Chủ nhà</Tag>
           ) : status === OWNER_REQUEST_STATUS.PENDING ? (
-            <Tag color="gold">Đang chờ duyệt</Tag>
+            <Tag color="gold" style={{ margin: 0 }}>Đang chờ duyệt</Tag>
           ) : status === OWNER_REQUEST_STATUS.REJECTED ? (
-            <Tag color="red">Bị từ chối</Tag>
+            <Tag color="red" style={{ margin: 0 }}>Bị từ chối</Tag>
           ) : null}
         </Space>
-        <p>Mở quyền đăng cho thuê địa điểm trực tiếp từ tài khoản của bạn</p>
+        <p style={{ margin: "6px 0 0", fontSize: 13, color: "#52525b" }}>
+          Mở quyền đăng cho thuê địa điểm trực tiếp từ tài khoản đã đăng nhập của bạn.
+        </p>
       </div>
 
       {isOwner ? (
@@ -208,7 +121,7 @@ export function OwnerUpgradeSection({ user }: OwnerUpgradeSectionProps) {
           title="Hồ sơ nâng cấp Chủ nhà của bạn đang chờ quản trị viên phê duyệt."
         />
       ) : (
-        <Space orientation="vertical" size={16} style={{ width: "100%" }}>
+        <Space orientation="vertical" size={14} style={{ width: "100%" }}>
           {status === OWNER_REQUEST_STATUS.REJECTED ? (
             <Alert
               type="warning"
@@ -220,54 +133,6 @@ export function OwnerUpgradeSection({ user }: OwnerUpgradeSectionProps) {
           {sectionError ? (
             <Alert type="error" showIcon title={sectionError} />
           ) : null}
-
-          <div
-            style={{
-              padding: 16,
-              background: "#fafafa",
-              borderRadius: 8,
-              border: "1px solid #e5e7eb",
-            }}
-          >
-            <Typography.Text strong>
-              Bước 1: Xác thực Email OTP ({user.email})
-            </Typography.Text>
-            <div
-              style={{
-                display: "flex",
-                flexWrap: "wrap",
-                gap: 8,
-                marginTop: 10,
-                alignItems: "center",
-              }}
-            >
-              <Button
-                onClick={handleSendOtp}
-                loading={isSendingOtp}
-                disabled={countdown > 0 || isSendingOtp || Boolean(verificationToken)}
-              >
-                {countdown > 0 ? `Gửi lại OTP (${countdown}s)` : "Gửi mã OTP"}
-              </Button>
-              <Input
-                value={otpCode}
-                onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                placeholder="Nhập 6 số OTP"
-                style={{ width: 160 }}
-                disabled={Boolean(verificationToken)}
-              />
-              <Button
-                type="primary"
-                icon={<SafetyCertificateOutlined />}
-                loading={isVerifyingOtp}
-                disabled={Boolean(verificationToken) || otpCode.trim().length !== 6}
-                onClick={handleVerifyOtp}
-              >
-                {verificationToken ? "Đã xác thực OTP" : "Xác thực OTP"}
-              </Button>
-            </div>
-          </div>
-
-          <Divider style={{ margin: "4px 0" }} />
 
           <Form form={form} layout="vertical" onFinish={handleSubmit}>
             <Form.Item
@@ -286,7 +151,7 @@ export function OwnerUpgradeSection({ user }: OwnerUpgradeSectionProps) {
                 { max: 255, message: "Tên cơ sở tối đa 255 ký tự." },
               ]}
             >
-              <Input placeholder="Ví dụ: Villa Biển Xanh" />
+              <Input size="large" placeholder="Ví dụ: Villa Biển Xanh" />
             </Form.Item>
 
             <Form.Item
@@ -305,7 +170,10 @@ export function OwnerUpgradeSection({ user }: OwnerUpgradeSectionProps) {
                 { max: 500, message: "Địa chỉ tối đa 500 ký tự." },
               ]}
             >
-              <Input placeholder="Số nhà, đường, quận/huyện, tỉnh/thành" />
+              <Input
+                size="large"
+                placeholder="Số nhà, đường, quận/huyện, tỉnh/thành"
+              />
             </Form.Item>
 
             <Form.Item
@@ -337,8 +205,9 @@ export function OwnerUpgradeSection({ user }: OwnerUpgradeSectionProps) {
                   alignItems: "center",
                   gap: 6,
                   cursor: isUploadingDoc ? "not-allowed" : "pointer",
-                  color: "#1677ff",
-                  fontSize: 14,
+                  color: "#e11d48",
+                  fontWeight: 500,
+                  fontSize: 13,
                 }}
               >
                 <UploadOutlined />
@@ -361,9 +230,7 @@ export function OwnerUpgradeSection({ user }: OwnerUpgradeSectionProps) {
             <Form.Item
               label="Mô tả (tùy chọn)"
               name="description"
-              rules={[
-                { max: 2000, message: "Mô tả tối đa 2000 ký tự." },
-              ]}
+              rules={[{ max: 2000, message: "Mô tả tối đa 2000 ký tự." }]}
             >
               <Input.TextArea
                 rows={3}
@@ -373,6 +240,8 @@ export function OwnerUpgradeSection({ user }: OwnerUpgradeSectionProps) {
 
             <Button
               type="primary"
+              size="large"
+              block
               htmlType="submit"
               loading={submitMutation.isPending}
               disabled={submitMutation.isPending || isUploadingDoc}
