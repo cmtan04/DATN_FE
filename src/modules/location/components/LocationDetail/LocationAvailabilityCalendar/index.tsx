@@ -468,18 +468,6 @@ export const LocationAvailabilityCalendar = ({
         </div>
       </div>
 
-      {/* Inline selection hint */}
-      {activeMode === "NIGHTLY" && nightlyPickStart && (
-        <Tag color="processing" style={{ alignSelf: "flex-start", margin: 0 }}>
-          Đang chọn từ {dayjs(nightlyPickStart).format("DD/MM")} — nhấn thêm 1 ngày để chọn ngày trả phòng
-        </Tag>
-      )}
-      {activeMode === "HOURLY" && hourPickStart !== null && (
-        <Tag color="processing" style={{ alignSelf: "flex-start", margin: 0 }}>
-          Đang chọn từ {String(hourPickStart).padStart(2, "0")}:00 — nhấn thêm 1 khung giờ để chọn giờ kết thúc
-        </Tag>
-      )}
-
       {/* 2-Column Scrollable Calendar & Slots Layout */}
       <div className="availability-card__two-col">
         <div className="availability-card__calendar-box">
@@ -662,24 +650,28 @@ export const LocationAvailabilityCalendar = ({
         </div>
       </div>
 
-      {/* Live availability feedback */}
+      {/* Live availability feedback & inline selection hint (zero UI shift) */}
       <div className="availability-card__status">
-        {!isRangeReady && (
+        {activeMode === "NIGHTLY" && nightlyPickStart ? (
+          <Tag color="processing" style={{ margin: 0 }}>
+            Đang chọn từ {dayjs(nightlyPickStart).format("DD/MM")} — nhấn thêm 1 ngày để chọn ngày trả phòng
+          </Tag>
+        ) : activeMode === "HOURLY" && hourPickStart !== null ? (
+          <Tag color="processing" style={{ margin: 0 }}>
+            Đang chọn từ {String(hourPickStart).padStart(2, "0")}:00 — nhấn thêm 1 khung giờ để chọn giờ kết thúc
+          </Tag>
+        ) : !isRangeReady ? (
           <Text type="secondary">
             {activeMode === "HOURLY"
               ? `Hãy chọn ngày và khung giờ hợp lệ (tối thiểu ${minHours} giờ) để kiểm tra phòng trống.`
               : "Hãy chọn ngày nhận phòng và trả phòng để kiểm tra số lượng còn trống."}
           </Text>
-        )}
-
-        {isRangeReady && detailQuery.isFetching && (
+        ) : detailQuery.isFetching ? (
           <Flex align="center" gap={8}>
             <Spin size="small" />
             <Text>Đang kiểm tra số lượng phòng trống...</Text>
           </Flex>
-        )}
-
-        {isRangeReady && detailQuery.isError && (
+        ) : detailQuery.isError ? (
           <Alert
             type="error"
             showIcon
@@ -688,10 +680,8 @@ export const LocationAvailabilityCalendar = ({
               "Không thể kiểm tra phòng trống lúc này.",
             )}
           />
-        )}
-
-        {isRangeReady && detailQuery.data && !detailQuery.isFetching && (
-          <Flex align="center" justify="space-between" wrap="wrap" gap={8}>
+        ) : detailQuery.data ? (
+          <Flex align="center" justify="space-between" wrap="wrap" gap={8} style={{ width: "100%" }}>
             {detailQuery.data.availableRooms >= rooms ? (
               <Tag
                 icon={<CheckCircleFilled />}
@@ -713,7 +703,7 @@ export const LocationAvailabilityCalendar = ({
               Đã đồng bộ sang khung đặt phòng bên phải
             </Text>
           </Flex>
-        )}
+        ) : null}
       </div>
     </div>
   );

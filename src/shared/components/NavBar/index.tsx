@@ -6,17 +6,18 @@ import {
   UserOutlined,
   UserAddOutlined,
 } from "@ant-design/icons";
-import { NavLink, useNavigate } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 import "./style.scss";
 import { ROUTER_PATH } from "@/app/router/routes";
 import { useAuth } from "@/shared/hooks/useAuth";
+import { useAuthModalStore } from "@/shared/stores/authModal.store";
 import { scrollToTop } from "@/shared/components/ScrollToTop";
 import { NavNotifications } from "./NavNotifications";
 import { NavAccountMenu } from "./NavAccountMenu";
 
 export function NavBar() {
-  const navigate = useNavigate();
   const { user, isAuthenticated, signOut } = useAuth();
+  const openAuthModal = useAuthModalStore((s) => s.openAuthModal);
 
   const navLinks = useMemo(
     () => [
@@ -26,10 +27,6 @@ export function NavBar() {
     ],
     [],
   );
-
-  const handleNavigate = (path: string) => {
-    navigate(path);
-  };
 
   const authenticatedActions = (
     <>
@@ -66,7 +63,7 @@ export function NavBar() {
           ) : (
             <>
               <Button
-                onClick={() => handleNavigate(ROUTER_PATH.OWNER_REGISTER)}
+                onClick={() => openAuthModal("owner-register")}
                 icon={<ShopOutlined />}
               >
                 Trở thành chủ nhà
@@ -74,13 +71,13 @@ export function NavBar() {
               <Button
                 block
                 type="primary"
-                onClick={() => handleNavigate(ROUTER_PATH.SIGNIN)}
+                onClick={() => openAuthModal("signin")}
                 icon={<UserOutlined />}
               >
                 Đăng nhập
               </Button>
               <Button
-                onClick={() => handleNavigate(ROUTER_PATH.SIGNUP)}
+                onClick={() => openAuthModal("signup")}
                 icon={<UserAddOutlined />}
               >
                 Đăng ký

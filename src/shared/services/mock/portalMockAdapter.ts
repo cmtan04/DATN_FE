@@ -268,11 +268,20 @@ export const portalMockAdapter: AxiosAdapter = async (config) => {
   }
 
   if (path === "/users/me" && method === "patch") {
-    const updated = {
-      ...(state.currentUser ?? MOCK_USERS["customer@stayhub.vn"]),
-      fullName: String(body.fullName ?? state.currentUser?.fullName ?? "Nguyễn Minh Anh"),
-      phoneNumber: String(body.phoneNumber ?? state.currentUser?.phoneNumber ?? ""),
-      avatarUrl: (body.avatarUrl as string | null | undefined) ?? state.currentUser?.avatarUrl ?? null,
+    const base = state.currentUser ?? MOCK_USERS["customer@stayhub.vn"];
+    const nextFullName = String(body.fullName ?? base.profile.fullName);
+    const nextPhone = String(body.phoneNumber ?? base.profile.phoneNumber);
+    const nextAvatar = (body.avatarUrl as string | undefined) ?? base.profile.avatarUrl;
+    const updated: MockUserProfile = {
+      ...base,
+      fullName: nextFullName,
+      phoneNumber: nextPhone,
+      avatarUrl: nextAvatar ?? null,
+      profile: {
+        fullName: nextFullName,
+        phoneNumber: nextPhone,
+        avatarUrl: nextAvatar,
+      },
     };
     state.currentUser = updated;
     writeState(state);

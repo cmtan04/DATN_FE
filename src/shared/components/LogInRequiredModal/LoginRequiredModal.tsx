@@ -2,6 +2,7 @@ import { ArrowLeftOutlined, LoginOutlined } from "@ant-design/icons";
 import { Button, Modal, Space, Typography } from "antd";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/shared/hooks/useAuth";
+import { useAuthModalStore } from "@/shared/stores/authModal.store";
 import { ROUTER_PATH } from "@app/router";
 import "./loginRequiredModal.scss";
 
@@ -15,18 +16,16 @@ export const LoginRequiredModal = () => {
   const navigate = useNavigate();
   const {
     isLoginRequiredOpen,
-    loginRequiredRoute,
     loginRequiredSource,
     closeLoginRequired,
     resolveBackFromProtected,
   } = useAuth();
 
-  const handleNavigateToAuth = (path: string) => {
-    const from = loginRequiredRoute;
+  const openAuthModal = useAuthModalStore((s) => s.openAuthModal);
 
+  const handleNavigateToAuth = (path: string) => {
     closeLoginRequired();
-    console.log("from:", from);
-    navigate(path, { state: from ? { from } : undefined });
+    openAuthModal(path === ROUTER_PATH.SIGNUP ? "signup" : "signin");
   };
 
   const handleBack = () => {

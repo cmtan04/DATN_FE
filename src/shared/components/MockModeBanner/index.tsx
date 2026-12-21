@@ -5,9 +5,12 @@ import {
   CheckCircleOutlined,
   CloseOutlined,
   ExperimentOutlined,
+  QrcodeOutlined,
   ReloadOutlined,
   UserOutlined,
 } from "@ant-design/icons";
+import { useLocation, useNavigate } from "react-router-dom";
+import { ROUTER_PATH } from "@app/router/routes";
 import {
   demoLoginAsCustomer,
   isMockModeEnabled,
@@ -15,95 +18,131 @@ import {
   resetPortalMockData,
   triggerMockPaymentSuccess,
 } from "@shared/services/mock";
+import type { PaymentQRCodeState } from "@modules/payment/types";
 
 export const MockModeBanner = () => {
-  const { message } = AntdApp.useApp();
-  const [collapsed, setCollapsed] = useState(false);
+  const { message, notification } = AntdApp.useApp();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [collapsed, setCollapsed] = useState(true);
 
   if (!isMockModeEnabled()) {
     return null;
   }
 
+  const isOnQrPage = location.pathname.includes("/payment/qr-code");
+
+  const handleDemoLogin = () => {
+    const user = demoLoginAsCustomer();
+    message.success(`Đã đăng nhập demo: ${user.profile.fullName}`);
+    window.location.reload();
+  };
+
+  const handleDemoVietQr = () => {
+    if (isOnQrPage) {
+      triggerMockPaymentSuccess();
+      message.success("Đã giả lập thanh toán VietQR thành công (Mock SSE).");
+      return;
+    }
+
+    demoLoginAsCustomer();
+    const state: PaymentQRCodeState = {
+      qrCode:
+        "00020101021238570010A000000727012700069704220113STAYHUBDEMO530370454062670005802VN6304MOCK",
+      orderCode: 882026,
+      bookingCode: "SHB-20261221-DEMO",
+      amount: 267000,
+      currency: "VND",
+      locationId: 1,
+      accountName: "CONG TY STAYHUB DEMO",
+      accountNumber: "0988776655",
+      bankName: "MB Bank (Mock)",
+      description: "Coc dat phong SHB-20261221-DEMO",
+    };
+    navigate(ROUTER_PATH.PAYMENT_QR_CODE, { state });
+  };
+
+  const handlePushNotif = () => {
+    const item = pushMockNotification();
+    notification.info({
+      title: item.title,
+      description: item.message,
+      placement: "topRight",
+    });
+  };
+
+  const handleReset = () => {
+    resetPortalMockData();
+    message.success("Đã khôi phục dữ liệu mẫu.");
+    window.location.reload();
+  };
+
   if (collapsed) {
     return (
-      <div
-        style={{
-          position: "fixed",
-          bottom: 16,
-          right: 16,
-          zIndex: 1200,
-        }}
-      >
-        <Tooltip title="Mở bảng điều khiển Mock Mode">
+      <div style={{ position: "fixed", bottom: 20, right: 20, zIndex: 1200 }}>
+        <Tooltip title="Mở công cụ Mock Demo">
           <Button
             type="primary"
             icon={<ExperimentOutlined />}
             onClick={() => setCollapsed(false)}
-            style={{ backgroundColor: "#18181b", borderColor: "#18181b" }}
+            style={{
+              backgroundColor: "#18181b",
+              borderColor: "#18181b",
+              boxShadow: "0 8px 24px rgba(9, 9, 11, 0.25)",
+            }}
           >
-            Mock Mode
+            Mock Demo
           </Button>
         </Tooltip>
       </div>
     );
   }
 
-  const handleDemoLogin = () => {
-    const user = demoLoginAsCustomer();
-    message.success(`Đã đăng nhập demo: ${user.fullName}`);
-    window.location.reload();
-  };
-
-  const handleTriggerPayment = () => {
-    triggerMockPaymentSuccess();
-    message.success("Đã bắn sự kiện thanh toán VietQR thành công (Mock SSE).");
-  };
-
-  const handlePushNotif = () => {
-    pushMockNotification();
-    message.info("Đã đẩy thông báo mới (Mock SSE).");
-  };
-
-  const handleReset = () => {
-    resetPortalMockData();
-    message.success("Đã khôi phục dữ liệu mẫu StayHub.");
-    window.location.reload();
-  };
-
   return (
     <div
       data-testid="mock-mode-banner"
       style={{
-        position: "sticky",
-        top: 0,
-        zIndex: 1100,
-        background: "#0f172a",
-        color: "#f8fafc",
-        borderBottom: "1px solid #1e293b",
-        padding: "6px 16px",
+        position: "fixed",
+        bottom: 20,
+        right: 20,
+        zIndex: 1200,
+        background: "#09090b",
+        color: "#fafafa",
+        border: "1px solid #27272a",
+        borderRadius: 14,
+        padding: "12px 14px",
+        boxShadow: "0 16px 40px rgba(9, 9, 11, 0.35)",
         display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: 12,
-        flexWrap: "wrap",
-        fontSize: 13,
+        flexDirection: "column",
+        gap: 10,
+        maxWidth: 320,
       }}
     >
-      <Space size={8} wrap>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 8,
+        }}
+      >
         <Tag
           icon={<ExperimentOutlined />}
           color="#e11d48"
           style={{ margin: 0, fontWeight: 600, border: "none" }}
         >
-          MOCK MODE
+          MOCK MODE · OTP 123456
         </Tag>
-        <span style={{ color: "#cbd5e1" }}>
-          Đang dùng dữ liệu mẫu offline (`VITE_USE_MOCK=true`, OTP demo:{" "}
-          <strong style={{ color: "#fff" }}>123456</strong>).
-        </span>
-      </Space>
+        <Button
+          size="small"
+          type="text"
+          icon={<CloseOutlined style={{ color: "#a1a1aa" }} />}
+          onClick={() => setCollapsed(true)}
+          aria-label="Thu gọn thanh Mock Mode"
+        />
+      </div>
 
-      <Space size={6} wrap>
+      <Space wrap size={6}>
         <Button
           size="small"
           icon={<UserOutlined />}
@@ -114,11 +153,11 @@ export const MockModeBanner = () => {
         </Button>
         <Button
           size="small"
-          icon={<CheckCircleOutlined />}
-          onClick={handleTriggerPayment}
+          icon={isOnQrPage ? <CheckCircleOutlined /> : <QrcodeOutlined />}
+          onClick={handleDemoVietQr}
           style={{ background: "#16a34a", color: "#fff", borderColor: "#16a34a" }}
         >
-          Giả lập VietQR OK
+          {isOnQrPage ? "Giả lập VietQR OK" : "Demo VietQR"}
         </Button>
         <Button size="small" icon={<BellOutlined />} onClick={handlePushNotif}>
           Bắn thông báo
@@ -126,13 +165,6 @@ export const MockModeBanner = () => {
         <Button size="small" icon={<ReloadOutlined />} onClick={handleReset}>
           Reset data
         </Button>
-        <Button
-          size="small"
-          type="text"
-          icon={<CloseOutlined style={{ color: "#94a3b8" }} />}
-          onClick={() => setCollapsed(true)}
-          aria-label="Thu gọn thanh Mock Mode"
-        />
       </Space>
     </div>
   );

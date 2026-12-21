@@ -23,6 +23,7 @@ import {
 import { ROUTER_PATH } from "@app/router/routes";
 import { cancelBooking } from "../../api/payment.api";
 import { usePaymentStream, usePaymentLeaveGuard } from "../../hooks";
+import { isMockModeEnabled, triggerMockPaymentSuccess } from "@shared/services/mock";
 import { PAYMENT_STATUS } from "../../types";
 import type { PaymentQRCodeState, PaymentStreamEvent } from "../../types";
 import "./style.scss";
@@ -266,16 +267,32 @@ export const PaymentQRCode = () => {
               Quay về danh sách phòng
             </Button>
           ) : (
-            <Button
-              danger
-              type="primary"
-              icon={<CloseCircleOutlined />}
-              loading={isCancelling}
-              disabled={isPaid}
-              onClick={handleCancelBooking}
-            >
-              Hủy đặt phòng
-            </Button>
+            <>
+              {isMockModeEnabled() && !isPaid && (
+                <Button
+                  type="primary"
+                  icon={<CheckCircleOutlined />}
+                  onClick={() => triggerMockPaymentSuccess(state.bookingCode)}
+                  style={{
+                    backgroundColor: "#16a34a",
+                    borderColor: "#16a34a",
+                    marginRight: 10,
+                  }}
+                >
+                  Giả lập thanh toán thành công (Mock)
+                </Button>
+              )}
+              <Button
+                danger
+                type="primary"
+                icon={<CloseCircleOutlined />}
+                loading={isCancelling}
+                disabled={isPaid}
+                onClick={handleCancelBooking}
+              >
+                Hủy đặt phòng
+              </Button>
+            </>
           )}
         </div>
       </Card>
