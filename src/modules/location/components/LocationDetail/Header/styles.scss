@@ -1,63 +1,87 @@
 @use "@/variables.scss" as *;
 
 .hotelHeader {
-  padding-bottom: 16px;
-  .tags {
+  padding: 4px 0 8px;
+
+  &__top {
     display: flex;
-    gap: 8px;
-    margin-bottom: 12px;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
   }
 
   h1 {
     font-family: $font-display;
-    font-size: 1.4rem;
+    font-size: clamp(1.45rem, 2.5vw, 1.95rem);
     font-weight: 700;
+    letter-spacing: -0.02em;
     color: $foreground;
-    margin: 0 0 10px;
-    line-height: 1.2;
+    margin: 0;
+    line-height: 1.25;
   }
 
   .meta {
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 12px;
     flex-wrap: wrap;
-    padding-top: 16px;
-    border-top: 1px solid $border;
+    margin-top: 8px;
+
     .ratingBadge {
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
+
       .rateStar {
-        font-size: 16px !important;
-        color: #d4a849 !important;
+        font-size: 15px !important;
+        color: $foreground !important;
       }
+
       .score {
         font-family: $font-body;
-        font-size: 1.05rem;
-        font-weight: 700;
+        font-size: 0.95rem;
+        font-weight: 600;
         color: $foreground;
       }
     }
   }
+
   .divider {
     width: 1px;
-    height: 20px;
+    height: 14px;
     background: $border;
   }
+
   .locationText {
     font-family: $font-body;
-    font-size: 0.88rem;
+    font-size: 0.92rem;
     color: $muted-fg;
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: 5px;
+    text-decoration: underline;
+    text-decoration-color: $border;
+    text-underline-offset: 3px;
   }
 
   .actions {
-    margin-left: auto;
+    flex-shrink: 0;
+  }
+
+  &__actionBtn {
+    font-weight: 600;
+    color: $foreground;
+    border-radius: 8px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+
+    &:hover {
+      background: $secondary !important;
+    }
+
     .heartRed {
-      color: #ff4d6d !important;
+      color: $accent !important;
     }
   }
 }

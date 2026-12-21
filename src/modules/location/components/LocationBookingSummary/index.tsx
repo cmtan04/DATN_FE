@@ -1,42 +1,47 @@
-import { CheckCircleFilled, CalendarOutlined } from "@ant-design/icons";
 import {
+  CalendarOutlined,
+  CheckCircleFilled,
+  CloseCircleFilled,
+  StarFilled,
+} from "@ant-design/icons";
+import {
+  Alert,
   App as AntdApp,
   Button,
   Card,
-  DatePicker,
+  Divider,
   Flex,
   InputNumber,
-  Row,
-  Col,
-  Segmented,
-  Space,
-  TimePicker,
-  Tooltip,
+  Spin,
   Typography,
 } from "antd";
-import type { Dayjs } from "dayjs";
+import { useQuery } from "@tanstack/react-query";
 import dayjs from "dayjs";
-import { useEffect, useMemo, useState } from "react";
-import type { BookingType, LocationDetail } from "../../types";
-import { getAvailableRoomsDetail } from "../../api/location.api";
-import { useLocationBooking } from "../../hooks/useLocationBooking";
-import "./styles.scss";
+import { useEffect, useMemo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { isAxiosError } from "axios";
+import type { LocationDetail } from "../../types";
+import { getAvailableRoomsDetail } from "../../api/location.api";
+import { useLocationBooking } from "../../hooks/useLocationBooking";
+import { useBookingStore } from "../../store/useBookingStore";
 import { ROUTER_PATH } from "@/app/router/routes";
 import { useAuth } from "@shared/hooks/useAuth";
 import { extractApiErrorMessage } from "@shared/utils/api-error";
-import { useBookingStore } from "../../store/useBookingStore";
+import "./styles.scss";
 
 interface LocationBookingSummaryProps {
   isOwner: boolean;
   location: LocationDetail;
 }
 
-type BookingDateRange = [Dayjs | null, Dayjs | null] | null;
-
 const { Text } = Typography;
-const { RangePicker } = DatePicker;
+
+const formatVnd = (amount: number) =>
+  new Intl.NumberFormat("vi-VN", {
+    style: "currency",
+    currency: "VND",
+    maximumFractionDigits: 0,
+  }).format(amount);
 
 export const LocationBookingSummary = ({
   isOwner,
@@ -63,7 +68,7 @@ export const LocationBookingSummary = ({
     totalAmount: checkedTotalAmount,
     deposit: checkedDepositAmount,
     setBookingType,
-    setDates: setStoreDates,
+    setDates,
     setHourlyRange,
     setRooms,
     setBookingParams,
@@ -73,15 +78,17 @@ export const LocationBookingSummary = ({
   const supportsHourly = Boolean(
     location.hourlyPrice != null && location.hourlyPrice > 0,
   );
-  const minHours = location.minHours ?? 1;
-  const bufferMinutes = location.bufferMinutes ?? 0;
+  const activeMode =
+    bookingType === "HOURLY" && supportsHourly ? "HOURLY" : "NIGHTLY";
   const effectiveNightlyPrice = location.nightlyPrice ?? location.price;
+  const maxRooms = Math.max(1, location.quantity ?? 1);
+  const minHours = location.minHours ?? 1;
 
   useEffect(() => {
     if (locationId !== location.id) {
       setLocationId(location.id);
       setBookingType("NIGHTLY");
-      setStoreDates(null, null);
+      setDates(null, null);
       setHourlyRange(null, null);
       setRooms(1);
     }
@@ -89,554 +96,358 @@ export const LocationBookingSummary = ({
     location.id,
     locationId,
     setBookingType,
+    setDates,
     setHourlyRange,
     setLocationId,
     setRooms,
-    setStoreDates,
   ]);
-
-  useEffect(() => {
-    if (bookingType === "HOURLY" && !supportsHourly) {
-      setBookingType("NIGHTLY");
-    }
-  }, [bookingType, supportsHourly, setBookingType]);
-
-  const dates: BookingDateRange = useMemo(() => {
-    return startDate && endDate ? [dayjs(startDate), dayjs(endDate)] : null;
-  }, [startDate, endDate]);
-
-  const hourlyDate = useMemo(
-    () => (startTime ? dayjs(startTime).startOf("day") : null),
-    [startTime],
-  );
-
-  const hourlyTimes: [Dayjs | null, Dayjs | null] | null = useMemo(() => {
-    return startTime && endTime ? [dayjs(startTime), dayjs(endTime)] : null;
-  }, [startTime, endTime]);
-
-  const [loading, setLoading] = useState(false);
 
   const durationHours = useMemo(() => {
     if (!startTime || !endTime) return 0;
-    const diffMinutes = dayjs(endTime).diff(dayjs(startTime), "minute");
-    return diffMinutes > 0 ? Number((diffMinutes / 60).toFixed(2)) : 0;
+    const diff = dayjs(endTime).diff(dayjs(startTime), "minute");
+    return diff > 0 ? Number((diff / 60).toFixed(2)) : 0;
   }, [startTime, endTime]);
 
-  const isHourlyDurationValid =
-    bookingType !== "HOURLY" || durationHours >= minHours;
+  const nights = useMemo(() => {
+    if (!startDate || !endDate) return 0;
+    const s = dayjs(startDate).startOf("day");
+    const e = dayjs(endDate).startOf("day");
+    return e.isAfter(s, "day") ? e.diff(s, "day") : 0;
+  }, [startDate, endDate]);
 
-  const isHourlyNotPast =
-    bookingType !== "HOURLY" ||
-    !startTime ||
-    !dayjs(startTime).isBefore(dayjs());
+  const hasValidRange =
+    activeMode === "NIGHTLY"
+      ? nights > 0
+      : Boolean(
+          startTime &&
+            endTime &&
+            durationHours >= minHours &&
+            !dayjs(startTime).isBefore(dayjs()),
+        );
 
-  const isNightlyRangeValid =
-    bookingType !== "NIGHTLY" ||
-    Boolean(dates?.[0] && dates?.[1] && dates[1].isAfter(dates[0], "day"));
+  // Automatically sync availability & authoritative pricing via TanStack Query
+  const availabilityQuery = useQuery({
+    queryKey: [
+      "location-availability-detail",
+      location.id,
+      activeMode,
+      startDate,
+      endDate,
+      startTime,
+      endTime,
+      rooms,
+    ],
+    enabled: hasValidRange,
+    queryFn: () =>
+      activeMode === "NIGHTLY"
+        ? getAvailableRoomsDetail({
+            locationId: location.id,
+            bookingType: "NIGHTLY",
+            startDate: dayjs(startDate!).format("YYYY-MM-DD"),
+            endDate: dayjs(endDate!).format("YYYY-MM-DD"),
+            roomCount: rooms,
+          })
+        : getAvailableRoomsDetail({
+            locationId: location.id,
+            bookingType: "HOURLY",
+            startTime: startTime!,
+            endTime: endTime!,
+            roomCount: rooms,
+          }),
+    retry: false,
+    staleTime: 30_000,
+  });
 
-  const pricing = useMemo(() => {
-    if (bookingType === "HOURLY") {
-      const unitPrice = location.hourlyPrice ?? 0;
-      const subtotal = Math.round(unitPrice * durationHours * rooms);
-      return {
-        nights: 0,
-        hours: durationHours,
-        subtotal,
-        total: subtotal,
-      };
-    }
+  const checking = hasValidRange && availabilityQuery.isFetching;
+  const checkError =
+    hasValidRange && availabilityQuery.isError
+      ? extractApiErrorMessage(
+          availabilityQuery.error,
+          "Không thể kiểm tra phòng trống cho khoảng thời gian này.",
+        )
+      : null;
 
-    const [start, end] = dates ?? [];
-    const nights =
-      start && end && end.isAfter(start, "day")
-        ? end.diff(start, "day")
-        : 0;
-    const subtotal = effectiveNightlyPrice * nights * rooms;
+  useEffect(() => {
+    if (!availabilityQuery.data || !hasValidRange) return;
+    setBookingParams({
+      availableRooms: availabilityQuery.data.availableRooms,
+      isSearched: true,
+      unitPrice: availabilityQuery.data.unitPrice,
+      durationUnits: availabilityQuery.data.durationUnits,
+      totalAmount: availabilityQuery.data.estimatedTotal,
+      deposit: availabilityQuery.data.depositAmount,
+    });
+  }, [availabilityQuery.data, hasValidRange, setBookingParams]);
 
-    return {
-      nights,
-      hours: 0,
-      subtotal,
-      total: subtotal,
-    };
-  }, [
-    bookingType,
-    dates,
-    durationHours,
-    effectiveNightlyPrice,
-    location.hourlyPrice,
-    rooms,
-  ]);
+  const displayUnitPrice =
+    checkedUnitPrice > 0
+      ? checkedUnitPrice
+      : activeMode === "HOURLY"
+        ? location.hourlyPrice ?? 0
+        : effectiveNightlyPrice;
 
-  const hasValidInput =
-    bookingType === "HOURLY"
-      ? Boolean(startTime && endTime && isHourlyDurationValid && isHourlyNotPast)
-      : Boolean(dates?.[0] && dates?.[1] && isNightlyRangeValid);
+  const displayUnits =
+    checkedDurationUnits > 0
+      ? checkedDurationUnits
+      : activeMode === "HOURLY"
+        ? durationHours
+        : nights;
 
-  const canBook = Boolean(
-    !isOwner && hasValidInput && isSearched && availableRooms > 0,
-  );
-  const moneyUnit = location.priceUnit.split("/").at(0) || "VND";
-  const formatMoney = (value: number) =>
-    `${value.toLocaleString()} ${moneyUnit}`;
+  const displayTotal =
+    checkedTotalAmount > 0
+      ? checkedTotalAmount
+      : Math.round(displayUnitPrice * displayUnits * rooms);
 
-  const handleHourlyDateChange = (date: Dayjs | null) => {
-    if (!date) {
-      setHourlyRange(null, null);
-      return;
-    }
-    const baseStart = startTime ? dayjs(startTime) : date.hour(9).minute(0);
-    const baseEnd = endTime
-      ? dayjs(endTime)
-      : date.hour(9 + minHours).minute(0);
-    const nextStart = date
-      .hour(baseStart.hour())
-      .minute(baseStart.minute())
-      .second(0)
-      .millisecond(0);
-    const nextEnd = date
-      .hour(baseEnd.hour())
-      .minute(baseEnd.minute())
-      .second(0)
-      .millisecond(0);
-    setHourlyRange(nextStart.toISOString(), nextEnd.toISOString());
-  };
+  const displayDeposit =
+    checkedDepositAmount > 0
+      ? checkedDepositAmount
+      : Math.round(displayTotal * 0.15);
 
-  const handleHourlyTimeChange = (
-    values: [Dayjs | null, Dayjs | null] | null,
-  ) => {
-    if (!values?.[0] || !values?.[1]) {
-      setHourlyRange(null, null);
-      return;
-    }
-    const baseDate = hourlyDate ?? dayjs().startOf("day");
-    const nextStart = baseDate
-      .hour(values[0].hour())
-      .minute(values[0].minute())
-      .second(0)
-      .millisecond(0);
-    const nextEnd = baseDate
-      .hour(values[1].hour())
-      .minute(values[1].minute())
-      .second(0)
-      .millisecond(0);
-    setHourlyRange(nextStart.toISOString(), nextEnd.toISOString());
-  };
+  const isBookable =
+    !isOwner &&
+    hasValidRange &&
+    isSearched &&
+    !checking &&
+    !checkError &&
+    availableRooms >= rooms;
 
-  const handleCheckAvailability = async (overrideRoomCount?: number) => {
-    if (!hasValidInput) return;
-
-    const targetRooms = Math.max(1, overrideRoomCount ?? rooms);
-    setLoading(true);
-    try {
-      const params =
-        bookingType === "HOURLY"
-          ? {
-              locationId: location.id,
-              bookingType: "HOURLY" as BookingType,
-              startTime: startTime!,
-              endTime: endTime!,
-              roomCount: targetRooms,
-            }
-          : {
-              locationId: location.id,
-              bookingType: "NIGHTLY" as BookingType,
-              startDate: dates![0]!.format("YYYY-MM-DD"),
-              endDate: dates![1]!.format("YYYY-MM-DD"),
-              roomCount: targetRooms,
-            };
-
-      const initialDetail = await getAvailableRoomsDetail(params);
-      const detail =
-        initialDetail.availableRooms > 0 &&
-        targetRooms > initialDetail.availableRooms
-          ? await getAvailableRoomsDetail({
-              ...params,
-              roomCount: initialDetail.availableRooms,
-            })
-          : initialDetail;
-      const nextRooms =
-        detail.availableRooms > 0
-          ? Math.min(targetRooms, detail.availableRooms)
-          : targetRooms;
-      setBookingParams({
-        availableRooms: detail.availableRooms,
-        unitPrice: detail.unitPrice,
-        durationUnits: detail.durationUnits,
-        totalAmount: detail.estimatedTotal,
-        deposit: detail.depositAmount,
-        rooms: nextRooms,
-        isSearched: true,
-      });
-    } catch (error) {
-      message.error(
-        extractApiErrorMessage(
-          error,
-          "Không thể kiểm tra số lượng phòng trống. Vui lòng thử lại.",
-        ),
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleRoomsChange = (value: number | null) => {
-    const normalized = Math.max(1, Number(value) || 1);
-    setRooms(normalized);
-    if (isSearched && hasValidInput && normalized !== rooms) {
-      void handleCheckAvailability(normalized);
-    }
-  };
-
-  const handleCreateBooking = async () => {
-    if (!canBook) return;
-
+  const handleBookNow = async () => {
     if (!isAuthenticated) {
-      openLoginRequired(
-        {
-          pathname: routerLocation.pathname,
-          search: routerLocation.search,
-          hash: routerLocation.hash,
-        },
-        "intercept",
-      );
+      openLoginRequired(routerLocation);
       return;
     }
 
+    if (!isBookable) return;
+
     try {
-      const payload =
-        bookingType === "HOURLY"
+      const bookingRes = await createBooking(
+        activeMode === "NIGHTLY"
           ? {
               locationId: location.id,
-              bookingType: "HOURLY" as BookingType,
-              startTime: startTime!,
-              endTime: endTime!,
+              bookingType: "NIGHTLY",
+              startDate: dayjs(startDate!).format("YYYY-MM-DD"),
+              endDate: dayjs(endDate!).format("YYYY-MM-DD"),
               roomNumber: rooms,
-              totalAmount: displayEstimatedTotal,
-              currency: "vnd",
+              totalAmount: displayTotal,
+              currency: "VND",
             }
           : {
               locationId: location.id,
-              bookingType: "NIGHTLY" as BookingType,
-              startDate: dates![0]!.format("YYYY-MM-DD"),
-              endDate: dates![1]!.format("YYYY-MM-DD"),
+              bookingType: "HOURLY",
+              startTime: startTime!,
+              endTime: endTime!,
               roomNumber: rooms,
-              totalAmount: displayEstimatedTotal,
-              currency: "vnd",
-            };
+              totalAmount: displayTotal,
+              currency: "VND",
+            },
+      );
 
-      const res = await createBooking(payload);
-
-      const finalTotal = res.totalAmount || displayEstimatedTotal;
       setBookingParams({
-        locationId: location.id,
-        bookingCode: res.bookingCode,
-        bookingType,
-        startDate:
-          bookingType === "NIGHTLY"
-            ? dates![0]!.format("YYYY-MM-DD")
-            : dayjs(startTime!).format("YYYY-MM-DD"),
-        endDate:
-          bookingType === "NIGHTLY"
-            ? dates![1]!.format("YYYY-MM-DD")
-            : dayjs(endTime!).format("YYYY-MM-DD"),
-        startTime: bookingType === "HOURLY" ? startTime : null,
-        endTime: bookingType === "HOURLY" ? endTime : null,
-        totalAmount: finalTotal,
-        deposit: checkedDepositAmount > 0 ? checkedDepositAmount : Math.round(finalTotal * 0.15),
-        rooms,
-        currency: res.currency || "VND",
+        bookingCode: bookingRes.bookingCode,
+        totalAmount: bookingRes.totalAmount ?? displayTotal,
+        deposit: displayDeposit,
       });
 
       navigate(
-        `/${ROUTER_PATH.LOCATION_BOOKING.replace(":id", String(location.id))}?bookingCode=${res.bookingCode}`,
+        ROUTER_PATH.LOCATION_BOOKING.replace(":id", String(location.id)),
       );
-    } catch (error: unknown) {
-      console.error("Lỗi tạo booking:", error);
+    } catch (error) {
       if (isAxiosError(error) && error.response?.status === 401) {
-        openLoginRequired(
-          {
-            pathname: routerLocation.pathname,
-            search: routerLocation.search,
-            hash: routerLocation.hash,
-          },
-          "intercept",
-        );
+        openLoginRequired(routerLocation);
         return;
       }
-      const errMsg =
-        (isAxiosError(error) && error.response?.data?.message) ||
-        "Có lỗi xảy ra khi tạo đặt phòng. Vui lòng thử lại.";
-      message.error(errMsg);
+      message.error(
+        extractApiErrorMessage(error, "Không thể tạo đơn đặt phòng lúc này."),
+      );
     }
   };
 
-  const displayUnitPrice =
-    bookingType === "HOURLY"
-      ? (location.hourlyPrice ?? 0)
-      : effectiveNightlyPrice;
-
-  const displayBreakdownUnitPrice =
-    checkedUnitPrice > 0 ? checkedUnitPrice : displayUnitPrice;
-  const displayDurationUnits =
-    checkedDurationUnits > 0
-      ? checkedDurationUnits
-      : bookingType === "HOURLY"
-        ? pricing.hours
-        : pricing.nights;
-  const displayEstimatedTotal =
-    checkedTotalAmount > 0 ? checkedTotalAmount : pricing.total;
-  const displayDepositAmount =
-    checkedDepositAmount > 0
-      ? checkedDepositAmount
-      : Math.round(displayEstimatedTotal * 0.15);
-
-  const maxSelectableRooms =
-    isSearched && availableRooms > 0
-      ? availableRooms
-      : location.quantity && location.quantity > 0
-        ? location.quantity
-        : undefined;
+  const scrollToCalendar = () => {
+    const el = document.getElementById("availability");
+    el?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   return (
-    <Card className="widget">
-      <Flex vertical className="widgetBody">
-        <Typography.Title
-          level={4}
-          style={{ marginTop: 0, marginBottom: 4, fontWeight: 700 }}
-        >
-          <CalendarOutlined style={{ marginRight: 8 }} />
-          Đặt phòng ngay
-        </Typography.Title>
-
-        <Segmented<BookingType>
-          block
-          value={bookingType}
-          onChange={(val) => setBookingType(val)}
-          options={[
-            { label: "Thuê theo đêm", value: "NIGHTLY" },
-            {
-              label: supportsHourly ? (
-                "Thuê theo giờ"
-              ) : (
-                <Tooltip title="Địa điểm này chưa hỗ trợ thuê theo giờ">
-                  <span>Theo giờ</span>
-                </Tooltip>
-              ),
-              value: "HOURLY",
-              disabled: !supportsHourly,
-            },
-          ]}
-        />
-
+    <Card className="booking-summary-card" variant="outlined">
+      {/* Header: price + rating */}
+      <Flex justify="space-between" align="baseline" wrap="wrap" gap={8}>
         <div>
-          <div className="widgetPrice">
-            <Text className="per" type="secondary">
-              {bookingType === "HOURLY"
-                ? "Giá mỗi giờ đã bao gồm thuế:"
-                : "Giá mỗi đêm đã bao gồm thuế:"}
-            </Text>
-          </div>
-          <div className="widgetPrice">
-            <Text className="main" strong>
-              {displayUnitPrice.toLocaleString()} {moneyUnit}
-            </Text>
-          </div>
+          <span className="booking-summary-card__price tabular-nums">
+            {formatVnd(displayUnitPrice)}
+          </span>
+          <span className="booking-summary-card__unit">
+            {" "}
+            / {activeMode === "HOURLY" ? "giờ" : "đêm"}
+          </span>
         </div>
 
-        {bookingType === "NIGHTLY" ? (
-          <div className="dateField">
-            <label htmlFor="location-booking-dates">Ngày lưu trú</label>
-            <RangePicker
-              id="location-booking-dates"
-              placeholder={["Nhận phòng", "Trả phòng"]}
-              format="DD/MM/YYYY"
-              value={dates}
-              onChange={(value) => {
-                setStoreDates(
-                  value?.[0]?.toISOString() || null,
-                  value?.[1]?.toISOString() || null,
-                );
-              }}
-              disabledDate={(current) =>
-                Boolean(current && current < dayjs().startOf("day"))
-              }
-            />
-            {dates?.[0] && dates?.[1] && !isNightlyRangeValid && (
-              <Text
-                type="danger"
-                style={{ fontSize: 12, display: "block", marginTop: 6 }}
-              >
-                Ngày trả phòng phải sau ngày nhận phòng
+        <Flex align="center" gap={4}>
+          <StarFilled style={{ color: "#09090b", fontSize: 13 }} />
+          <Text strong className="tabular-nums">
+            {Number(location.averageRating).toFixed(1)}
+          </Text>
+        </Flex>
+      </Flex>
+
+      {/* Selected schedule summary (synced from #availability calendar) */}
+      <div className="booking-summary-card__schedule">
+        {hasValidRange ? (
+          <>
+            <Flex justify="space-between" align="center" style={{ marginBottom: 8 }}>
+              <Text strong style={{ fontSize: 13 }}>
+                {activeMode === "HOURLY" ? "Thuê theo giờ" : "Thuê theo đêm"}
               </Text>
-            )}
-          </div>
+              <Button type="link" size="small" onClick={scrollToCalendar} style={{ padding: 0 }}>
+                Thay đổi
+              </Button>
+            </Flex>
+            <div className="booking-summary-card__schedule-row">
+              <div>
+                <span className="booking-summary-card__micro">
+                  {activeMode === "HOURLY" ? "Bắt đầu" : "Nhận phòng"}
+                </span>
+                <strong className="tabular-nums">
+                  {activeMode === "HOURLY"
+                    ? dayjs(startTime).format("DD/MM HH:mm")
+                    : dayjs(startDate).format("DD/MM/YYYY")}
+                </strong>
+              </div>
+              <div className="booking-summary-card__schedule-divider" />
+              <div>
+                <span className="booking-summary-card__micro">
+                  {activeMode === "HOURLY" ? "Kết thúc" : "Trả phòng"}
+                </span>
+                <strong className="tabular-nums">
+                  {activeMode === "HOURLY"
+                    ? dayjs(endTime).format("DD/MM HH:mm")
+                    : dayjs(endDate).format("DD/MM/YYYY")}
+                </strong>
+              </div>
+            </div>
+          </>
         ) : (
-          <Flex vertical gap={12}>
-            <div className="dateField">
-              <label htmlFor="location-booking-hourly-date">Ngày thuê</label>
-              <DatePicker
-                id="location-booking-hourly-date"
-                placeholder="Chọn ngày"
-                format="DD/MM/YYYY"
-                value={hourlyDate}
-                onChange={handleHourlyDateChange}
-                disabledDate={(current) =>
-                  Boolean(current && current < dayjs().startOf("day"))
-                }
-              />
-            </div>
-            <div className="dateField">
-              <label htmlFor="location-booking-hourly-time">Khung giờ</label>
-              <TimePicker.RangePicker
-                id="location-booking-hourly-time"
-                format="HH:mm"
-                minuteStep={30}
-                needConfirm={false}
-                placeholder={["Giờ bắt đầu", "Giờ kết thúc"]}
-                value={hourlyTimes}
-                onChange={handleHourlyTimeChange}
-                disabledTime={(_date, type) => {
-                  const targetDate = hourlyDate ?? dayjs().startOf("day");
-                  if (!targetDate.isSame(dayjs(), "day") || type !== "start") {
-                    return {};
-                  }
-                  const now = dayjs();
-                  return {
-                    disabledHours: () =>
-                      Array.from({ length: now.hour() }, (_, i) => i),
-                    disabledMinutes: (selectedHour: number) =>
-                      selectedHour === now.hour()
-                        ? Array.from({ length: now.minute() }, (_, i) => i)
-                        : [],
-                  };
-                }}
-              />
-              <Text
-                type={
-                  isHourlyDurationValid && isHourlyNotPast
-                    ? "secondary"
-                    : "danger"
-                }
-                style={{ fontSize: 12, display: "block", marginTop: 6 }}
-              >
-                {!isHourlyNotPast
-                  ? "Khung giờ bắt đầu không được ở trong quá khứ"
-                  : `Tối thiểu ${minHours} giờ${bufferMinutes > 0 ? ` • Thời gian dọn phòng đệm ${bufferMinutes} phút` : ""}`}
-              </Text>
-            </div>
+          <Flex vertical gap={8} align="center" style={{ padding: "8px 0" }}>
+            <CalendarOutlined style={{ fontSize: 20, color: "#52525b" }} />
+            <Text type="secondary" style={{ fontSize: 13, textAlign: "center" }}>
+              Chọn ngày hoặc khung giờ ở <strong>Lịch phòng trống</strong> bên trái để xem giá và đặt phòng.
+            </Text>
+            <Button size="small" onClick={scrollToCalendar}>
+              Chọn thời gian ngay
+            </Button>
           </Flex>
         )}
+      </div>
 
-        <Row gutter={16}>
-          <Col span={24}>
-            <div className="widgetField">
-              <label htmlFor="location-booking-rooms">
-                Số {location.type?.typeUnit || "phòng"} muốn đặt:
-              </label>
-              <InputNumber
-                id="location-booking-rooms"
-                min={1}
-                max={maxSelectableRooms}
-                precision={0}
-                value={rooms}
-                onChange={handleRoomsChange}
-              />
-            </div>
-          </Col>
-        </Row>
-
-        <Button
-          className="checkAvailabilityBtn"
-          type="primary"
-          block
-          loading={loading}
-          onClick={() => void handleCheckAvailability()}
-          disabled={!hasValidInput}
-        >
-          Kiểm tra số lượng trống
-        </Button>
-
-        {isSearched && (
-          <>
-            <Text
-              type={availableRooms > 0 ? "success" : "danger"}
-              className="availableRooms"
-              style={{ marginTop: 8 }}
-            >
-              Số lượng còn trống: {availableRooms}
-            </Text>
-
-            {availableRooms === 0 ? (
-              <Text type="danger" style={{ fontSize: 13 }}>
-                Không còn phòng trống trong khoảng thời gian đã chọn.
-              </Text>
-            ) : (
-              <div className="widgetSummary">
-                <div className="row">
-                  <span>Đơn giá:</span>
-                  <strong>{formatMoney(displayBreakdownUnitPrice)}</strong>
-                </div>
-
-                <div className="row">
-                  <span>Thời gian:</span>
-                  <strong>
-                    {displayDurationUnits}{" "}
-                    {bookingType === "HOURLY" ? "giờ" : "đêm"}
-                  </strong>
-                </div>
-
-                <div className="row">
-                  <span>Số lượng:</span>
-                  <strong>
-                    {rooms} {location.type?.typeUnit || "phòng"}
-                  </strong>
-                </div>
-
-                <div className="total">
-                  <span>Tổng cộng</span>
-                  <strong>{formatMoney(displayEstimatedTotal)}</strong>
-                </div>
-
-                <div className="row">
-                  <span>Đặt cọc (15%):</span>
-                  <strong>{formatMoney(displayDepositAmount)}</strong>
-                </div>
-              </div>
-            )}
-            <Tooltip
-              title={
-                isOwner
-                  ? "Chủ phòng không thể đặt phòng của mình"
-                  : isSearched && availableRooms === 0
-                    ? "Không còn phòng trống để đặt"
-                    : ""
-              }
-            >
-              <Button
-                type="primary"
-                block
-                size="large"
-                style={{ marginTop: 12 }}
-                disabled={!canBook}
-                loading={isCreatingBooking}
-                onClick={handleCreateBooking}
-              >
-                Đặt ngay
-              </Button>
-            </Tooltip>
-          </>
-        )}
-
-        <Space align="start" className="cancelNote" style={{ marginTop: 12 }}>
-          <CheckCircleFilled className="icon" />
-          <p>
-            Cọc trước <strong>15%</strong> - Miễn phí hủy phòng trước{" "}
-            <strong>48 giờ</strong> nhận phòng - hoàn tiền <strong>100%</strong>
-            .
-          </p>
-        </Space>
+      {/* Room count synced with calendar */}
+      <Flex
+        justify="space-between"
+        align="center"
+        className="booking-summary-card__rooms"
+      >
+        <Text strong style={{ fontSize: 13 }}>
+          Số phòng muốn đặt
+        </Text>
+        <InputNumber
+          min={1}
+          max={maxRooms}
+          value={rooms}
+          aria-label="Số lượng phòng muốn đặt"
+          onChange={(val) => setRooms(Math.max(1, Number(val) || 1))}
+        />
       </Flex>
+
+      {/* Availability state */}
+      {checking && (
+        <Flex align="center" gap={8} style={{ marginBottom: 12 }}>
+          <Spin size="small" />
+          <Text type="secondary" style={{ fontSize: 13 }}>
+            Đang cập nhật tình trạng phòng...
+          </Text>
+        </Flex>
+      )}
+
+      {checkError && (
+        <Alert
+          type="error"
+          showIcon
+          title={checkError}
+          style={{ marginBottom: 12 }}
+        />
+      )}
+
+      {!checking && !checkError && hasValidRange && isSearched && (
+        <div
+          className={`booking-summary-card__availability ${
+            availableRooms >= rooms ? "is-ok" : "is-full"
+          }`}
+        >
+          {availableRooms >= rooms ? (
+            <>
+              <CheckCircleFilled />
+              <span>Số lượng còn trống: {availableRooms}</span>
+            </>
+          ) : (
+            <>
+              <CloseCircleFilled />
+              <span>
+                {availableRooms === 0
+                  ? "Đã hết phòng trong khung thời gian này"
+                  : `Chỉ còn ${availableRooms} phòng trống`}
+              </span>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* Primary Rose CTA */}
+      <Button
+        type="primary"
+        size="large"
+        block
+        loading={isCreatingBooking}
+        disabled={!isBookable}
+        onClick={() => void handleBookNow()}
+        className="booking-summary-card__cta"
+      >
+        {isOwner ? "Không thể tự đặt cơ sở của mình" : "Đặt ngay"}
+      </Button>
+
+      <Text
+        type="secondary"
+        style={{ display: "block", textAlign: "center", fontSize: 12, marginTop: 8 }}
+      >
+        Bạn chưa bị tính phí ngay — giữ chỗ an toàn trong 10 phút
+      </Text>
+
+      {/* Price Breakdown */}
+      {hasValidRange && (
+        <>
+          <Divider style={{ margin: "16px 0" }} />
+          <Flex vertical gap={10}>
+            <Flex justify="space-between">
+              <Text type="secondary">
+                {formatVnd(displayUnitPrice)} × {displayUnits}{" "}
+                {activeMode === "HOURLY" ? "giờ" : "đêm"} × {rooms} phòng
+              </Text>
+              <Text className="tabular-nums">{formatVnd(displayTotal)}</Text>
+            </Flex>
+            <Flex justify="space-between">
+              <Text strong>Tổng tiền</Text>
+              <Text strong className="tabular-nums" style={{ fontSize: 16 }}>
+                {formatVnd(displayTotal)}
+              </Text>
+            </Flex>
+            <Flex justify="space-between" className="booking-summary-card__deposit">
+              <Text strong style={{ color: "#e11d48" }}>
+                Đặt cọc giữ chỗ (15%)
+              </Text>
+              <Text strong className="tabular-nums" style={{ color: "#e11d48" }}>
+                {formatVnd(displayDeposit)}
+              </Text>
+            </Flex>
+          </Flex>
+        </>
+      )}
     </Card>
   );
 };

@@ -39,7 +39,7 @@ export const MockModeBanner = () => {
             type="primary"
             icon={<ExperimentOutlined />}
             onClick={() => setCollapsed(false)}
-            style={{ backgroundColor: "#0f766e", borderColor: "#0f766e" }}
+            style={{ backgroundColor: "#18181b", borderColor: "#18181b" }}
           >
             Mock Mode
           </Button>
@@ -92,7 +92,7 @@ export const MockModeBanner = () => {
       <Space size={8} wrap>
         <Tag
           icon={<ExperimentOutlined />}
-          color="#f97316"
+          color="#e11d48"
           style={{ margin: 0, fontWeight: 600, border: "none" }}
         >
           MOCK MODE
@@ -108,7 +108,7 @@ export const MockModeBanner = () => {
           size="small"
           icon={<UserOutlined />}
           onClick={handleDemoLogin}
-          style={{ background: "#0f766e", color: "#fff", borderColor: "#0f766e" }}
+          style={{ background: "#e11d48", color: "#fff", borderColor: "#e11d48" }}
         >
           Demo Customer
         </Button>

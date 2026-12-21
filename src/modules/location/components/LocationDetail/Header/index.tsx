@@ -55,23 +55,12 @@ export const LocationDetailHeader = ({
   };
 
   return (
-    <div className="hotelHeader">
-      <h1>{location.name}</h1>
-      <p className="description">{location.description}</p>
-      <div className="meta">
-        <div className="ratingBadge">
-          <Rate disabled defaultValue={1} count={1} className="rateStar" />
-          <span className="score">
-            {Number(location.averageRating).toFixed(1)}
-          </span>
-        </div>
-        <div className="divider" />
-        <span className="locationText">
-          <EnvironmentOutlined /> {location.address?.fullAddress}
-        </span>
-        <Space className="actions">
+    <header className="hotelHeader">
+      <div className="hotelHeader__top">
+        <h1>{location.name}</h1>
+        <Space className="actions" size={8}>
           <Button
-            shape="circle"
+            type="text"
             aria-label={liked ? "Bỏ yêu thích" : "Thêm vào yêu thích"}
             icon={
               liked ? <HeartFilled className="heartRed" /> : <HeartOutlined />
@@ -79,15 +68,34 @@ export const LocationDetailHeader = ({
             loading={isTogglingFavourite}
             disabled={isTogglingFavourite}
             onClick={handleToggleFavourite}
-          />
+            className="hotelHeader__actionBtn"
+          >
+            {liked ? "Đã lưu" : "Lưu"}
+          </Button>
           <Button
-            shape="circle"
+            type="text"
             aria-label="Chia sẻ địa điểm"
             icon={<ShareAltOutlined />}
             onClick={() => void handleShare()}
-          />
+            className="hotelHeader__actionBtn"
+          >
+            Chia sẻ
+          </Button>
         </Space>
       </div>
-    </div>
+
+      <div className="meta">
+        <div className="ratingBadge">
+          <Rate disabled defaultValue={1} count={1} className="rateStar" />
+          <span className="score tabular-nums">
+            {Number(location.averageRating).toFixed(1)}
+          </span>
+        </div>
+        <div className="divider" />
+        <span className="locationText">
+          <EnvironmentOutlined /> {location.address?.fullAddress}
+        </span>
+      </div>
+    </header>
   );
 };
