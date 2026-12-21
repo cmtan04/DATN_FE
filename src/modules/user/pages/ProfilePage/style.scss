@@ -2,360 +2,156 @@
 
 // ── Page shell ───────────────────────────────────────────────────────────────
 .profile-page {
-  min-height: 100vh;
+  min-height: calc(100vh - 64px);
   background: $background;
 }
 
-// ── Hero banner ──────────────────────────────────────────────────────────────
+// ── Clean minimalist header ──────────────────────────────────────────────────
 .profile-hero {
-  background: $primary;
-  position: relative;
-  overflow: hidden;
-  padding: 48px 24px 80px;
-
-  &::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: url("https://images.unsplash.com/photo-1561501900-3701fa6a0864?w=1400&h=400&fit=crop&auto=format")
-      center / cover no-repeat;
-    opacity: 0.12;
-  }
+  background: $card;
+  border-bottom: 1px solid $border;
+  padding: 32px 24px;
 
   &__inner {
-    position: relative;
-    max-width: 1100px;
+    max-width: 1080px;
     margin: 0 auto;
     display: flex;
-    align-items: flex-end;
-    gap: 28px;
+    align-items: center;
+    gap: 24px;
     flex-wrap: wrap;
   }
 
   &__avatar-wrap {
-    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
     flex-shrink: 0;
+  }
 
-    .edit-avatar-btn {
-      position: absolute;
-      bottom: 4px;
-      right: 4px;
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      background: $accent;
-      border: none;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
+  &__avatar-upload {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: $muted-fg;
+    cursor: pointer;
+    transition: color 180ms ease;
+
+    &:hover {
       color: $foreground;
-      font-size: 13px;
-      transition: transform 0.2s;
+    }
 
-      &:hover {
-        transform: scale(1.1);
-      }
+    &.is-loading {
+      cursor: not-allowed;
+      opacity: 0.6;
     }
   }
 
   &__info {
     flex: 1;
+    min-width: 220px;
 
     h1 {
       font-family: $font-display;
-      font-size: clamp(1.6rem, 3vw, 2.2rem);
+      font-size: clamp(1.4rem, 2.5vw, 1.85rem);
       font-weight: 700;
-      color: #fff;
-      margin: 0 0 6px;
-    }
-
-    .profile-hero__email {
-      font-family: $font-body;
-      font-size: 0.9rem;
-      color: rgba(255, 255, 255, 0.72);
-      margin: 0 0 14px;
+      letter-spacing: -0.02em;
+      color: $foreground;
+      margin: 0 0 4px;
     }
   }
 
-  &__stats {
+  &__email {
+    font-family: $font-body;
+    font-size: 0.92rem;
+    color: $muted-fg;
+    margin: 0 0 10px;
+  }
+
+  &__tags {
     display: flex;
-    gap: 32px;
-    margin-top: 8px;
+    align-items: center;
+    gap: 8px;
     flex-wrap: wrap;
   }
 
-  &__stat {
-    text-align: center;
-
-    .stat-val {
-      font-family: $font-display;
-      font-size: 1.5rem;
-      font-weight: 700;
-      color: $accent;
-      display: block;
-    }
-
-    .stat-lbl {
-      font-family: $font-body;
-      font-size: 0.75rem;
-      color: rgba(255, 255, 255, 0.6);
-      display: block;
-      margin-top: 2px;
-    }
+  &__actions {
+    flex-shrink: 0;
   }
 }
 
-// ── Content ──────────────────────────────────────────────────────────────────
+// ── 2-column content ─────────────────────────────────────────────────────────
 .profile-content {
-  max-width: 1100px;
-  margin: -40px auto 64px;
+  max-width: 1080px;
+  margin: 28px auto 64px;
   padding: 0 24px;
-  position: relative;
-  z-index: 2;
   display: grid;
-  grid-template-columns: 260px 1fr;
+  grid-template-columns: 260px minmax(0, 1fr);
   gap: 24px;
   align-items: start;
 
   @media (max-width: #{$bp-lg}) {
     grid-template-columns: 1fr;
-    margin-top: -28px;
+    margin-top: 20px;
   }
 }
 
 // ── Side nav ─────────────────────────────────────────────────────────────────
 .profile-sidenav {
   background: $card;
-  border-radius: $radius-xl;
+  border-radius: $radius-lg;
   border: 1px solid $border;
   overflow: hidden;
   box-shadow: $shadow-card;
 
   &__item {
+    width: 100%;
+    border: none;
+    background: transparent;
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 14px 20px;
+    padding: 14px 18px;
     cursor: pointer;
     font-family: $font-body;
-    font-size: 0.9rem;
+    font-size: 0.92rem;
+    font-weight: 500;
     color: $muted-fg;
     border-left: 3px solid transparent;
-    transition: all 0.2s;
+    text-align: left;
+    transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
 
     &:hover {
       background: $secondary;
-      color: $primary;
+      color: $foreground;
     }
 
-    &.active {
-      background: $secondary;
-      color: $primary;
+    &.is-active {
+      background: #fff1f2;
+      color: $accent;
+      border-left-color: $accent;
       font-weight: 600;
-      border-left-color: $primary;
-    }
-
-    .nav-icon {
-      font-size: 17px;
-      flex-shrink: 0;
     }
   }
 
-  &__divider {
-    height: 1px;
-    background: $border;
-    margin: 4px 0;
+  &__upgrade {
+    padding: 14px 16px;
+    border-top: 1px solid $border;
+    background: $background;
   }
 }
 
-// ── Panel card ───────────────────────────────────────────────────────────────
+// ── Right content card ───────────────────────────────────────────────────────
 .profile-panel {
   background: $card;
-  border-radius: $radius-xl;
+  border-radius: $radius-lg;
   border: 1px solid $border;
   box-shadow: $shadow-card;
-  overflow: hidden;
+  padding: 24px 28px;
 
-  &__header {
-    padding: 24px 28px 0;
-    border-bottom: 1px solid $border;
-    margin-bottom: 0;
-
-    h2 {
-      font-family: $font-display;
-      font-size: 1.25rem;
-      font-weight: 700;
-      color: $foreground;
-      margin: 0 0 4px;
-    }
-
-    p {
-      font-family: $font-body;
-      font-size: 0.85rem;
-      color: $muted-fg;
-      margin: 0 0 20px;
-    }
-  }
-
-  &__body {
-    padding: 28px;
-  }
-}
-
-// ── Form overrides ───────────────────────────────────────────────────────────
-.profile-form {
-  .ant-form-item-label > label {
-    font-family: $font-body !important;
-    font-size: 0.78rem !important;
-    font-weight: 600 !important;
-    color: $muted-fg !important;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-  }
-
-  .ant-input,
-  .ant-input-affix-wrapper,
-  .ant-select-selector,
-  .ant-picker {
-    border-radius: $radius-md !important;
-    background: #f5f3ef !important;
-    border-color: transparent !important;
-    font-family: $font-body !important;
-
-    &:hover {
-      border-color: $primary !important;
-    }
-  }
-
-  .ant-input-affix-wrapper:focus-within {
-    border-color: $primary !important;
-    box-shadow: 0 0 0 2px rgba(11, 61, 107, 0.1) !important;
-  }
-
-  .form-row-2 {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
-
-    @media (max-width: #{$bp-sm}) {
-      grid-template-columns: 1fr;
-    }
-  }
-
-  .form-row-3 {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: 16px;
-
-    @media (max-width: #{$bp-md}) {
-      grid-template-columns: 1fr 1fr;
-    }
-    @media (max-width: #{$bp-sm}) {
-      grid-template-columns: 1fr;
-    }
-  }
-
-  .section-label {
-    font-family: $font-body;
-    font-size: 0.78rem;
-    font-weight: 700;
-    color: $muted-fg;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    margin: 24px 0 16px;
-    padding-bottom: 8px;
-    border-bottom: 1px solid $border;
-  }
-}
-
-// ── Action bar ───────────────────────────────────────────────────────────────
-.profile-action-bar {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 12px;
-  padding: 20px 28px;
-  border-top: 1px solid $border;
-  background: #fafaf8;
-}
-
-// ── Notification toggles ─────────────────────────────────────────────────────
-.notif-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-
-  &__item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 16px 0;
-    border-bottom: 1px solid $border;
-
-    &:last-child {
-      border-bottom: none;
-    }
-  }
-
-  &__left {
-    .notif-title {
-      font-family: $font-body;
-      font-size: 0.92rem;
-      font-weight: 600;
-      color: $foreground;
-      margin: 0 0 2px;
-    }
-
-    .notif-desc {
-      font-family: $font-body;
-      font-size: 0.8rem;
-      color: $muted-fg;
-      margin: 0;
-    }
-  }
-}
-
-// ── Password section ─────────────────────────────────────────────────────────
-.password-strength {
-  height: 4px;
-  border-radius: 2px;
-  background: $muted;
-  margin-top: 6px;
-  overflow: hidden;
-
-  &__bar {
-    height: 100%;
-    border-radius: 2px;
-    transition:
-      width 0.3s,
-      background 0.3s;
-  }
-}
-
-// ── Tier badge ───────────────────────────────────────────────────────────────
-.tier-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 12px;
-  border-radius: 999px;
-  font-family: $font-body;
-  font-size: 0.78rem;
-  font-weight: 700;
-
-  &.gold {
-    background: linear-gradient(135deg, #f6d365, #fda085);
-    color: #7a4600;
-  }
-
-  &.silver {
-    background: #e8e8e8;
-    color: #555;
-  }
-
-  &.platinum {
-    background: linear-gradient(135deg, #a1c4fd, #c2e9fb);
-    color: #1a3a5c;
+  @media (max-width: #{$bp-sm}) {
+    padding: 20px 18px;
   }
 }

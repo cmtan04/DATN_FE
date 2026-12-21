@@ -4,13 +4,14 @@ import { UserAvatar } from "@/shared/components/UserAvatar";
 import {
   UserOutlined,
   LockOutlined,
-  TrophyOutlined,
   HistoryOutlined,
   CameraOutlined,
+  ShopOutlined,
 } from "@ant-design/icons";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ROUTER_PATH } from "@/app/router/routes";
 import { useAuth } from "@/shared/hooks/useAuth";
+import { useAuthModalStore } from "@/shared/stores/authModal.store";
 import { uploadImageWithSignature } from "@/shared/services/upload.service";
 import { extractApiErrorMessage } from "@/shared/utils/api-error";
 import { resolveMediaUrl } from "@/shared/utils/media";
@@ -21,7 +22,6 @@ import {
 import "./style.scss";
 import { PersonalInfoForm } from "../../components/PersonalInfoForm";
 import { ChangePasswordForm } from "../../components/ChangePasswordForm";
-import { OwnerUpgradeSection } from "../../components/OwnerUpgradeSection";
 import { useUpdateCurrentUser } from "../../hooks/useUpdateCurrentUser";
 
 type NavKey = "info" | "password";
@@ -64,6 +64,7 @@ export function ProfilePage() {
   const [activeNav, setActiveNav] = useState<NavKey>("info");
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const { user } = useAuth();
+  const openAuthModal = useAuthModalStore((s) => s.openAuthModal);
   const { updateCurrentUser } = useUpdateCurrentUser();
   const { message } = AntdApp.useApp();
   const navigate = useNavigate();
@@ -71,14 +72,9 @@ export function ProfilePage() {
 
   useEffect(() => {
     if (location.hash === "#owner-upgrade") {
-      document.getElementById("owner-upgrade")?.scrollIntoView?.({
-        behavior: "smooth",
-      });
+      openAuthModal("owner-upgrade");
     }
-  }, [location.hash]);
-
-  const effectiveNav: NavKey =
-    location.hash === "#owner-upgrade" ? "info" : activeNav;
+  }, [location.hash, openAuthModal]);
 
   const roleName = getRoleLabel(user?.userRole);
   const ownerStatusLabel = getOwnerStatusLabel(user?.ownerRequestStatus);
@@ -119,28 +115,21 @@ export function ProfilePage() {
 
   return (
     <div className="profile-page">
-      <div className="profile-hero">
+      <header className="profile-hero">
         <div className="profile-hero__inner">
           <div className="profile-hero__avatar-wrap">
             <UserAvatar
               fullName={user?.profile?.fullName}
               src={avatarSrc}
-              size={96}
+              size={84}
               style={{
-                border: "3px solid rgba(255,255,255,0.4)",
+                border: "2px solid #e4e4e7",
               }}
             />
             <label
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 4,
-                marginTop: 8,
-                fontSize: 12,
-                color: "#fff",
-                cursor: isUploadingAvatar ? "not-allowed" : "pointer",
-                opacity: isUploadingAvatar ? 0.65 : 1,
-              }}
+              className={`profile-hero__avatar-upload${
+                isUploadingAvatar ? " is-loading" : ""
+              }`}
             >
               <CameraOutlined />
               <span>{isUploadingAvatar ? "Đang tải..." : "Đổi ảnh"}</span>
@@ -148,87 +137,82 @@ export function ProfilePage() {
                 type="file"
                 aria-label="Tải ảnh đại diện"
                 accept="image/jpeg,image/png,image/webp"
+                hidden
                 disabled={isUploadingAvatar}
-                onChange={handleAvatarChange}
-                style={{ display: "none" }}
+                onChange={(e) => void handleAvatarChange(e)}
               />
             </label>
           </div>
 
           <div className="profile-hero__info">
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 12,
-                flexWrap: "wrap",
-              }}
-            >
-              <h1>{user?.profile?.fullName}</h1>
-              {user ? (
-                <span className="tier-badge gold">
-                  <TrophyOutlined /> {roleName}
-                </span>
-              ) : null}
-              {ownerStatusLabel ? <Tag color="gold">{ownerStatusLabel}</Tag> : null}
+            <h1>{user?.profile?.fullName || "Tài khoản của bạn"}</h1>
+            <p className="profile-hero__email">{user?.email}</p>
+            <div className="profile-hero__tags">
+              <Tag color="default" style={{ margin: 0, fontWeight: 600 }}>
+                {roleName}
+              </Tag>
+              {ownerStatusLabel && (
+                <Tag
+                  color={
+                    user?.ownerRequestStatus === OWNER_REQUEST_STATUS.PENDING
+                      ? "processing"
+                      : "error"
+                  }
+                  style={{ margin: 0, fontWeight: 600 }}
+                >
+                  {ownerStatusLabel}
+                </Tag>
+              )}
             </div>
-
-            {user?.email ? (
-              <div style={{ color: "rgba(255,255,255,0.85)", marginTop: 6 }}>
-                {user.email}
-              </div>
-            ) : null}
           </div>
 
-          <div
-            style={{
-              marginLeft: "auto",
-              display: "flex",
-              gap: 10,
-              flexShrink: 0,
-            }}
-          >
+          <div className="profile-hero__actions">
             <Button
               icon={<HistoryOutlined />}
-              ghost
               onClick={() => navigate(ROUTER_PATH.USER_BOOKINGS)}
             >
               Lịch sử đặt phòng
             </Button>
           </div>
         </div>
-      </div>
+      </header>
 
       <div className="profile-content">
-        <nav className="profile-sidenav">
-          {navItems.map((item, idx) => (
-            <div key={item.key}>
-              <div
-                className={`profile-sidenav__item ${effectiveNav === item.key ? "active" : ""}`}
-                onClick={() => {
-                  setActiveNav(item.key);
-                  if (location.hash) {
-                    navigate(location.pathname, { replace: true });
-                  }
-                }}
-              >
-                <span className="nav-icon">{item.icon}</span>
-                {item.label}
-              </div>
-              {idx === 0 && <div className="profile-sidenav__divider" />}
-            </div>
+        <aside className="profile-sidenav">
+          {navItems.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              className={`profile-sidenav__item${
+                activeNav === item.key ? " is-active" : ""
+              }`}
+              onClick={() => setActiveNav(item.key)}
+            >
+              {item.icon}
+              <span>{item.label}</span>
+            </button>
           ))}
-        </nav>
 
-        <div className="profile-panel">
-          {effectiveNav === "info" && (
-            <>
-              <PersonalInfoForm user={user} />
-              <OwnerUpgradeSection user={user} />
-            </>
+          {user?.userRole === USER_ROLE.USER && (
+            <div className="profile-sidenav__upgrade">
+              <Button
+                block
+                icon={<ShopOutlined />}
+                onClick={() => openAuthModal("owner-upgrade")}
+              >
+                Đăng ký làm chủ nhà
+              </Button>
+            </div>
           )}
-          {effectiveNav === "password" && <ChangePasswordForm />}
-        </div>
+        </aside>
+
+        <main className="profile-panel">
+          {activeNav === "info" ? (
+            <PersonalInfoForm user={user} />
+          ) : (
+            <ChangePasswordForm />
+          )}
+        </main>
       </div>
     </div>
   );
