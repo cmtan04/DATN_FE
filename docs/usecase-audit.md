@@ -1,8 +1,8 @@
 # Use-Case-by-Use-Case Audit — Desktop Web Portal (`fe-datn`)
 
 - **Repository**: `CODE/fe-datn`
-- **Audit Date**: `2026-12-21` (UC-04 Completed; branch `004-uc04-portal-booking-payment-v2`)
-- **Mock Mode**: `VITE_USE_MOCK=false` (verified `npm run lint` `0`, `npm run build` `0`, `npm test` `26/26` files / `74/74` tests, mocked UC-04 E2E `2/2`, live full-stack UC-04 E2E `1/1`)
+- **Audit Date**: `2026-12-21` (UC-05.1 Completed; branch `005-uc05-portal-qr-ticket`)
+- **Mock Mode**: `VITE_USE_MOCK=false`
 - **Branch / Spec Note**: Branch `004-uc04-portal-booking-payment` has zero UC-04 code yet; untracked `specs/004-uc04-portal-booking-payment/tasks.md` lists `T001`–`T022` all pending.
 - **Reference Specs**:
   - `Báo cáo/Tuần 4/Tuan_04_Phan_tich_yeu_cau_SRS.md` (§4, `UC-01.1`–`UC-10.4`)
@@ -13,9 +13,9 @@
 
 | Status | Count | Use Cases |
 | :--- | :---: | :--- |
-| **`PASS`** | **20** | `UC-01.1`–`UC-01.7`, `UC-02.1`–`UC-02.3`, `UC-03.1`–`UC-03.5`, `UC-04.1`–`UC-04.5` |
+| **`PASS`** | **21** | `UC-01.1`–`UC-01.7`, `UC-02.1`–`UC-02.3`, `UC-03.1`–`UC-03.5`, `UC-04.1`–`UC-04.5`, `UC-05.1` |
 | **`PARTIAL`** | **3** | `UC-06.1`, `UC-06.2`, `UC-06.3` |
-| **`MISMATCH`** | **1** | `UC-05.1` |
+| **`MISMATCH`** | **0** | — |
 | **`MISSING`** | **0** | — |
 | **`N/A`** | **22** | `UC-02.4`, `UC-05.2`, `UC-05.3`, `UC-06.4`, `UC-07.1`–`UC-07.7`, `UC-08.1`–`UC-08.3`, `UC-09.1`–`UC-09.4`, `UC-10.1`–`UC-10.4` |
 | **Total** | **46** | `UC-01.1` – `UC-10.4` (24 Portal-applicable) |
@@ -125,10 +125,10 @@ Standalone routes (`/signin`, `/signup`, `/forgot-password`, `/register-owner`, 
 ## UC-05: Xác thực nhận và trả phòng (Check-in / Check-out)
 
 ### `UC-05.1`: Xem / xuất trình vé điện tử QR
-- **Status**: `[MISMATCH]` *(UI finalized; blocked on BE UC-05)*
-- **UI Finalized**: `DigitalQrTicketModal/index.tsx` + `"Xem vé QR"` button in `BookingCard/index.tsx:195-202`.
-- **Remaining Work**: Replace fabricated `STH-QR.${booking.bookingCode}` token (`BookingCard:237-254`) with real `GET /booking/:bookingCode/ticket`; handle loading/error/non-`CONFIRMED` (`Alt 1a`); fix `guestCount` (currently passing `roomNumber`); expose `"Xem vé QR"` in `BookingDetailModal` & `PaymentCheckoutResult`; add unit + mocked/live E2E.
-- **Gap Ref**: `FE-04`.
+- **Status**: `[PASS]`
+- **Details**: Removed fabricated `STH-QR.*` token from `BookingCard`, `portalMockAdapter`, and `fixtures`; `DigitalQrTicketModal` fetches `GET /booking/:bookingCode/ticket`, handles loading/error/retry without fake QR, renders real `STH1.*` `QRCodeSVG` with accurate `roomNumber` and `guest.fullName`; added `BookingStatus.CHECKED_IN = 5`, `"Xem vé QR"` on `CONFIRMED` & `CHECKED_IN` (cancel hidden on `CHECKED_IN`), plus `"Xem vé QR"` on `BookingDetailModal` & `PaymentCheckoutResult`.
+- **Verification (`2026-12-21`)**: `DigitalQrTicketModal/index.test.tsx`, mocked `e2e/uc05-qr-ticket.spec.ts`, live full-stack `e2e/uc05-qr-ticket-live.spec.ts` (`1.9s`), Independent Spec Reviewer blocker (`portalMockAdapter`/`fixtures`) resolved.
+- **Gap Ref**: Resolved (`FE-04`).
 
 ### `UC-05.2` & `UC-05.3`: Quét QR Check-in / Xác nhận Check-out
 - **Status**: `[N/A]` (Web CMS Owner only)

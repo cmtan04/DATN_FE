@@ -1,46 +1,117 @@
-import { Modal, Tag, Typography, Descriptions, Space, Button } from "antd";
+import { useCallback, useEffect, useState } from "react";
+import { Alert, Button, Descriptions, Modal, Space, Spin, Tag, Typography } from "antd";
 import { QRCodeSVG } from "qrcode.react";
 import {
   CheckCircleOutlined,
   CopyOutlined,
+  ReloadOutlined,
   SafetyCertificateOutlined,
 } from "@ant-design/icons";
+import {
+  BOOKING_STATUS,
+  fetchBookingTicket,
+  type BookingTicketResponse,
+} from "@shared/services/bookingHistory";
+import { formatDate, formatDateTime } from "../../utils/booking.utils";
 
 const { Text, Title } = Typography;
 
-export interface DigitalQrTicketData {
-  bookingCode: string;
-  locationName: string;
-  locationAddress?: string;
-  checkInDate?: string;
-  checkOutDate?: string;
-  guestCount?: number;
-  status?: string;
-  qrToken: string;
-}
-
 interface DigitalQrTicketModalProps {
   open: boolean;
-  ticket: DigitalQrTicketData | null;
+  bookingCode: string | null;
   onClose: () => void;
 }
 
+const getTicketStatusMeta = (status: number) => {
+  if (status === BOOKING_STATUS.CHECKED_IN) {
+    return { label: "Đã nhận phòng", color: "cyan" as const };
+  }
+  return { label: "Đã xác nhận", color: "success" as const };
+};
+
 export const DigitalQrTicketModal = ({
   open,
-  ticket,
+  bookingCode,
   onClose,
 }: DigitalQrTicketModalProps) => {
+  const [ticket, setTicket] = useState<BookingTicketResponse | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+
+  const handleRetry = useCallback(() => {
+    setAttempt((prev) => prev + 1);
+  }, []);
+
+  useEffect(() => {
+    if (!open || !bookingCode) return;
+
+    const controller = new AbortController();
+    let active = true;
+
+    const load = async () => {
+      setLoading(true);
+      setErrorMsg(null);
+      setTicket(null);
+      try {
+        const data = await fetchBookingTicket(bookingCode, controller.signal);
+        if (!active) return;
+        setTicket(data);
+      } catch (err) {
+        if (!active || controller.signal.aborted) return;
+        const msg =
+          (err as { response?: { data?: { message?: string | string[] } } })
+            ?.response?.data?.message;
+        setErrorMsg(
+          Array.isArray(msg)
+            ? msg.join("; ")
+            : typeof msg === "string" && msg.trim()
+              ? msg
+              : "Không thể tải vé điện tử QR. Vui lòng thử lại.",
+        );
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    void load();
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [open, bookingCode, attempt]);
+
   const handleCopyCode = () => {
-    if (!ticket) return;
-    void navigator.clipboard?.writeText(ticket.bookingCode);
+    const code = ticket?.bookingCode || bookingCode;
+    if (!code) return;
+    void navigator.clipboard?.writeText(code);
   };
+
+  const isHourly = ticket?.bookingType === "HOURLY";
+  const checkInText = ticket
+    ? isHourly
+      ? formatDateTime(ticket.startTime ?? ticket.startDate ?? "")
+      : formatDate(ticket.startDate ?? "")
+    : "";
+  const checkOutText = ticket
+    ? isHourly
+      ? formatDateTime(ticket.endTime ?? ticket.endDate ?? "")
+      : formatDate(ticket.endDate ?? "")
+    : "";
+  const statusMeta = ticket ? getTicketStatusMeta(ticket.status) : null;
 
   return (
     <Modal
       open={open}
       onCancel={onClose}
       footer={[
-        <Button key="copy" icon={<CopyOutlined />} onClick={handleCopyCode}>
+        <Button
+          key="copy"
+          icon={<CopyOutlined />}
+          disabled={!ticket && !bookingCode}
+          onClick={handleCopyCode}
+        >
           Sao chép mã đơn
         </Button>,
         <Button
@@ -60,25 +131,44 @@ export const DigitalQrTicketModal = ({
       }
       centered
       width={440}
+      destroyOnHidden
     >
-      {ticket && (
+      {loading ? (
+        <div style={{ textAlign: "center", padding: "36px 0" }}>
+          <Spin size="large" />
+          <Text type="secondary" style={{ display: "block", marginTop: 12 }}>
+            Đang tải vé điện tử ký số...
+          </Text>
+        </div>
+      ) : errorMsg ? (
+        <div style={{ padding: "16px 0" }}>
+          <Alert type="error" showIcon message={errorMsg} />
+          <div style={{ textAlign: "center", marginTop: 16 }}>
+            <Button icon={<ReloadOutlined />} onClick={handleRetry}>
+              Thử lại
+            </Button>
+          </div>
+        </div>
+      ) : ticket ? (
         <div style={{ textAlign: "center", paddingTop: 8 }}>
-          <Tag
-            icon={<CheckCircleOutlined />}
-            color="success"
-            style={{ marginBottom: 12, padding: "2px 10px", fontWeight: 600 }}
-          >
-            {ticket.status || "CONFIRMED"}
-          </Tag>
+          {statusMeta ? (
+            <Tag
+              icon={<CheckCircleOutlined />}
+              color={statusMeta.color}
+              style={{ marginBottom: 12, padding: "2px 10px", fontWeight: 600 }}
+            >
+              {statusMeta.label}
+            </Tag>
+          ) : null}
 
           <Title level={5} style={{ margin: "0 0 4px", color: "#09090b" }}>
-            {ticket.locationName}
+            {ticket.location.name}
           </Title>
-          {ticket.locationAddress && (
+          {ticket.location.address ? (
             <Text style={{ color: "#52525b", display: "block", marginBottom: 16 }}>
-              {ticket.locationAddress}
+              {ticket.location.address}
             </Text>
-          )}
+          ) : null}
 
           <div
             style={{
@@ -91,7 +181,7 @@ export const DigitalQrTicketModal = ({
             }}
           >
             <QRCodeSVG
-              value={ticket.qrToken}
+              value={ticket.qrTicketToken}
               size={200}
               level="H"
               bgColor="#ffffff"
@@ -110,21 +200,22 @@ export const DigitalQrTicketModal = ({
                 {ticket.bookingCode}
               </Text>
             </Descriptions.Item>
-            {ticket.checkInDate && (
+            <Descriptions.Item label="Khách đặt phòng">
+              {ticket.guest.fullName}
+            </Descriptions.Item>
+            {checkInText ? (
               <Descriptions.Item label="Nhận phòng">
-                <Text className="tabular-nums">{ticket.checkInDate}</Text>
+                <Text className="tabular-nums">{checkInText}</Text>
               </Descriptions.Item>
-            )}
-            {ticket.checkOutDate && (
+            ) : null}
+            {checkOutText ? (
               <Descriptions.Item label="Trả phòng">
-                <Text className="tabular-nums">{ticket.checkOutDate}</Text>
+                <Text className="tabular-nums">{checkOutText}</Text>
               </Descriptions.Item>
-            )}
-            {ticket.guestCount !== undefined && (
-              <Descriptions.Item label="Số khách">
-                {ticket.guestCount} khách
-              </Descriptions.Item>
-            )}
+            ) : null}
+            <Descriptions.Item label="Số phòng">
+              <Text className="tabular-nums">{ticket.roomNumber} phòng</Text>
+            </Descriptions.Item>
           </Descriptions>
 
           <Text
@@ -139,7 +230,7 @@ export const DigitalQrTicketModal = ({
             thủ tục Check-in.
           </Text>
         </div>
-      )}
+      ) : null}
     </Modal>
   );
 };

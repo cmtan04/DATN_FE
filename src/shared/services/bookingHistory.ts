@@ -6,7 +6,47 @@ export const BOOKING_STATUS = {
   CONFIRMED: 2,
   CANCELLED: 3,
   COMPLETED: 4,
+  CHECKED_IN: 5,
 } as const;
+
+export interface BookingTicketResponse {
+  bookingId: number;
+  bookingCode: string;
+  qrTicketToken: string;
+  status: number;
+  bookingType: "HOURLY" | "NIGHTLY";
+  startDate: string | null;
+  endDate: string | null;
+  startTime: string | null;
+  endTime: string | null;
+  roomNumber: number;
+  totalAmount: number;
+  depositAmount: number;
+  checkedInAt: string | null;
+  checkedOutAt: string | null;
+  location: {
+    id: number;
+    name: string;
+    address: string;
+  };
+  guest: {
+    id: number;
+    fullName: string;
+    phoneNumber: string | null;
+    email: string;
+  };
+}
+
+export async function fetchBookingTicket(
+  bookingCode: string,
+  signal?: AbortSignal,
+): Promise<BookingTicketResponse> {
+  const { data } = await axiosClient.get<BookingTicketResponse>(
+    `/booking/${encodeURIComponent(bookingCode)}/ticket`,
+    { signal },
+  );
+  return data;
+}
 
 export const PAYMENT_STATUS_CODE = {
   UNPAID: 0,

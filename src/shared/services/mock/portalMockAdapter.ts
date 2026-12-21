@@ -99,7 +99,7 @@ export const triggerMockPaymentSuccess = (bookingCode?: string) => {
     target.paymentStatus = "PAID";
     target.qrTicketToken =
       target.qrTicketToken ||
-      `STH-QR.${btoa(JSON.stringify({ bookingCode: target.bookingCode, locationId: target.locationId })).replace(/=/g, "")}.MOCKSIG`;
+      `STH1.${btoa(JSON.stringify({ v: 1, bid: target.id, code: target.bookingCode })).replace(/=/g, "")}.MOCKSIG`;
     writeState(state);
   }
 
@@ -490,20 +490,49 @@ export const portalMockAdapter: AxiosAdapter = async (config) => {
 
   const ticketMatch = path.match(/^\/booking\/([^/]+)\/ticket$/);
   if (ticketMatch && method === "get") {
-    const code = ticketMatch[1];
+    const code = decodeURIComponent(ticketMatch[1]);
     const found = state.bookings.find((b) => b.bookingCode === code);
     if (!found) throw makeError(config, 404, "Không tìm thấy vé điện tử.");
+    const statusMap: Record<string, number> = {
+      CREATED: 0,
+      PENDING_PAYMENT: 1,
+      CONFIRMED: 2,
+      CANCELLED: 3,
+      COMPLETED: 4,
+      CHECKED_IN: 5,
+    };
+    const numericStatus = statusMap[found.status] ?? 2;
+    if (numericStatus !== 2 && numericStatus !== 5) {
+      throw makeError(config, 400, "Đơn đặt phòng chưa đủ điều kiện xuất vé QR.");
+    }
     return makeResponse(config, {
+      bookingId: found.id,
       bookingCode: found.bookingCode,
-      locationName: found.locationName,
-      locationAddress: found.locationAddress,
-      status: found.status,
-      qrToken:
+      qrTicketToken:
         found.qrTicketToken ||
-        `STH-QR.${btoa(JSON.stringify({ bookingCode: found.bookingCode })).replace(/=/g, "")}.MOCKSIG`,
-      checkInDate: found.checkInDate,
-      checkOutDate: found.checkOutDate,
-      guestCount: found.guestCount,
+        `STH1.${btoa(JSON.stringify({ v: 1, bid: found.id, code: found.bookingCode })).replace(/=/g, "")}.MOCKSIG`,
+      status: numericStatus,
+      bookingType: found.bookingType === "HOURLY" ? "HOURLY" : "NIGHTLY",
+      startDate: found.checkInDate ?? null,
+      endDate: found.checkOutDate ?? null,
+      startTime: found.startTime ?? null,
+      endTime: found.endTime ?? null,
+      roomNumber: found.quantity ?? 1,
+      totalAmount: found.totalPrice ?? 0,
+      depositAmount: found.depositAmount ?? 0,
+      checkedInAt: null,
+      checkedOutAt: null,
+      location: {
+        id: found.locationId,
+        name: found.locationName,
+        address: found.locationAddress,
+      },
+      guest: {
+        id: found.userId ?? 1,
+        fullName: "Khách StayHub",
+        phoneNumber: "0900000000",
+        email: "guest@stayhub.vn",
+      },
     });
   }
 

@@ -19,6 +19,11 @@ export const statusConfig: Record<
     color: "blue",
     class: "confirmed",
   },
+  [BookingStatus.CHECKED_IN]: {
+    label: "Đã nhận phòng",
+    color: "cyan",
+    class: "checked-in",
+  },
   [BookingStatus.COMPLETED]: {
     label: "Hoàn thành",
     color: "green",
@@ -48,6 +53,7 @@ export const BOOKING_FILTERS: { key: "all" | BookingStatus; label: string }[] = 
   { key: BookingStatus.CREATED, label: "Mới tạo" },
   { key: BookingStatus.PENDING_PAYMENT, label: "Chờ thanh toán" },
   { key: BookingStatus.CONFIRMED, label: "Đã cọc" },
+  { key: BookingStatus.CHECKED_IN, label: "Đã nhận phòng" },
   { key: BookingStatus.COMPLETED, label: "Hoàn thành" },
   { key: BookingStatus.CANCELLED, label: "Đã hủy" },
 ];

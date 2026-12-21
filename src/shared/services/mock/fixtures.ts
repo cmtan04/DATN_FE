@@ -488,7 +488,7 @@ export const MOCK_BOOKINGS: MockBooking[] = [
     depositAmount: 133500,
     status: "CONFIRMED",
     paymentStatus: "PAID",
-    qrTicketToken: "STH-QR.eyJib29raW5nQ29kZSI6IlNIQi0yMDI2MTIyMS0wMSIsImxvY2F0aW9uSWQiOjEsImV4cCI6MTc5ODI5MTIwMH0.MOCKSIG2026",
+    qrTicketToken: "STH1.eyJ2IjoxLCJiaWQiOjUwMSwiY29kZSI6IlNIQi0yMDI2MTIyMS0wMSJ9.MOCKSIG2026",
     createdAt: "2026-12-21T07:25:00.000Z",
   },
   {
@@ -510,7 +510,7 @@ export const MOCK_BOOKINGS: MockBooking[] = [
     depositAmount: 81000,
     status: "COMPLETED",
     paymentStatus: "PAID",
-    qrTicketToken: "STH-QR.eyJib29raW5nQ29kZSI6IlNIQi0yMDI2MTIxNS0wMiIsImxvY2F0aW9uSWQiOjJ9.MOCKSIG2026",
+    qrTicketToken: "STH1.eyJ2IjoxLCJiaWQiOjUwMiwiY29kZSI6IlNIQi0yMDI2MTIxNS0wMiJ9.MOCKSIG2026",
     createdAt: "2026-12-14T10:15:00.000Z",
     canReview: true,
   },

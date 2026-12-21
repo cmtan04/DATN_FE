@@ -4,10 +4,12 @@ import {
   CloseCircleOutlined,
   ExclamationCircleOutlined,
   LoadingOutlined,
+  QrcodeOutlined,
 } from "@ant-design/icons";
 import { Button, Card, Result, Spin } from "antd";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ROUTER_PATH } from "@app/router/routes";
+import { DigitalQrTicketModal } from "@modules/user/components/DigitalQrTicketModal";
 import {
   BOOKING_STATUS,
   PAYMENT_STATUS_CODE,
@@ -44,6 +46,7 @@ export const PaymentCheckoutResult = () => {
     bookingCode: string;
     state: VerificationState;
   } | null>(null);
+  const [isQrOpen, setIsQrOpen] = useState(false);
 
   useEffect(() => {
     if (routeForcedStatus !== null) return;
@@ -153,9 +156,21 @@ export const PaymentCheckoutResult = () => {
           title={details.title}
           subTitle={details.subTitle}
           extra={[
+            ...(verification === "confirmed" && bookingCode
+              ? [
+                  <Button
+                    key="qr-ticket"
+                    type="primary"
+                    icon={<QrcodeOutlined />}
+                    onClick={() => setIsQrOpen(true)}
+                  >
+                    Xem vé QR
+                  </Button>,
+                ]
+              : []),
             <Button
               key="bookings"
-              type="primary"
+              type={verification === "confirmed" ? "default" : "primary"}
               onClick={() => navigate(userBookingsPath)}
             >
               Xem lịch sử đặt phòng
@@ -166,6 +181,11 @@ export const PaymentCheckoutResult = () => {
           ]}
         />
       </Card>
+      <DigitalQrTicketModal
+        open={isQrOpen}
+        bookingCode={bookingCode || null}
+        onClose={() => setIsQrOpen(false)}
+      />
     </main>
   );
 };
