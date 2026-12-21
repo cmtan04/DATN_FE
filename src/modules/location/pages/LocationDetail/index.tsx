@@ -69,7 +69,7 @@ const LocationDetailView = ({ detail }: LocationDetailViewProps) => {
       </nav>
 
       {/* Tier 4: 2-column content + standalone sticky booking card */}
-      <Row gutter={[36, 24]} align="top">
+      <Row gutter={[36, 24]}>
         <Col xs={24} lg={15}>
           <div className="location-detail__sections">
             <section id="overview" className="location-detail__section">
