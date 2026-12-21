@@ -1,18 +1,22 @@
 :root {
-  --bg: #fff;
-  --sans: system-ui, "Segoe UI", Roboto, sans-serif;
+  --bg: #fafaf9;
+  --surface: #ffffff;
+  --text: #0f172a;
+  --text-muted: #475569;
+  --primary: #0f766e;
+  --primary-dark: #115e59;
+  --accent: #f97316;
+  --border: #e2e8f0;
+  --font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  --sans: "Inter", system-ui, "Segoe UI", Roboto, sans-serif;
 
-  font: 18px/145% var(--sans);
-  color: #333;
+  font: 15px/1.55 var(--sans);
+  color: var(--text);
   background: var(--bg);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
 }
 
 html,
@@ -45,31 +49,25 @@ body {
 body {
   margin: 0;
   background: var(--bg);
+  color: var(--text);
 }
 
 h1,
-h2 {
-  font-weight: 500;
+h2,
+h3 {
+  font-family: var(--font-display);
+  color: var(--text);
 }
 
-h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
-  }
-}
-h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
-}
 p {
   margin: 0;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+a,
+button {
+  transition: color 200ms ease, background-color 200ms ease, border-color 200ms ease;
 }

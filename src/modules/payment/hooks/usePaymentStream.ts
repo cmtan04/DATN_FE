@@ -1,5 +1,10 @@
 import { useEffect, useRef, useCallback } from "react";
 import { getAccessToken } from "@shared/services/auth.storage";
+import {
+  MOCK_SSE_EVENT,
+  isMockModeEnabled,
+  type MockSsePayload,
+} from "@shared/services/mock/mockConfig";
 import { PaymentEndpoint } from "../api/payment.endpoints";
 import type { PaymentStreamEvent } from "../types";
 
@@ -42,12 +47,26 @@ export const usePaymentStream = ({
   }, [enabled, paymentId]);
 
   useEffect(() => {
+    if (isMockModeEnabled()) {
+      if (!enabled) return undefined;
+      const handleMockEvent = (evt: Event) => {
+        const payload = (evt as CustomEvent<MockSsePayload>).detail;
+        if (payload?.channel !== "payment") return;
+        const parsed = parsePaymentEvent(JSON.stringify(payload.data));
+        if (parsed) onStatusChangeRef.current?.(parsed);
+      };
+      window.addEventListener(MOCK_SSE_EVENT, handleMockEvent);
+      return () => {
+        window.removeEventListener(MOCK_SSE_EVENT, handleMockEvent);
+      };
+    }
+
     const eventSource = connect();
 
     return () => {
       eventSource?.close();
     };
-  }, [connect]);
+  }, [connect, enabled]);
 };
 
 const parsePaymentEvent = (rawData: string): PaymentStreamEvent | null => {

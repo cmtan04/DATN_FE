@@ -2,6 +2,11 @@ import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { getAccessToken } from "@shared/services/auth.storage";
 import { AUTH_TOKEN_REFRESHED_EVENT } from "@shared/services/axiosClient";
+import {
+  MOCK_SSE_EVENT,
+  isMockModeEnabled,
+  type MockSsePayload,
+} from "@shared/services/mock/mockConfig";
 import type { NotificationItem, NotificationList } from "../type";
 import { notificationsQueryKeys } from "./useNotifications";
 
@@ -40,6 +45,32 @@ export const useNotificationStream = ({
 
     const queryKey = notificationsQueryKeys.me(userId);
     const scope = { queryKey, exact: true } as const;
+
+    if (isMockModeEnabled()) {
+      const handleMockEvent = (evt: Event) => {
+        const payload = (evt as CustomEvent<MockSsePayload>).detail;
+        if (payload?.channel !== "notification") return;
+        const notification = parseNotification(JSON.stringify(payload.data));
+        if (!notification) return;
+        client.setQueryData<NotificationList>(queryKey, (current) => {
+          if (!current) {
+            return { items: [notification], unreadCount: notification.isRead ? 0 : 1 };
+          }
+          if (current.items.some((item) => item.id === notification.id)) {
+            return current;
+          }
+          return {
+            items: [notification, ...current.items],
+            unreadCount: current.unreadCount + (notification.isRead ? 0 : 1),
+          };
+        });
+      };
+      window.addEventListener(MOCK_SSE_EVENT, handleMockEvent);
+      return () => {
+        window.removeEventListener(MOCK_SSE_EVENT, handleMockEvent);
+      };
+    }
+
     const eventSource = new EventSource(buildNotificationStreamUrl(userId, token));
     let active = true;
     let terminalProbeStarted = false;
