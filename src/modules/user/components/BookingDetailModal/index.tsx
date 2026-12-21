@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   Button,
   Col,
@@ -11,9 +12,11 @@ import {
 import {
   CloseCircleOutlined,
   EnvironmentOutlined,
+  QrcodeOutlined,
   ReloadOutlined,
   StarOutlined,
 } from "@ant-design/icons";
+import { DigitalQrTicketModal } from "../DigitalQrTicketModal";
 import { BookingStatus, type UserBookingItem } from "../../type";
 import { PAYMENT_STATUS_LABELS, statusConfig } from "../../constants";
 import {
@@ -49,6 +52,8 @@ export function BookingDetailModal({
   onReview,
   onResumePayment,
 }: BookingDetailModalProps) {
+  const [isQrOpen, setIsQrOpen] = useState(false);
+
   if (!booking) return null;
 
   const isHourly = booking.bookingType === "HOURLY";
@@ -73,6 +78,8 @@ export function BookingDetailModal({
     booking.status === BookingStatus.PENDING_PAYMENT;
   const canResumePayment = isUnpaidPending && isHoldActive(booking.holdExpiresAt);
   const isConfirmed = booking.status === BookingStatus.CONFIRMED;
+  const isCheckedIn = booking.status === BookingStatus.CHECKED_IN;
+  const canViewQrTicket = isConfirmed || isCheckedIn;
   const isCompleted = booking.status === BookingStatus.COMPLETED;
   const isCancelled = booking.status === BookingStatus.CANCELLED;
 
@@ -172,6 +179,19 @@ export function BookingDetailModal({
           }}
         >
           Thanh toán tiếp
+        </Button>,
+      );
+    }
+
+    if (canViewQrTicket) {
+      buttons.push(
+        <Button
+          key="qr-ticket"
+          type="primary"
+          icon={<QrcodeOutlined />}
+          onClick={() => setIsQrOpen(true)}
+        >
+          Xem vé QR
         </Button>,
       );
     }
@@ -312,6 +332,11 @@ export function BookingDetailModal({
           )}
         </div>
       </div>
+      <DigitalQrTicketModal
+        open={isQrOpen}
+        bookingCode={booking.bookingCode}
+        onClose={() => setIsQrOpen(false)}
+      />
     </Modal>
   );
 }

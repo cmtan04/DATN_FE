@@ -1,9 +1,9 @@
 # Session Handoff Task Checklist — `fe-datn`
 
 - **Updated**: `2026-12-21`
-- **Branch**: `004-uc04-portal-booking-payment-v2` (off `feat/ui-design-system-mock-mode` @ `ab39195`)
-- **Mock Mode**: Disabled (`VITE_USE_MOCK=false` in `.env`; verified `npm run lint` `0`, `npm run build` `0`, `npm test` `26/26` files / `74/74` tests, mocked UC-04 E2E `2/2`, live full-stack UC-04 E2E `1/1`).
-- **Audit Doc**: [usecase-audit.md](file:///d:/DATN/CODE/fe-datn/docs/usecase-audit.md) (`20 PASS / 3 PARTIAL / 1 MISMATCH / 0 MISSING / 22 N/A`; 24 Portal-applicable)
+- **Branch**: `005-uc05-portal-qr-ticket` (off `004-uc04-portal-booking-payment-v2` @ `50e2e1c`)
+- **Mock Mode**: Disabled (`VITE_USE_MOCK=false`).
+- **Audit Doc**: [usecase-audit.md](file:///d:/DATN/CODE/fe-datn/docs/usecase-audit.md) (`21 PASS / 3 PARTIAL / 0 MISMATCH / 0 MISSING / 22 N/A`; 24 Portal-applicable)
 - **Gap Doc**: [gap-analysis.md](file:///d:/DATN/CODE/fe-datn/docs/gap-analysis.md)
 - **Constitution**: [constitution.md](file:///d:/DATN/CODE/fe-datn/.specify/memory/constitution.md) (`v1.0.0`)
 
@@ -27,9 +27,9 @@
   - Executed `specs/004-uc04-portal-booking-payment/tasks.md` (`T001`–`T022`): shared `bookingHistory` service, US1 create booking + `holdExpiresAt` + decoupled `useBookingFlow`, US2 VietQR URL recovery + `paymentId` SSE + 5s poll + hold-preserving leave guard + verified `PaymentCheckoutResult`, US3 `100%/50%/0%` (`72h/24h`) refund preview + conditional bank fields + 502 status verification, US4 `0`/`1` filters + `BookingsHeader` stats + `"Thanh toán tiếp"` CTA + real payment/refund detail display.
   - Verified `npm run lint` (`0`), `npm run build` (`0`), `npm test` (`26/26` suites, `74/74` tests), mocked `e2e/uc04-portal-booking-payment.spec.ts` (`2/2`), live full-stack `e2e/uc04-portal-booking-payment-live.spec.ts` (`1/1`, `9.8s`).
   - Independent Spec Review blockers (502 status verification in `PaymentQRCode` and `useUserBookings`) resolved and re-verified.
-- [ ] **NEXT -> UC-05 (`UC-05.1`; `5.2`, `5.3` N/A)** *(blocked on BE UC-05)*
-  - Replace fabricated `STH-QR.*` in `BookingCard/index.tsx:237-254` with `GET /booking/:bookingCode/ticket`, wire `BookingDetailModal` & `PaymentCheckoutResult`, fix `guestCount`, add unit + mocked/live E2E.
-- [ ] **UC-06 (`UC-06.1`–`UC-06.3`; `6.4` N/A)** *(blocked on BE UC-06)*
+- [x] **UC-05 (`UC-05.1`; `5.2`, `5.3` N/A)** -> `[PASS]` (`2026-12-21`)
+  - Removed fabricated `STH-QR.*` token from `BookingCard`, `portalMockAdapter`, and `fixtures`; `DigitalQrTicketModal` loads real `STH1.*` ticket from `GET /booking/:bookingCode/ticket` with retry/error handling; added `BookingStatus.CHECKED_IN = 5`, `"Xem vé QR"` on `BookingCard`, `BookingDetailModal`, and `PaymentCheckoutResult`; unit + mocked + live E2E passed.
+- [ ] **NEXT -> UC-06 (`UC-06.1`–`UC-06.3`; `6.4` N/A)** *(blocked on BE UC-06)*
   - Fix `eligibleBookings` deduplication, require `comment`, add star filter + distribution bars, add guest auth guard + `locationApi` + error/409 handling to `ReportReviewModal`, add unit + mocked/live E2E.
 - [ ] **Cleanup (`FE-18`)**
   - Remove dead `TopBar.tsx`, dead `useNotificationStore`, placeholder routes (`Chat`, `My Locations`, `Package`), and add `*` 404 fallback route.

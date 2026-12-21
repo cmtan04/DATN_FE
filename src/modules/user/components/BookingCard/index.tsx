@@ -71,6 +71,8 @@ export function BookingCard({
     booking.status === BookingStatus.CREATED ||
     booking.status === BookingStatus.PENDING_PAYMENT;
   const isConfirmed = booking.status === BookingStatus.CONFIRMED;
+  const isCheckedIn = booking.status === BookingStatus.CHECKED_IN;
+  const canViewQrTicket = isConfirmed || isCheckedIn;
   const isCompleted = booking.status === BookingStatus.COMPLETED;
   const isCancelled = booking.status === BookingStatus.CANCELLED;
   const canResumePayment = isUnpaidPending && isHoldActive(booking.holdExpiresAt);
@@ -218,25 +220,26 @@ export function BookingCard({
               </Button>
             )}
 
+            {canViewQrTicket && (
+              <Button
+                type="primary"
+                icon={<QrcodeOutlined />}
+                block
+                onClick={() => setIsQrOpen(true)}
+              >
+                Xem vé QR
+              </Button>
+            )}
+
             {isConfirmed && (
-              <>
-                <Button
-                  type="primary"
-                  icon={<QrcodeOutlined />}
-                  block
-                  onClick={() => setIsQrOpen(true)}
-                >
-                  Xem vé QR
-                </Button>
-                <Button
-                  danger
-                  icon={<CloseCircleOutlined />}
-                  block
-                  onClick={() => onCancel(booking)}
-                >
-                  Hủy đặt phòng
-                </Button>
-              </>
+              <Button
+                danger
+                icon={<CloseCircleOutlined />}
+                block
+                onClick={() => onCancel(booking)}
+              >
+                Hủy đặt phòng
+              </Button>
             )}
 
             {isCompleted && !isReviewed && onReview && (
@@ -265,20 +268,7 @@ export function BookingCard({
       <DigitalQrTicketModal
         open={isQrOpen}
         onClose={() => setIsQrOpen(false)}
-        ticket={{
-          bookingCode: booking.bookingCode || `SHB-${booking.id}`,
-          locationName: hotelName,
-          locationAddress: address,
-          checkInDate: isHourly
-            ? formatDateTime(booking.startTime ?? booking.startDate)
-            : formatDate(booking.startDate),
-          checkOutDate: isHourly
-            ? formatDateTime(booking.endTime ?? booking.endDate)
-            : formatDate(booking.endDate),
-          guestCount: booking.roomNumber || 1,
-          status: statusInfo.label,
-          qrToken: `STH-QR.${booking.bookingCode || booking.id}`,
-        }}
+        bookingCode={booking.bookingCode}
       />
     </Card>
   );

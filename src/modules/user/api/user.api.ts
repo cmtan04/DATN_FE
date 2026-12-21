@@ -2,6 +2,8 @@ import { axiosClient } from "@shared/services/axiosClient";
 import {
   cancelBookingTransaction,
   fetchBookingHistory,
+  fetchBookingTicket,
+  type BookingTicketResponse,
   type CancelBookingResult,
 } from "@shared/services/bookingHistory";
 import { USER_ENDPOINTS } from "./user.endpoints";
@@ -68,6 +70,13 @@ export const userApi = {
   ): Promise<GetUserBookingsResponse> {
     const res = await fetchBookingHistory(params);
     return res as unknown as GetUserBookingsResponse;
+  },
+
+  async getBookingTicket(
+    bookingCode: string,
+    signal?: AbortSignal,
+  ): Promise<BookingTicketResponse> {
+    return fetchBookingTicket(bookingCode, signal);
   },
 
   async cancelBooking(
