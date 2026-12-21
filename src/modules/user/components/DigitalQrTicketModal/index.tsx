@@ -47,14 +47,14 @@ export const DigitalQrTicketModal = ({
           key="close"
           type="primary"
           onClick={onClose}
-          style={{ backgroundColor: "#0f766e", borderColor: "#0f766e" }}
+          style={{ backgroundColor: "#18181b", borderColor: "#18181b" }}
         >
           Đóng vé
         </Button>,
       ]}
       title={
         <Space size={8}>
-          <SafetyCertificateOutlined style={{ color: "#0f766e" }} />
+          <SafetyCertificateOutlined style={{ color: "#e11d48" }} />
           <span>Vé điện tử QR nhận phòng</span>
         </Space>
       }
@@ -71,11 +71,11 @@ export const DigitalQrTicketModal = ({
             {ticket.status || "CONFIRMED"}
           </Tag>
 
-          <Title level={5} style={{ margin: "0 0 4px", color: "#0f172a" }}>
+          <Title level={5} style={{ margin: "0 0 4px", color: "#09090b" }}>
             {ticket.locationName}
           </Title>
           {ticket.locationAddress && (
-            <Text style={{ color: "#475569", display: "block", marginBottom: 16 }}>
+            <Text style={{ color: "#52525b", display: "block", marginBottom: 16 }}>
               {ticket.locationAddress}
             </Text>
           )}
@@ -86,7 +86,7 @@ export const DigitalQrTicketModal = ({
               padding: 20,
               borderRadius: 16,
               background: "#ffffff",
-              border: "2px solid #0f766e",
+              border: "2px solid #18181b",
               marginBottom: 16,
             }}
           >
@@ -95,7 +95,7 @@ export const DigitalQrTicketModal = ({
               size={200}
               level="H"
               bgColor="#ffffff"
-              fgColor="#0f172a"
+              fgColor="#09090b"
             />
           </div>
 
@@ -106,7 +106,7 @@ export const DigitalQrTicketModal = ({
             style={{ textAlign: "left", marginTop: 8 }}
           >
             <Descriptions.Item label="Mã đặt phòng">
-              <Text strong className="tabular-nums" style={{ color: "#0f766e" }}>
+              <Text strong className="tabular-nums" style={{ color: "#e11d48" }}>
                 {ticket.bookingCode}
               </Text>
             </Descriptions.Item>

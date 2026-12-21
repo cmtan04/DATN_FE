@@ -390,10 +390,50 @@ export const portalMockAdapter: AxiosAdapter = async (config) => {
     const locId = Number(params.get("locationId") || 1);
     const loc = MOCK_LOCATIONS.find((l) => l.id === locId);
     const maxRooms = loc?.quantity ?? 4;
+    const availableRooms = Math.max(1, maxRooms - 1);
+    const bookingType =
+      params.get("bookingType") === "HOURLY" ? "HOURLY" : "NIGHTLY";
+    const roomCount = Math.max(1, Number(params.get("roomCount") || 1));
+
+    let durationUnits = 1;
+    let unitPrice = loc?.nightlyPrice ?? loc?.price ?? 800000;
+
+    if (bookingType === "HOURLY") {
+      unitPrice = loc?.hourlyPrice ?? 200000;
+      const startTime = params.get("startTime");
+      const endTime = params.get("endTime");
+      if (startTime && endTime) {
+        const diffMs = Date.parse(endTime) - Date.parse(startTime);
+        if (Number.isFinite(diffMs) && diffMs > 0) {
+          durationUnits = Math.max(1, Number((diffMs / 3600000).toFixed(2)));
+        }
+      }
+    } else {
+      const startDate = params.get("startDate");
+      const endDate = params.get("endDate");
+      if (startDate && endDate) {
+        const diffDays = Math.round(
+          (Date.parse(endDate) - Date.parse(startDate)) / 86400000,
+        );
+        if (Number.isFinite(diffDays) && diffDays > 0) {
+          durationUnits = diffDays;
+        }
+      }
+    }
+
+    const estimatedTotal = Math.round(unitPrice * durationUnits * roomCount);
+    const depositAmount = Math.round(estimatedTotal * 0.15);
+
     return makeResponse(config, {
-      availableRooms: Math.max(1, maxRooms - 1),
+      availableRooms,
       maxQuantity: maxRooms,
       locationId: locId,
+      bookingType,
+      unitPrice,
+      durationUnits,
+      roomCount,
+      estimatedTotal,
+      depositAmount,
     });
   }
 

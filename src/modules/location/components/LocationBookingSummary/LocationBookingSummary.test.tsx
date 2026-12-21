@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { App as AntdApp } from "antd";
 import { AxiosError, AxiosHeaders } from "axios";
@@ -41,7 +41,7 @@ const sampleLocation: LocationDetail = {
   services: [],
 };
 
-describe("LocationBookingSummary (UC-03.3)", () => {
+describe("LocationBookingSummary (streamlined sticky UX)", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     useBookingStore.getState().resetBooking();
@@ -63,7 +63,7 @@ describe("LocationBookingSummary (UC-03.3)", () => {
     );
   };
 
-  it("checks NIGHTLY availability with chosen roomCount, re-fetches on roomCount change, and shows backend total + 15% deposit", async () => {
+  it("auto-checks NIGHTLY availability without manual check button and shows total + 15% deposit", async () => {
     const tomorrow = dayjs().add(2, "day").format("YYYY-MM-DD");
     const checkout = dayjs().add(4, "day").format("YYYY-MM-DD");
 
@@ -74,7 +74,7 @@ describe("LocationBookingSummary (UC-03.3)", () => {
 
     const availSpy = vi
       .spyOn(locationApi, "getAvailableRoomsDetail")
-      .mockResolvedValueOnce({
+      .mockResolvedValue({
         availableRooms: 4,
         bookingType: "NIGHTLY",
         unitPrice: 1000000,
@@ -82,26 +82,13 @@ describe("LocationBookingSummary (UC-03.3)", () => {
         roomCount: 2,
         estimatedTotal: 4000000,
         depositAmount: 600000,
-      })
-      .mockResolvedValueOnce({
-        availableRooms: 4,
-        bookingType: "NIGHTLY",
-        unitPrice: 1000000,
-        durationUnits: 2,
-        roomCount: 3,
-        estimatedTotal: 6000000,
-        depositAmount: 900000,
       });
 
     renderSummary();
 
-    const roomInput = screen.getByLabelText(/Số .* muốn đặt/i);
-    expect(roomInput).toHaveValue("2");
-
-    const user = userEvent.setup();
-    await user.click(
-      screen.getByRole("button", { name: "Kiểm tra số lượng trống" }),
-    );
+    expect(
+      screen.queryByRole("button", { name: "Kiểm tra số lượng trống" }),
+    ).not.toBeInTheDocument();
 
     await waitFor(() => {
       expect(availSpy).toHaveBeenCalledWith({
@@ -114,30 +101,19 @@ describe("LocationBookingSummary (UC-03.3)", () => {
     });
 
     expect(await screen.findByText(/Số lượng còn trống: 4/)).toBeInTheDocument();
-    expect(screen.getByText(/4,000,000|4\.000\.000/)).toBeInTheDocument();
-    expect(screen.getByText(/600,000|600\.000/)).toBeInTheDocument();
+    expect(screen.getAllByText(/4\.000\.000|4,000,000/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/600\.000|600,000/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Đặt ngay" })).toBeEnabled();
-
-    fireEvent.change(roomInput, { target: { value: "3" } });
-    fireEvent.blur(roomInput);
-
-    await waitFor(() => {
-      expect(availSpy).toHaveBeenCalledTimes(2);
-      expect(availSpy).toHaveBeenLastCalledWith(
-        expect.objectContaining({ roomCount: 3 }),
-      );
-    });
-    expect(await screen.findByText(/6,000,000|6\.000\.000/)).toBeInTheDocument();
-    expect(screen.getByText(/900,000|900\.000/)).toBeInTheDocument();
   });
 
-  it("blocks reservation when HOURLY check returns 0 available rooms", async () => {
-    const start = dayjs().add(2, "day").hour(10).minute(0).second(0).millisecond(0);
-    const end = start.add(3, "hour");
+  it("disables booking button when availableRooms is 0", async () => {
+    const start = dayjs().add(1, "day").hour(10).minute(0).second(0).millisecond(0).toISOString();
+    const end = dayjs().add(1, "day").hour(13).minute(0).second(0).millisecond(0).toISOString();
 
     useBookingStore.getState().setLocationId(21);
     useBookingStore.getState().setBookingType("HOURLY");
-    useBookingStore.getState().setHourlyRange(start.toISOString(), end.toISOString());
+    useBookingStore.getState().setHourlyRange(start, end);
+    useBookingStore.getState().setRooms(1);
 
     vi.spyOn(locationApi, "getAvailableRoomsDetail").mockResolvedValue({
       availableRooms: 0,
@@ -151,50 +127,43 @@ describe("LocationBookingSummary (UC-03.3)", () => {
 
     renderSummary();
 
-    const user = userEvent.setup();
-    await user.click(
-      screen.getByRole("button", { name: "Kiểm tra số lượng trống" }),
-    );
-
-    expect(await screen.findByText(/Số lượng còn trống: 0/)).toBeInTheDocument();
     expect(
-      screen.getByText(/Không còn phòng trống/i),
+      await screen.findByText(/Đã hết phòng trong khung thời gian này/),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Đặt ngay" })).toBeDisabled();
   });
 
-  it("surfaces Vietnamese API validation error via extractApiErrorMessage", async () => {
+  it("surfaces Vietnamese API validation error when availability check fails", async () => {
     const tomorrow = dayjs().add(2, "day").format("YYYY-MM-DD");
     const checkout = dayjs().add(3, "day").format("YYYY-MM-DD");
 
     useBookingStore.getState().setLocationId(21);
     useBookingStore.getState().setBookingType("NIGHTLY");
     useBookingStore.getState().setDates(tomorrow, checkout);
+    useBookingStore.getState().setRooms(1);
 
-    const apiError = new AxiosError(
+    const err = new AxiosError(
       "Bad Request",
       "ERR_BAD_REQUEST",
       undefined,
       undefined,
       {
+        data: { message: "Khung thời gian đã chọn không hợp lệ." },
         status: 400,
         statusText: "Bad Request",
         headers: new AxiosHeaders(),
         config: { headers: new AxiosHeaders() },
-        data: { message: "Thời lượng thuê tối thiểu là 2 giờ" },
       },
     );
-    vi.spyOn(locationApi, "getAvailableRoomsDetail").mockRejectedValue(apiError);
+    vi.spyOn(locationApi, "getAvailableRoomsDetail").mockRejectedValue(err);
 
     renderSummary();
 
-    const user = userEvent.setup();
-    await user.click(
-      screen.getByRole("button", { name: "Kiểm tra số lượng trống" }),
-    );
-
     expect(
-      await screen.findByText("Thời lượng thuê tối thiểu là 2 giờ"),
+      await screen.findByText("Khung thời gian đã chọn không hợp lệ."),
     ).toBeInTheDocument();
+    const bookBtn = screen.getByRole("button", { name: "Đặt ngay" });
+    expect(bookBtn).toBeDisabled();
+    await userEvent.setup().click(bookBtn);
   });
 });

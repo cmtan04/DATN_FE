@@ -1,4 +1,9 @@
-import { Breadcrumb, Button, Col, Result, Row, Space, Spin } from "antd";
+import {
+  ClockCircleOutlined,
+  QrcodeOutlined,
+  SafetyCertificateOutlined,
+} from "@ant-design/icons";
+import { Breadcrumb, Button, Col, Result, Row, Spin, Typography } from "antd";
 import { Link, useParams } from "react-router-dom";
 import { LocationBookingSummary } from "../../components/LocationBookingSummary";
 import { LocationDetailGallery } from "../../components/LocationDetail/LocationDetailGallery";
@@ -13,6 +18,16 @@ import { LocationDetailTags } from "../../components/LocationDetail/Tags";
 import { LocationDetailHeader } from "../../components/LocationDetail/Header";
 import { LocationAvailabilityCalendar } from "../../components/LocationDetail/LocationAvailabilityCalendar";
 import { LocationReviewsSection } from "../../components/LocationDetail/LocationReviewsSection";
+
+const { Paragraph } = Typography;
+
+const ANCHOR_ITEMS = [
+  { href: "#overview", label: "Tổng quan" },
+  { href: "#amenities", label: "Tiện nghi" },
+  { href: "#availability", label: "Lịch phòng trống" },
+  { href: "#reviews", label: "Đánh giá" },
+  { href: "#map", label: "Vị trí" },
+] as const;
 
 interface LocationDetailViewProps {
   detail: ReturnType<typeof useLocationDetail> & {
@@ -34,46 +49,109 @@ const LocationDetailView = ({ detail }: LocationDetailViewProps) => {
           ]}
         />
       </div>
+
+      {/* Tier 1: Title, rating, address, save & share ABOVE gallery */}
+      <LocationDetailHeader location={location} />
+
+      {/* Tier 2: Bento gallery */}
       <LocationDetailGallery
         galleryItems={location.media}
         locationName={location.name}
       />
 
-      <Row gutter={[24, 24]}>
+      {/* Tier 3: Sticky anchor navigation */}
+      <nav className="location-detail__anchors" aria-label="Mục lục chi tiết phòng">
+        {ANCHOR_ITEMS.map((item) => (
+          <a key={item.href} href={item.href} className="location-detail__anchor">
+            {item.label}
+          </a>
+        ))}
+      </nav>
+
+      {/* Tier 4: 2-column content + standalone sticky booking card */}
+      <Row gutter={[36, 24]} align="top">
         <Col xs={24} lg={15}>
-          <div className="body">
-            <div className="main">
+          <div className="location-detail__sections">
+            <section id="overview" className="location-detail__section">
               <LocationDetailTags
                 typeName={location.type?.name}
                 area={location.area}
                 maxGuestCount={location.maxGuestCount}
                 quantity={location.quantity}
               />
-              <LocationDetailHeader location={location} />
-              <LocationDetailMap location={location} />
-              <div className="contentSection">
-                <h2>Tiện nghi & Dịch vụ</h2>
-                <LocationAmenitiesCard services={location.services ?? []} />
+
+              <div className="location-detail__highlights">
+                <div className="location-detail__highlight-item">
+                  <QrcodeOutlined className="location-detail__highlight-icon" />
+                  <div>
+                    <strong>Nhận phòng bằng vé QR ký số</strong>
+                    <span>Check-in nhanh gọn, không cần chờ đợi tại quầy</span>
+                  </div>
+                </div>
+                <div className="location-detail__highlight-item">
+                  <ClockCircleOutlined className="location-detail__highlight-icon" />
+                  <div>
+                    <strong>Thuê linh hoạt theo giờ hoặc theo đêm</strong>
+                    <span>Chọn trực tiếp nhiều ngày hoặc khung giờ liên tiếp ở lịch bên dưới</span>
+                  </div>
+                </div>
+                <div className="location-detail__highlight-item">
+                  <SafetyCertificateOutlined className="location-detail__highlight-icon" />
+                  <div>
+                    <strong>Giữ chỗ an toàn 10 phút</strong>
+                    <span>Hệ thống khóa tạm chống đặt trùng trong khi thanh toán VietQR</span>
+                  </div>
+                </div>
               </div>
+
+              <LocationOwnerCard
+                isOwner={detail.isOwner}
+                owner={location.owner}
+              />
+
+              {location.description && (
+                <div className="location-detail__description-block">
+                  <h2>Giới thiệu không gian</h2>
+                  <Paragraph
+                    className="location-detail__paragraph"
+                    ellipsis={{ rows: 4, expandable: true, symbol: "Xem thêm" }}
+                  >
+                    {location.description}
+                  </Paragraph>
+                </div>
+              )}
+            </section>
+
+            <section id="amenities" className="location-detail__section">
+              <h2>Tiện nghi &amp; Dịch vụ</h2>
+              <LocationAmenitiesCard services={location.services ?? []} />
+            </section>
+
+            <section id="availability" className="location-detail__section">
               <LocationAvailabilityCalendar location={location} />
+            </section>
+
+            <section id="reviews" className="location-detail__section">
               <LocationReviewsSection location={location} />
-            </div>
+            </section>
+
+            <section id="map" className="location-detail__section">
+              <LocationDetailMap location={location} />
+            </section>
           </div>
         </Col>
 
         <Col xs={24} lg={9}>
-          <Space orientation="vertical" size={20} style={{ width: "100%" }}>
+          <div className="location-detail__sticky-aside">
             <LocationBookingSummary
               isOwner={detail.isOwner}
               location={location}
             />
-            <LocationOwnerCard
-              isOwner={detail.isOwner}
-              owner={location.owner}
-            />
-          </Space>
+          </div>
         </Col>
       </Row>
+
+      {/* Tier 5: Similar locations */}
       <SimilarLocationsSection
         locations={detail.relatedLocations}
         onOpenLocation={detail.handleOpenRelatedLocation}
