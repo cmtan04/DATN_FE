@@ -79,6 +79,7 @@ export const LocationAvailabilityCalendar = ({
     startDate ? dayjs(startDate).startOf("day") : dayjs().startOf("day"),
   );
   const [visibleDayCount, setVisibleDayCount] = useState(DEFAULT_VISIBLE_DAYS);
+  const [nightlyPickStart, setNightlyPickStart] = useState<string | null>(null);
   const [hourPickStart, setHourPickStart] = useState<number | null>(null);
 
   const nightlyRange: [Dayjs | null, Dayjs | null] | null = useMemo(
@@ -238,30 +239,22 @@ export const LocationAvailabilityCalendar = ({
   const handleSelectNightlyDay = (day: Dayjs) => {
     const normalized = day.startOf("day");
     if (normalized.isBefore(dayjs().startOf("day"))) return;
+    const picked = normalized.format("YYYY-MM-DD");
 
-    if (
-      !startDate ||
-      (startDate && endDate && dayjs(endDate).isAfter(dayjs(startDate), "day"))
-    ) {
-      setDates(
-        normalized.format("YYYY-MM-DD"),
-        normalized.add(1, "day").format("YYYY-MM-DD"),
-      );
+    if (nightlyPickStart === null) {
+      setNightlyPickStart(picked);
+      setDates(picked, normalized.add(1, "day").format("YYYY-MM-DD"));
       return;
     }
 
-    const currentStart = dayjs(startDate).startOf("day");
-    if (normalized.isAfter(currentStart, "day")) {
-      setDates(
-        currentStart.format("YYYY-MM-DD"),
-        normalized.format("YYYY-MM-DD"),
-      );
+    if (picked === nightlyPickStart) {
+      setDates(picked, normalized.add(1, "day").format("YYYY-MM-DD"));
+    } else if (dayjs(picked).isAfter(dayjs(nightlyPickStart), "day")) {
+      setDates(nightlyPickStart, picked);
     } else {
-      setDates(
-        normalized.format("YYYY-MM-DD"),
-        normalized.add(1, "day").format("YYYY-MM-DD"),
-      );
+      setDates(picked, nightlyPickStart);
     }
+    setNightlyPickStart(null);
   };
 
   const handleSelectHourSlot = (slotStartHour: number, slotEndHour: number) => {
@@ -272,7 +265,7 @@ export const LocationAvailabilityCalendar = ({
       .millisecond(0);
     if (slotStart.isBefore(dayjs())) return;
 
-    if (hourPickStart === null || slotStartHour <= hourPickStart) {
+    if (hourPickStart === null) {
       setHourPickStart(slotStartHour);
       const endH = Math.min(23, slotStartHour + Math.max(1, minHours));
       setHourlyRange(
@@ -287,39 +280,25 @@ export const LocationAvailabilityCalendar = ({
       return;
     }
 
-    const span = slotEndHour - hourPickStart;
-    if (span < minHours) {
-      const endH = Math.min(23, hourPickStart + minHours);
-      setHourlyRange(
-        selectedHourlyDate
-          .hour(hourPickStart)
-          .minute(0)
-          .second(0)
-          .millisecond(0)
-          .toISOString(),
-        selectedHourlyDate
-          .hour(endH)
-          .minute(0)
-          .second(0)
-          .millisecond(0)
-          .toISOString(),
-      );
-    } else {
-      setHourlyRange(
-        selectedHourlyDate
-          .hour(hourPickStart)
-          .minute(0)
-          .second(0)
-          .millisecond(0)
-          .toISOString(),
-        selectedHourlyDate
-          .hour(slotEndHour)
-          .minute(0)
-          .second(0)
-          .millisecond(0)
-          .toISOString(),
-      );
+    const rangeStart = Math.min(hourPickStart, slotStartHour);
+    let rangeEnd = Math.max(hourPickStart + 1, slotEndHour);
+    if (rangeEnd - rangeStart < minHours) {
+      rangeEnd = Math.min(23, rangeStart + minHours);
     }
+    setHourlyRange(
+      selectedHourlyDate
+        .hour(rangeStart)
+        .minute(0)
+        .second(0)
+        .millisecond(0)
+        .toISOString(),
+      selectedHourlyDate
+        .hour(rangeEnd)
+        .minute(0)
+        .second(0)
+        .millisecond(0)
+        .toISOString(),
+    );
     setHourPickStart(null);
   };
 
@@ -374,6 +353,7 @@ export const LocationAvailabilityCalendar = ({
           <Segmented
             value={activeMode}
             onChange={(val) => {
+              setNightlyPickStart(null);
               setHourPickStart(null);
               setBookingType(val as BookingType);
             }}
@@ -402,6 +382,7 @@ export const LocationAvailabilityCalendar = ({
                 Boolean(current && current < dayjs().startOf("day"))
               }
               onChange={(values) => {
+                setNightlyPickStart(null);
                 if (values?.[0] && values?.[1]) {
                   setDates(
                     values[0].format("YYYY-MM-DD"),
@@ -449,6 +430,7 @@ export const LocationAvailabilityCalendar = ({
                 value={hourlyTimes}
                 placeholder={["Giờ bắt đầu", "Giờ kết thúc"]}
                 onChange={(times) => {
+                  setHourPickStart(null);
                   if (times?.[0] && times?.[1]) {
                     const s = selectedHourlyDate
                       .hour(times[0].hour())
@@ -486,6 +468,18 @@ export const LocationAvailabilityCalendar = ({
         </div>
       </div>
 
+      {/* Inline selection hint */}
+      {activeMode === "NIGHTLY" && nightlyPickStart && (
+        <Tag color="processing" style={{ alignSelf: "flex-start", margin: 0 }}>
+          Đang chọn từ {dayjs(nightlyPickStart).format("DD/MM")} — nhấn thêm 1 ngày để chọn ngày trả phòng
+        </Tag>
+      )}
+      {activeMode === "HOURLY" && hourPickStart !== null && (
+        <Tag color="processing" style={{ alignSelf: "flex-start", margin: 0 }}>
+          Đang chọn từ {String(hourPickStart).padStart(2, "0")}:00 — nhấn thêm 1 khung giờ để chọn giờ kết thúc
+        </Tag>
+      )}
+
       {/* 2-Column Scrollable Calendar & Slots Layout */}
       <div className="availability-card__two-col">
         <div className="availability-card__calendar-box">
@@ -495,7 +489,36 @@ export const LocationAvailabilityCalendar = ({
             disabledDate={(current) =>
               Boolean(current && current < dayjs().startOf("day"))
             }
-            onSelect={(date) => {
+            fullCellRender={
+              activeMode === "NIGHTLY"
+                ? (current, info) => {
+                    if (info.type !== "date") return info.originNode;
+                    const selected = isDayInSelectedRange(current);
+                    const isStart =
+                      Boolean(startDate) &&
+                      current.isSame(dayjs(startDate), "day");
+                    const isEnd =
+                      Boolean(endDate) &&
+                      current.isSame(dayjs(endDate), "day");
+                    const isDisabled = current.isBefore(dayjs().startOf("day"));
+                    return (
+                      <div
+                        className={`ant-picker-cell-inner ant-picker-calendar-date${
+                          selected ? " availability-card__cal-in-range" : ""
+                        }${isStart || isEnd ? " availability-card__cal-edge" : ""}${
+                          isDisabled ? " is-disabled" : ""
+                        }`}
+                      >
+                        <div className="ant-picker-calendar-date-value">
+                          {current.date()}
+                        </div>
+                      </div>
+                    );
+                  }
+                : undefined
+            }
+            onSelect={(date, info) => {
+              if (info.source !== "date") return;
               const normalized = date.startOf("day");
               if (normalized.isBefore(dayjs().startOf("day"))) return;
               if (activeMode === "HOURLY") {
@@ -503,7 +526,13 @@ export const LocationAvailabilityCalendar = ({
                 setHourPickStart(null);
                 setHourlyRange(null, null);
               } else {
-                setStripAnchor(normalized);
+                const stripEnd = stripAnchor.add(visibleDayCount - 1, "day");
+                const isInsideStrip =
+                  !normalized.isBefore(stripAnchor, "day") &&
+                  !normalized.isAfter(stripEnd, "day");
+                if (!isInsideStrip) {
+                  setStripAnchor(normalized);
+                }
                 handleSelectNightlyDay(normalized);
               }
             }}

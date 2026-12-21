@@ -1,11 +1,13 @@
 .web-layout {
   min-height: 100vh;
-  background: #fff;
+  background: #fafafa;
+  overflow: visible;
 }
 
 .web-layout__content {
   flex: 1;
   padding-top: 64px;
+  overflow: visible;
 }
 
 @media (max-width: 900px) {
