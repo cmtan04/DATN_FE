@@ -186,6 +186,10 @@ export const OwnerRegister = () => {
       message.success("Đã gửi hồ sơ đăng ký Chủ nhà.");
     } catch (error) {
       const msg = getAuthErrorMessage(error);
+      setVerificationToken("");
+      setVerifiedEmail("");
+      setCountdown(0);
+      setOtpCode("");
       setErrorMessage(msg);
       message.error(msg);
     } finally {

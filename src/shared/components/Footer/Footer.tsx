@@ -44,8 +44,8 @@ const footerColumns: FooterColumn[] = [
     title: "Liên hệ",
     links: [
       {
-        label: "support@hostings.vn",
-        href: "mailto:support@hostings.vn",
+        label: "support@StayHub.vn",
+        href: "mailto:support@StayHub.vn",
         icon: <MailOutlined />,
       },
       {
@@ -73,9 +73,9 @@ export const Footer = () => {
     <footer className="footer" id="footer">
       <Row gutter={[24, 24]} className="footer__main">
         <Col xs={24} lg={8} className="footer__brand">
-          <div className="footer__logo" aria-label="Hostings">
+          <div className="footer__logo" aria-label="StayHub">
             <span className="footer__logo-mark">H</span>
-            <span className="footer__logo-text">Hostings</span>
+            <span className="footer__logo-text">StayHub</span>
           </div>
           <p className="footer__tagline">
             Nền tảng hỗ trợ tìm kiếm không gian thuê nhanh, rõ thông tin và phù
@@ -123,7 +123,7 @@ export const Footer = () => {
       </Row>
 
       <div className="footer__bottom">
-        <span>© {currentYear} Hostings. All rights reserved.</span>
+        <span>© {currentYear} StayHub. All rights reserved.</span>
       </div>
     </footer>
   );

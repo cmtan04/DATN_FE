@@ -36,27 +36,23 @@ test("runs live full-stack UC-03.1 through UC-03.5 against real be-datn and MySQ
   await expect(
     page.getByRole("heading", { name: "Villa Hồ Tây Live" }),
   ).toBeVisible();
-  await expect(page.getByText("4 phòng")).toBeVisible();
+  await expect(page.getByText("4 phòng", { exact: true })).toBeVisible();
   await expect(page.getByText("E2E Host UC03")).toBeVisible();
   await expect(page.locator("video").first()).toBeVisible();
 
-  const roomInput = page.locator("#location-booking-rooms");
+  const roomInput = page.getByLabel("Số lượng phòng muốn đặt");
   await roomInput.fill("2");
   await roomInput.blur();
 
-  const rangeInputs = page.locator(".ant-picker-range input");
-  await rangeInputs.first().click();
-  const nextMonthCells = page
-    .locator(".ant-picker-dropdown .ant-picker-panel")
-    .nth(1)
-    .locator("td.ant-picker-cell-in-view:not(.ant-picker-cell-disabled)");
-  await nextMonthCells.nth(10).click();
-  await nextMonthCells.nth(12).click();
+  const slotButtons = page.locator("button.availability-card__slot-row:not(:disabled)");
+  await expect(slotButtons.nth(4)).toBeVisible();
+  await slotButtons.nth(2).click();
+  await slotButtons.nth(4).click();
 
-  await page.getByRole("button", { name: "Kiểm tra số lượng trống" }).click();
-  await expect(page.getByText("Số lượng còn trống: 4")).toBeVisible();
-  await expect(page.getByText(/3[,.]600[,.]000/)).toBeVisible();
-  await expect(page.getByText(/540[,.]000/)).toBeVisible();
+  const summary = page.getByRole("complementary");
+  await expect(summary.getByText("Số lượng còn trống: 4")).toBeVisible();
+  await expect(summary.getByText(/3[,.]600[,.]000/).first()).toBeVisible();
+  await expect(summary.getByText(/540[,.]000/).first()).toBeVisible();
 
   await page.goto(`/locations/${backend.locations.unavailableId}`);
   await expect(page.getByText("Địa điểm hiện không khả dụng")).toBeVisible();

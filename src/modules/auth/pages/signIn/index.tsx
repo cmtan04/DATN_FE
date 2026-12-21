@@ -147,6 +147,7 @@ export const SignIn = () => {
           size="large"
           type="primary"
           htmlType="submit"
+          aria-label="Đăng nhập"
           loading={isSigningIn}
           disabled={isSigningIn}
           className="auth-page__submit"

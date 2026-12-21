@@ -189,7 +189,7 @@ export const TopBar = () => {
         <div className="left">
           <Link to={ROUTER_PATH.HOME} className="top__bar-logo">
             <span className="top__bar-logo-mark">H</span>
-            <span className="title">Hostings</span>
+            <span className="title">StayHub</span>
           </Link>
 
           <nav className="top__bar-menu" aria-label="Dieu huong chinh">
@@ -237,7 +237,7 @@ export const TopBar = () => {
           className="top__bar-logo top__bar-logo--mobile"
         >
           <span className="top__bar-logo-mark">H</span>
-          <span className="title">Hostings</span>
+          <span className="title">StayHub</span>
         </Link>
 
         {isAuthenticated ? (
@@ -267,7 +267,7 @@ export const TopBar = () => {
             onClick={() => setMenuDrawerOpen(false)}
           >
             <span className="top__bar-logo-mark">H</span>
-            <span className="title">Hostings</span>
+            <span className="title">StayHub</span>
           </Link>
           <button
             type="button"

@@ -71,7 +71,7 @@ export function Support() {
     <section className="section">
       <div className="section__shell">
         <div className="section__header">
-          <p className="section__title">Hostings</p>
+          <p className="section__title">StayHub</p>
           <h2>Cung cấp trải nghiệm lưu trú bạn mong muốn</h2>
         </div>
 

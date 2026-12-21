@@ -6,7 +6,7 @@ test("app renders without uncaught errors", async ({ page }) => {
 
   await page.goto("/");
 
-  await expect(page).toHaveTitle(/Hostings/i);
+  await expect(page).toHaveTitle(/StayHub/i);
   await expect(page.locator("#root")).not.toBeEmpty();
   expect(pageErrors).toEqual([]);
 });
