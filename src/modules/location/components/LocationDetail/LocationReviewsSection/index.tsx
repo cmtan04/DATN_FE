@@ -1,12 +1,15 @@
 import { useMemo, useState } from "react";
 import {
+  App as AntdApp,
   Avatar,
   Button,
   Empty,
   Flex,
   Pagination,
+  Progress,
   Rate,
   Skeleton,
+  Tag,
   Typography,
 } from "antd";
 import { EditOutlined, FlagOutlined, StarFilled, UserOutlined } from "@ant-design/icons";
@@ -35,15 +38,26 @@ export const LocationReviewsSection = ({
   location,
 }: LocationReviewsSectionProps) => {
   const { isAuthenticated } = useAuth();
+  const { message } = AntdApp.useApp();
   const [page, setPage] = useState(1);
+  const [ratingFilter, setRatingFilter] = useState<number | undefined>(undefined);
   const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
   const [reportReviewId, setReportReviewId] = useState<number | null>(null);
   const [reviewedBookingIds, setReviewedBookingIds] = useState<number[]>([]);
 
   const { data, isLoading } = useQuery({
-    queryKey: LOCATION_QUERY_KEYS.reviews(location.id, page, PAGE_SIZE),
+    queryKey: LOCATION_QUERY_KEYS.reviews(
+      location.id,
+      page,
+      PAGE_SIZE,
+      ratingFilter,
+    ),
     queryFn: () =>
-      getLocationReviews(location.id, { page, limit: PAGE_SIZE }),
+      getLocationReviews(location.id, {
+        page,
+        limit: PAGE_SIZE,
+        ...(ratingFilter ? { rating: ratingFilter } : {}),
+      }),
   });
 
   const { data: completedBookingsData } = useQuery({
@@ -80,6 +94,10 @@ export const LocationReviewsSection = ({
   const averageRating = data?.averageRating ?? location.averageRating ?? 0;
   const total = data?.total ?? 0;
   const reviews = data?.items ?? [];
+  const breakdown = data?.ratingBreakdown;
+  const breakdownTotal = breakdown
+    ? Object.values(breakdown).reduce((sum, n) => sum + Number(n || 0), 0)
+    : total;
 
   return (
     <div className="contentSection reviewsSection">
@@ -116,6 +134,61 @@ export const LocationReviewsSection = ({
             Viết đánh giá
           </Button>
         )}
+      </Flex>
+
+      <Flex vertical gap={10} style={{ marginTop: 12, marginBottom: 16 }}>
+        {breakdown ? (
+          <Flex vertical gap={4} style={{ maxWidth: 340 }}>
+            {[5, 4, 3, 2, 1].map((star) => {
+              const count = Number(breakdown[String(star)] ?? 0);
+              const pct = breakdownTotal > 0 ? Math.round((count / breakdownTotal) * 100) : 0;
+              return (
+                <Flex key={star} align="center" gap={8}>
+                  <Text className="tabular-nums" style={{ width: 32, fontSize: 12 }}>
+                    {star}★
+                  </Text>
+                  <Progress
+                    percent={pct}
+                    showInfo={false}
+                    size="small"
+                    style={{ flex: 1, margin: 0 }}
+                  />
+                  <Text
+                    type="secondary"
+                    className="tabular-nums"
+                    style={{ width: 28, fontSize: 12, textAlign: "right" }}
+                  >
+                    {count}
+                  </Text>
+                </Flex>
+              );
+            })}
+          </Flex>
+        ) : null}
+
+        <Flex wrap="wrap" gap={6}>
+          <Tag.CheckableTag
+            checked={ratingFilter === undefined}
+            onChange={() => {
+              setRatingFilter(undefined);
+              setPage(1);
+            }}
+          >
+            Tất cả
+          </Tag.CheckableTag>
+          {[5, 4, 3, 2, 1].map((star) => (
+            <Tag.CheckableTag
+              key={star}
+              checked={ratingFilter === star}
+              onChange={(checked) => {
+                setRatingFilter(checked ? star : undefined);
+                setPage(1);
+              }}
+            >
+              {star} sao
+            </Tag.CheckableTag>
+          ))}
+        </Flex>
       </Flex>
 
       {isLoading ? (
@@ -155,7 +228,13 @@ export const LocationReviewsSection = ({
                     type="text"
                     size="small"
                     icon={<FlagOutlined />}
-                    onClick={() => setReportReviewId(review.id)}
+                    onClick={() => {
+                      if (!isAuthenticated) {
+                        message.info("Vui lòng đăng nhập để báo cáo đánh giá.");
+                        return;
+                      }
+                      setReportReviewId(review.id);
+                    }}
                     style={{ color: "#64748b" }}
                   >
                     Báo cáo
@@ -173,6 +252,9 @@ export const LocationReviewsSection = ({
                 <div className="ownerReplyBox">
                   <Text strong style={{ fontSize: 13, display: "block" }}>
                     Phản hồi của chủ cơ sở
+                    {review.repliedAt
+                      ? ` · ${dayjs(review.repliedAt).format("DD/MM/YYYY")}`
+                      : ""}
                   </Text>
                   <Paragraph style={{ margin: "4px 0 0" }}>
                     {review.ownerReply}

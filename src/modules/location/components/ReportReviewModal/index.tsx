@@ -1,12 +1,13 @@
 import { useState } from "react";
+import { isAxiosError } from "axios";
 import { App as AntdApp, Form, Input, Modal, Radio, Space } from "antd";
 import { FlagOutlined } from "@ant-design/icons";
-import { axiosClient } from "@shared/services/axiosClient";
+import { reportLocationReview } from "../../api/location.api";
 
 const REPORT_REASONS = [
-  { value: "SPAM", label: "Nội dung spam hoặc quảng cáo" },
-  { value: "OFFENSIVE", label: "Ngôn từ xúc phạm, phản cảm" },
-  { value: "FAKE", label: "Đánh giá giả mạo / sai sự thật" },
+  { value: "Nội dung spam hoặc quảng cáo", label: "Nội dung spam hoặc quảng cáo" },
+  { value: "Ngôn từ xúc phạm, phản cảm", label: "Ngôn từ xúc phạm, phản cảm" },
+  { value: "Đánh giá giả mạo / sai sự thật", label: "Đánh giá giả mạo / sai sự thật" },
   { value: "OTHER", label: "Lý do khác" },
 ];
 
@@ -31,8 +32,15 @@ export const ReportReviewModal = ({
     if (!reviewId) return;
     try {
       const values = await form.validateFields();
+      const note = values.note?.trim();
+      const reason =
+        values.reason === "OTHER"
+          ? note || "Lý do khác"
+          : note
+            ? `${values.reason} — ${note}`
+            : values.reason;
       setSubmitting(true);
-      await axiosClient.post(`/location-reviews/${reviewId}/report`, values);
+      await reportLocationReview(reviewId, reason.slice(0, 500));
       message.success("Đã gửi báo cáo đánh giá vi phạm tới Quản trị viên.");
       form.resetFields();
       onSubmitted?.();
@@ -40,6 +48,20 @@ export const ReportReviewModal = ({
     } catch (error) {
       if (error && typeof error === "object" && "errorFields" in error) {
         return;
+      }
+      if (isAxiosError(error)) {
+        const apiMsg = (
+          error.response?.data as { message?: string | string[] } | undefined
+        )?.message;
+        const text = Array.isArray(apiMsg) ? apiMsg.join("; ") : apiMsg;
+        if (error.response?.status === 409) {
+          message.warning(text || "Bạn đã báo cáo đánh giá này trước đó.");
+          return;
+        }
+        if (text) {
+          message.error(text);
+          return;
+        }
       }
       message.error("Không thể gửi báo cáo. Vui lòng thử lại.");
     } finally {
@@ -70,7 +92,7 @@ export const ReportReviewModal = ({
       <Form
         form={form}
         layout="vertical"
-        initialValues={{ reason: "SPAM" }}
+        initialValues={{ reason: REPORT_REASONS[0].value }}
         style={{ marginTop: 12 }}
       >
         <Form.Item

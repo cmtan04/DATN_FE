@@ -1,9 +1,9 @@
 # Session Handoff Task Checklist — `fe-datn`
 
 - **Updated**: `2026-12-21`
-- **Branch**: `005-uc05-portal-qr-ticket` (off `004-uc04-portal-booking-payment-v2` @ `50e2e1c`)
+- **Branch**: `006-uc06-portal-reviews` (off `005-uc05-portal-qr-ticket` @ `a5d0c1e`)
 - **Mock Mode**: Disabled (`VITE_USE_MOCK=false`).
-- **Audit Doc**: [usecase-audit.md](file:///d:/DATN/CODE/fe-datn/docs/usecase-audit.md) (`21 PASS / 3 PARTIAL / 0 MISMATCH / 0 MISSING / 22 N/A`; 24 Portal-applicable)
+- **Audit Doc**: [usecase-audit.md](file:///d:/DATN/CODE/fe-datn/docs/usecase-audit.md) (`24 PASS / 0 PARTIAL / 0 MISMATCH / 0 MISSING / 22 N/A`; **100% of 24 Portal UCs PASS!**)
 - **Gap Doc**: [gap-analysis.md](file:///d:/DATN/CODE/fe-datn/docs/gap-analysis.md)
 - **Constitution**: [constitution.md](file:///d:/DATN/CODE/fe-datn/.specify/memory/constitution.md) (`v1.0.0`)
 
@@ -29,7 +29,7 @@
   - Independent Spec Review blockers (502 status verification in `PaymentQRCode` and `useUserBookings`) resolved and re-verified.
 - [x] **UC-05 (`UC-05.1`; `5.2`, `5.3` N/A)** -> `[PASS]` (`2026-12-21`)
   - Removed fabricated `STH-QR.*` token from `BookingCard`, `portalMockAdapter`, and `fixtures`; `DigitalQrTicketModal` loads real `STH1.*` ticket from `GET /booking/:bookingCode/ticket` with retry/error handling; added `BookingStatus.CHECKED_IN = 5`, `"Xem vé QR"` on `BookingCard`, `BookingDetailModal`, and `PaymentCheckoutResult`; unit + mocked + live E2E passed.
-- [ ] **NEXT -> UC-06 (`UC-06.1`–`UC-06.3`; `6.4` N/A)** *(blocked on BE UC-06)*
-  - Fix `eligibleBookings` deduplication, require `comment`, add star filter + distribution bars, add guest auth guard + `locationApi` + error/409 handling to `ReportReviewModal`, add unit + mocked/live E2E.
-- [ ] **Cleanup (`FE-18`)**
+- [x] **UC-06 (`UC-06.1`–`UC-06.3`; `6.4` N/A)** -> `[PASS]` (`2026-12-21`)
+  - Required comment in `ReviewModal`, `ratingBreakdown` + star filter + `repliedAt` in `LocationReviewsSection`, `isAuthenticated` guard + `location.api.ts` + `409` warning in `ReportReviewModal`. Unit + mocked + live E2E passed.
+- [ ] **NEXT -> Cleanup (`FE-18`)**
   - Remove dead `TopBar.tsx`, dead `useNotificationStore`, placeholder routes (`Chat`, `My Locations`, `Package`), and add `*` 404 fallback route.
