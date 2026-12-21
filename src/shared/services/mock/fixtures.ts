@@ -13,11 +13,18 @@ import type {
 export interface MockUserProfile {
   id: number;
   email: string;
+  userRole: 0 | 1 | 2;
+  ownerRequestStatus: 0 | 1 | 2 | 3;
+  status: "ACTIVE" | "BLOCKED";
+  profile: {
+    fullName: string;
+    phoneNumber: string;
+    avatarUrl?: string;
+  };
   fullName: string;
   phoneNumber: string;
   avatarUrl: string | null;
   role: 0 | 1 | 2;
-  status: "ACTIVE" | "BLOCKED";
   isEmailVerified: boolean;
   ownerApplicationStatus?: "NONE" | "PENDING" | "APPROVED" | "REJECTED";
 }
@@ -84,22 +91,34 @@ export const MOCK_USERS: Record<string, MockUserProfile> = {
   "customer@stayhub.vn": {
     id: 101,
     email: "customer@stayhub.vn",
+    userRole: 2,
+    ownerRequestStatus: 0,
+    status: "ACTIVE",
+    profile: {
+      fullName: "Nguyễn Minh Anh",
+      phoneNumber: "0912345678",
+    },
     fullName: "Nguyễn Minh Anh",
     phoneNumber: "0912345678",
     avatarUrl: null,
     role: 2,
-    status: "ACTIVE",
     isEmailVerified: true,
     ownerApplicationStatus: "NONE",
   },
   "owner@stayhub.vn": {
     id: 102,
     email: "owner@stayhub.vn",
+    userRole: 1,
+    ownerRequestStatus: 2,
+    status: "ACTIVE",
+    profile: {
+      fullName: "Trần Quốc Bảo",
+      phoneNumber: "0987654321",
+    },
     fullName: "Trần Quốc Bảo",
     phoneNumber: "0987654321",
     avatarUrl: null,
     role: 1,
-    status: "ACTIVE",
     isEmailVerified: true,
     ownerApplicationStatus: "APPROVED",
   },
