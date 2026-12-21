@@ -3,7 +3,7 @@ import {
   QrcodeOutlined,
   SafetyCertificateOutlined,
 } from "@ant-design/icons";
-import { Breadcrumb, Button, Col, Result, Row, Spin, Typography } from "antd";
+import { Breadcrumb, Button, Result, Spin, Typography } from "antd";
 import { Link, useParams } from "react-router-dom";
 import { LocationBookingSummary } from "../../components/LocationBookingSummary";
 import { LocationDetailGallery } from "../../components/LocationDetail/LocationDetailGallery";
@@ -69,87 +69,83 @@ const LocationDetailView = ({ detail }: LocationDetailViewProps) => {
       </nav>
 
       {/* Tier 4: 2-column content + standalone sticky booking card */}
-      <Row gutter={[36, 24]}>
-        <Col xs={24} lg={15}>
-          <div className="location-detail__sections">
-            <section id="overview" className="location-detail__section">
-              <LocationDetailTags
-                typeName={location.type?.name}
-                area={location.area}
-                maxGuestCount={location.maxGuestCount}
-                quantity={location.quantity}
-              />
+      <div className="location-detail__body">
+        <div className="location-detail__sections">
+          <section id="overview" className="location-detail__section">
+            <LocationDetailTags
+              typeName={location.type?.name}
+              area={location.area}
+              maxGuestCount={location.maxGuestCount}
+              quantity={location.quantity}
+            />
 
-              <div className="location-detail__highlights">
-                <div className="location-detail__highlight-item">
-                  <QrcodeOutlined className="location-detail__highlight-icon" />
-                  <div>
-                    <strong>Nhận phòng bằng vé QR ký số</strong>
-                    <span>Check-in nhanh gọn, không cần chờ đợi tại quầy</span>
-                  </div>
-                </div>
-                <div className="location-detail__highlight-item">
-                  <ClockCircleOutlined className="location-detail__highlight-icon" />
-                  <div>
-                    <strong>Thuê linh hoạt theo giờ hoặc theo đêm</strong>
-                    <span>Chọn trực tiếp nhiều ngày hoặc khung giờ liên tiếp ở lịch bên dưới</span>
-                  </div>
-                </div>
-                <div className="location-detail__highlight-item">
-                  <SafetyCertificateOutlined className="location-detail__highlight-icon" />
-                  <div>
-                    <strong>Giữ chỗ an toàn 10 phút</strong>
-                    <span>Hệ thống khóa tạm chống đặt trùng trong khi thanh toán VietQR</span>
-                  </div>
+            <div className="location-detail__highlights">
+              <div className="location-detail__highlight-item">
+                <QrcodeOutlined className="location-detail__highlight-icon" />
+                <div>
+                  <strong>Nhận phòng bằng vé QR ký số</strong>
+                  <span>Check-in nhanh gọn, không cần chờ đợi tại quầy</span>
                 </div>
               </div>
-
-              <LocationOwnerCard
-                isOwner={detail.isOwner}
-                owner={location.owner}
-              />
-
-              {location.description && (
-                <div className="location-detail__description-block">
-                  <h2>Giới thiệu không gian</h2>
-                  <Paragraph
-                    className="location-detail__paragraph"
-                    ellipsis={{ rows: 4, expandable: true, symbol: "Xem thêm" }}
-                  >
-                    {location.description}
-                  </Paragraph>
+              <div className="location-detail__highlight-item">
+                <ClockCircleOutlined className="location-detail__highlight-icon" />
+                <div>
+                  <strong>Thuê linh hoạt theo giờ hoặc theo đêm</strong>
+                  <span>Chọn trực tiếp nhiều ngày hoặc khung giờ liên tiếp ở lịch bên dưới</span>
                 </div>
-              )}
-            </section>
+              </div>
+              <div className="location-detail__highlight-item">
+                <SafetyCertificateOutlined className="location-detail__highlight-icon" />
+                <div>
+                  <strong>Giữ chỗ an toàn 10 phút</strong>
+                  <span>Hệ thống khóa tạm chống đặt trùng trong khi thanh toán VietQR</span>
+                </div>
+              </div>
+            </div>
 
-            <section id="amenities" className="location-detail__section">
-              <h2>Tiện nghi &amp; Dịch vụ</h2>
-              <LocationAmenitiesCard services={location.services ?? []} />
-            </section>
-
-            <section id="availability" className="location-detail__section">
-              <LocationAvailabilityCalendar location={location} />
-            </section>
-
-            <section id="reviews" className="location-detail__section">
-              <LocationReviewsSection location={location} />
-            </section>
-
-            <section id="map" className="location-detail__section">
-              <LocationDetailMap location={location} />
-            </section>
-          </div>
-        </Col>
-
-        <Col xs={24} lg={9}>
-          <div className="location-detail__sticky-aside">
-            <LocationBookingSummary
+            <LocationOwnerCard
               isOwner={detail.isOwner}
-              location={location}
+              owner={location.owner}
             />
-          </div>
-        </Col>
-      </Row>
+
+            {location.description && (
+              <div className="location-detail__description-block">
+                <h2>Giới thiệu không gian</h2>
+                <Paragraph
+                  className="location-detail__paragraph"
+                  ellipsis={{ rows: 4, expandable: true, symbol: "Xem thêm" }}
+                >
+                  {location.description}
+                </Paragraph>
+              </div>
+            )}
+          </section>
+
+          <section id="amenities" className="location-detail__section">
+            <h2>Tiện nghi &amp; Dịch vụ</h2>
+            <LocationAmenitiesCard services={location.services ?? []} />
+          </section>
+
+          <section id="availability" className="location-detail__section">
+            <LocationAvailabilityCalendar location={location} />
+          </section>
+
+          <section id="reviews" className="location-detail__section">
+            <LocationReviewsSection location={location} />
+          </section>
+
+          <section id="map" className="location-detail__section">
+            <LocationDetailMap location={location} />
+          </section>
+        </div>
+
+        <aside className="location-detail__sticky-aside">
+          <LocationBookingSummary
+            isOwner={detail.isOwner}
+            location={location}
+          />
+        </aside>
+      </div>
 
       {/* Tier 5: Similar locations */}
       <SimilarLocationsSection

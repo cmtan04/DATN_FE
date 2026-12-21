@@ -49,6 +49,19 @@
     background: $card;
   }
 
+  &__cal-in-range {
+    background: #ffe4e6 !important;
+    color: $accent-dark !important;
+    border-radius: 6px;
+  }
+
+  &__cal-edge {
+    background: $accent !important;
+    color: #ffffff !important;
+    border-radius: 6px;
+    font-weight: 700;
+  }
+
   &__slots-box {
     border: 1px solid $border;
     border-radius: $radius-md;

@@ -135,9 +135,26 @@
     }
   }
 
+  &__body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 390px;
+    gap: 36px;
+    align-items: start;
+
+    @media (max-width: 992px) {
+      grid-template-columns: 1fr;
+    }
+  }
+
   &__sticky-aside {
     position: sticky;
     top: 128px;
+    align-self: start;
+    z-index: 10;
+
+    @media (max-width: 992px) {
+      position: static;
+    }
   }
 
   &__nav {
