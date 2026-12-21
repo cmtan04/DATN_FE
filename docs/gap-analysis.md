@@ -63,14 +63,15 @@
 
 ## P1 (Required UC / Screen / Flow)
 
-### 5. FE-05: Owner Registration Application (`UC-01.7`) OTP Regression & `AuthModal` Parity
-- **Status**: `[MISMATCH — REGRESSED by commit 5c02d65]`
+### 5. FE-05: Owner Registration Application (`UC-01.7`) E2E Update & `AuthModal` Parity
+- **Status**: `[PARTIAL — BE contract aligned 2026-12-21]`
 - **Spec Ref**: `UC-01.7`, `FR-1.4`, Tuần 5 §4.2 (`tb_owner_application`), §5.2 (`POST /users/me/owner-request`)
 - **Code Evidence**:
-  - Commit `5c02d65` deleted OTP and `verificationToken` from `OwnerUpgradeSection` (`src/modules/user/components/OwnerUpgradeSection/index.tsx:70-75`), conflicting with `be-datn` `OwnerRequestDto` (`400`) and breaking UC-01 E2E (`e2e/uc01-account.spec.ts:536-579`, `e2e/uc01-live-fullstack.spec.ts:125-161`).
+  - `be-datn` removed mandatory OTP on authenticated `POST /users/me/owner-request` (`2026-12-21`), aligning with `OwnerUpgradeSection` (`5c02d65`).
+  - `e2e/uc01-account.spec.ts:536-579` and `e2e/uc01-live-fullstack.spec.ts:125-161` still expect OTP steps on Path A.
   - Guest `OwnerRegister` (`ownerRegister/index.tsx:160-194`) remains stuck on expired OTP (`uc01-ui-review.md` #1).
   - `AuthModal` guest owner form (`lines 381-431`) lacks fields and has hardcoded `"verified"` fallback (`line 170`).
-- **Required Action**: Align logged-in `POST /users/me/owner-request` OTP requirement with `be-datn`, fix expired-OTP recovery, remove `"verified"` fallback, and bring `AuthModal` to parity.
+- **Required Action**: Update Path A E2E specs (drop OTP steps), fix expired-OTP recovery, remove `"verified"` fallback, and bring `AuthModal` to parity.
 
 ### 6. FE-06: Logout Does Not Send `refreshToken` & Fails to Clear Local Session on API Failure
 - **Status**: `[RESOLVED on 001-uc01-account-management]`

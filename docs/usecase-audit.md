@@ -69,11 +69,12 @@ Standalone routes (`/signin`, `/signup`, `/forgot-password`, `/register-owner`, 
 
 ### `UC-01.7`: Đăng ký làm Chủ cơ sở (Gửi hồ sơ chờ duyệt)
 - **Status**: `[PARTIAL]` **(REGRESSED from `[PASS]`)**
-- **Critical Contract Break**: Commit `5c02d65` removed `OWN` OTP and `verificationToken` from logged-in `OwnerUpgradeSection` (`src/modules/user/components/OwnerUpgradeSection/index.tsx:70-75`), sending only `{ businessName, businessAddress, identityDocUrl?, description? }`. This **conflicts with `be-datn` `OwnerRequestDto` (`400 Bad Request`)** and breaks `e2e/uc01-account.spec.ts:536-579` & `e2e/uc01-live-fullstack.spec.ts:125-161`.
-- **Other Regressions**:
+- **BE Alignment (`2026-12-21`)**: `be-datn` dropped mandatory `otp`/`verificationToken` from logged-in `POST /users/me/owner-request`, matching `OwnerUpgradeSection` (`5c02d65`: `{ businessName, businessAddress, identityDocUrl?, description? }`). `POST /auth/owner-register` keeps mandatory `OWN` OTP.
+- **Remaining Regressions**:
+  - `e2e/uc01-account.spec.ts:536-579` and `e2e/uc01-live-fullstack.spec.ts:125-161` still assert OTP steps on Path A (`POST /users/me/owner-request`).
   - Guest `OwnerRegister` (`src/modules/auth/pages/ownerRegister/index.tsx:160-194`) still gets stuck on expired OTP (`uc01-ui-review.md` issue #1).
   - `AuthModal` guest owner form (`lines 381-431`) lacks `PHONE_REGEX`, `PASSWORD_REGEX`, confirm password, `identityDocUrl`, `description`, 60s resend cooldown, and has hardcoded `"verified"` fallback (`line 170`).
-- **Remaining Work**: Confirm product decision on logged-in `POST /users/me/owner-request` OTP requirement vs `be-datn`; fix expired-OTP recovery and `AuthModal` parity; re-run UC-01 mocked + live E2E.
+- **Remaining Work**: Update Path A E2E specs (remove OTP steps), fix guest `OwnerRegister` expired-OTP recovery and `AuthModal` parity, remove `"verified"` fallback, and re-run UC-01 mocked + live E2E.
 - **Gap Ref**: `FE-05`.
 
 ---

@@ -10,7 +10,7 @@
 
 ## Project Rules & Backend Alignment
 
-1. **Backend UC-01 Contract Ready**: Align portal auth/account flows with [uc01-auth-user-otp.md](file:///d:/DATN/CODE/be-datn/specs/001-uc01-account-management/contracts/uc01-auth-user-otp.md). *(Pending alignment `2026-12-21`: commit `5c02d65` stripped OTP from logged-in `POST /users/me/owner-request`, conflicting with `be-datn` `OwnerRequestDto`.)*
+1. **Backend UC-01 Contract Ready**: Align portal auth/account flows with [uc01-auth-user-otp.md](file:///d:/DATN/CODE/be-datn/specs/001-uc01-account-management/contracts/uc01-auth-user-otp.md). *(Aligned `2026-12-21`: `be-datn` dropped mandatory OTP from logged-in `POST /users/me/owner-request`; `POST /auth/owner-register` keeps mandatory `OWN` OTP.)*
 2. **PASS Definition**: A UC reaches `[PASS]` ONLY when unit tests, mocked E2E, live full-stack E2E, `lint`/`build`/`typecheck`, and independent spec review all pass on the final changes.
 3. **Test Retention Override (`d:\DATN`)**: Retain and commit all new test files (`*.test.*`, `e2e/**`). Never auto-`git push`.
 
@@ -20,7 +20,7 @@
 - [x] Finalize FE UI redesign (`feat/ui-design-system-mock-mode` @ `5c02d65`: Airbnb minimalist theme, 2-column scrollable calendar + 1-hour slots, `AuthModal`, `ProfilePage`, `DigitalQrTicketModal` UI, `ReportReviewModal` UI)
 - [x] **UC-02 (`UC-02.1`–`UC-02.3`; `2.4` N/A)** (`[PASS]` — no regressions after UI redesign; spec: [spec.md](file:///d:/DATN/CODE/fe-datn/specs/002-uc02-portal-notifications/spec.md))
 - [ ] **Pre-UC-04 Regression Fixes (`UC-01` & `UC-03.3`)**
-  - Decide & align `UC-01.7` logged-in `POST /users/me/owner-request` OTP contract with `be-datn`; fix `OwnerRegister` expired-OTP recovery (`uc01-ui-review.md` #1).
+  - Update Path A E2E specs (`e2e/uc01-account.spec.ts:536-579`, `e2e/uc01-live-fullstack.spec.ts:125-161`) to match no-OTP `POST /users/me/owner-request`; fix guest `OwnerRegister` expired-OTP recovery (`uc01-ui-review.md` #1).
   - Fix `SignIn` loading icon/accessible name after Admin rejection (`uc01-ui-review.md` #2).
   - Bring `AuthModal` signup / forgot-password / guest owner-register to parity with standalone pages (`PHONE_REGEX`, `PASSWORD_REGEX`, confirm password, 60s resend, `Input.OTP`, edit-email, `identityDocUrl`/`description`), and remove hardcoded `"mock-reset-token"` (`line 207`) & `"verified"` (`line 170`) fallbacks.
   - Update `e2e/uc03-location-discovery.spec.ts:360-374` & `e2e/uc03-location-discovery-live.spec.ts:43-56` for redesigned `LocationBookingSummary`, then re-run UC-01 & UC-03 E2E with `VITE_USE_MOCK=false`.
