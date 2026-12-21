@@ -167,11 +167,13 @@ export interface CreateBookingRequest {
   startTime?: string | Date;
   endTime?: string | Date;
   roomNumber: number;
-  totalAmount: number;
-  currency: string;
+  note?: string;
+  totalAmount?: number;
+  currency?: string;
 }
 
 export interface CreateBookingResponse {
+  id?: number;
   bookingCode: string;
   bookingType: BookingType;
   locationId: number;
@@ -180,8 +182,11 @@ export interface CreateBookingResponse {
   startTime?: string | Date | null;
   endTime?: string | Date | null;
   roomNumber: number;
+  note?: string | null;
   status: BookingStatus | number;
   totalAmount: number;
+  depositAmount?: number;
+  holdExpiresAt?: string | null;
   currency: string;
 }
 

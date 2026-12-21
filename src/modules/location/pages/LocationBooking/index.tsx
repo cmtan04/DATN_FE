@@ -104,6 +104,13 @@ export const LocationBooking = () => {
                   </strong>
                 </Descriptions.Item>
               )}
+              {bookingParams.holdExpiresAt && (
+                <Descriptions.Item label="Hạn giữ chỗ">
+                  <strong>
+                    {dayjs(bookingParams.holdExpiresAt).format("HH:mm DD/MM/YYYY")}
+                  </strong>
+                </Descriptions.Item>
+              )}
               <Descriptions.Item label="Hình thức thuê">
                 {bookingParams.bookingType === "HOURLY"
                   ? "Thuê theo giờ"

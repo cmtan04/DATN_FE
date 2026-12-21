@@ -12,18 +12,32 @@ interface UsePaymentStreamParams {
   enabled: boolean;
   paymentId?: number;
   onStatusChange?: (event: PaymentStreamEvent) => void;
+  onOpen?: () => void;
+  onError?: () => void;
 }
 
 export const usePaymentStream = ({
   enabled,
   paymentId,
   onStatusChange,
+  onOpen,
+  onError,
 }: UsePaymentStreamParams) => {
   const onStatusChangeRef = useRef(onStatusChange);
+  const onOpenRef = useRef(onOpen);
+  const onErrorRef = useRef(onError);
 
   useEffect(() => {
     onStatusChangeRef.current = onStatusChange;
   }, [onStatusChange]);
+
+  useEffect(() => {
+    onOpenRef.current = onOpen;
+  }, [onOpen]);
+
+  useEffect(() => {
+    onErrorRef.current = onError;
+  }, [onError]);
 
   const connect = useCallback(() => {
     const token = getAccessToken();
@@ -35,10 +49,20 @@ export const usePaymentStream = ({
     const url = PaymentEndpoint.STREAM(paymentId, token);
     const eventSource = new EventSource(url);
 
+    eventSource.onopen = () => {
+      onOpenRef.current?.();
+    };
+
+    eventSource.onerror = () => {
+      if (eventSource.readyState === EventSource.CLOSED) {
+        onErrorRef.current?.();
+      }
+    };
+
     eventSource.onmessage = (event: MessageEvent<string>) => {
       const parsed = parsePaymentEvent(event.data);
 
-      if (parsed) {
+      if (parsed && parsed.paymentId === paymentId) {
         onStatusChangeRef.current?.(parsed);
       }
     };
@@ -53,7 +77,9 @@ export const usePaymentStream = ({
         const payload = (evt as CustomEvent<MockSsePayload>).detail;
         if (payload?.channel !== "payment") return;
         const parsed = parsePaymentEvent(JSON.stringify(payload.data));
-        if (parsed) onStatusChangeRef.current?.(parsed);
+        if (parsed && (!paymentId || parsed.paymentId === paymentId)) {
+          onStatusChangeRef.current?.(parsed);
+        }
       };
       window.addEventListener(MOCK_SSE_EVENT, handleMockEvent);
       return () => {
@@ -66,7 +92,7 @@ export const usePaymentStream = ({
     return () => {
       eventSource?.close();
     };
-  }, [connect, enabled]);
+  }, [connect, enabled, paymentId]);
 };
 
 const parsePaymentEvent = (rawData: string): PaymentStreamEvent | null => {

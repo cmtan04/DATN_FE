@@ -1,11 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { App as AntdApp } from "antd";
-import { isAxiosError } from "axios";
 import { ROUTER_PATH } from "@app/router/routes";
 import { useAuth } from "@/shared/hooks/useAuth";
 import { useLocationDetail } from "./useLocationDetail";
-import { createCheckout } from "@/modules/payment/api/payment.api";
 import { useBookingStore } from "../store/useBookingStore";
 
 type LocationBookingFormValues = {
@@ -24,7 +21,6 @@ const getUserPhoneNumber = (
 ): string | undefined => user?.profile?.phoneNumber;
 
 export const useBookingFlow = (id: string | undefined) => {
-  const { message } = AntdApp.useApp();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { user } = useAuth();
@@ -40,7 +36,10 @@ export const useBookingFlow = (id: string | undefined) => {
     rooms,
     totalAmount,
     deposit,
+    holdExpiresAt,
+    note: storeNote,
     currency,
+    setBookingParams,
   } = useBookingStore();
 
   const activeBookingCode =
@@ -71,9 +70,16 @@ export const useBookingFlow = (id: string | undefined) => {
 
   useEffect(() => {
     if (!isBookingValid && !isLoading) {
-      navigate(detailPath, { replace: true });
+      if (activeBookingCode) {
+        navigate(
+          `${toAbsolutePath(ROUTER_PATH.PAYMENT_QR_CODE)}?bookingCode=${encodeURIComponent(activeBookingCode)}`,
+          { replace: true },
+        );
+      } else {
+        navigate(detailPath, { replace: true });
+      }
     }
-  }, [isBookingValid, navigate, detailPath, isLoading]);
+  }, [isBookingValid, navigate, detailPath, isLoading, activeBookingCode]);
 
   const handleCancelBooking = () => {
     navigate(detailPath);
@@ -82,40 +88,20 @@ export const useBookingFlow = (id: string | undefined) => {
   const handleConfirmAndPay = async (values: LocationBookingFormValues) => {
     if (!isBookingValid || !location || !user || !activeBookingCode) return;
 
-    try {
-      setIsUpdating(true);
-      const checkoutData = await createCheckout({
-        bookingCode: activeBookingCode,
-        note: values.note?.trim() || undefined,
-      });
-
-      if (checkoutData?.qrCode) {
-        navigate(toAbsolutePath(ROUTER_PATH.PAYMENT_QR_CODE), {
-          state: {
-            qrCode: checkoutData.qrCode,
-            orderCode: checkoutData.orderCode,
-            bookingCode: activeBookingCode,
-            amount: checkoutData.ammount,
-            currency: "VND",
-            locationId: location.id,
-            accountName: checkoutData.accountName,
-            accountNumber: checkoutData.accountNumber,
-            bankName: checkoutData.bankName,
-            description: checkoutData.description,
-          },
-        });
-      } else {
-        message.error("Không thể tạo mã QR thanh toán.");
-      }
-    } catch (error: unknown) {
-      console.error("Lỗi checkout:", error);
-      const errMsg =
-        (isAxiosError(error) && error.response?.data?.message) ||
-        "Có lỗi xảy ra khi tạo thanh toán cọc. Vui lòng thử lại.";
-      message.error(errMsg);
-    } finally {
-      setIsUpdating(false);
-    }
+    const trimmedNote = values.note?.trim() || "";
+    setIsUpdating(true);
+    setBookingParams({ note: trimmedNote });
+    navigate(
+      `${toAbsolutePath(ROUTER_PATH.PAYMENT_QR_CODE)}?bookingCode=${encodeURIComponent(activeBookingCode)}`,
+      {
+        state: {
+          bookingCode: activeBookingCode,
+          note: trimmedNote || undefined,
+          locationId: location.id,
+        },
+      },
+    );
+    setIsUpdating(false);
   };
 
   const bookingParams = isBookingValid
@@ -129,6 +115,8 @@ export const useBookingFlow = (id: string | undefined) => {
         roomNumber: rooms,
         totalAmount,
         deposit,
+        holdExpiresAt,
+        note: storeNote,
         currency,
       }
     : undefined;

@@ -1,0 +1,157 @@
+import { axiosClient } from "./axiosClient";
+
+export const BOOKING_STATUS = {
+  CREATED: 0,
+  PENDING_PAYMENT: 1,
+  CONFIRMED: 2,
+  CANCELLED: 3,
+  COMPLETED: 4,
+} as const;
+
+export const PAYMENT_STATUS_CODE = {
+  UNPAID: 0,
+  PAID: 1,
+  FAILED: 2,
+  CANCELLED: 3,
+  EXPIRED: 4,
+  REFUND_PENDING: 5,
+  REFUNDED: 6,
+} as const;
+
+export type RefundStatus = "PENDING" | "COMPLETED" | "REJECTED" | "CANCELLED";
+
+export interface BookingHistoryLocation {
+  id: number;
+  name: string;
+  price?: number;
+  hourlyPrice?: number | null;
+  nightlyPrice?: number | null;
+  address?: {
+    fullAddress?: string;
+    province?: string;
+    district?: string;
+  } | null;
+  media?: Array<{
+    url: string;
+    type: string;
+  }>;
+}
+
+export interface BookingHistoryItem {
+  id: number;
+  bookingCode: string;
+  bookingType?: "HOURLY" | "NIGHTLY";
+  startDate?: string | null;
+  endDate?: string | null;
+  startTime?: string | null;
+  endTime?: string | null;
+  roomNumber: number;
+  note?: string | null;
+  status: number;
+  totalAmount: number;
+  currency?: string;
+  createdAt: string;
+  holdExpiresAt: string | null;
+  paymentStatus: number | null;
+  depositAmount: number | null;
+  paidAt: string | null;
+  refundStatus: RefundStatus | null;
+  refundAmount: number | null;
+  location?: BookingHistoryLocation | null;
+}
+
+export interface BookingHistoryQuery {
+  page?: number;
+  limit?: number;
+  status?: number;
+  search?: string;
+}
+
+export interface BookingHistoryMeta {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface BookingHistorySummary {
+  allCount: number;
+  pendingCount: number;
+  confirmedCount: number;
+  completedCount: number;
+  cancelledCount: number;
+}
+
+export interface BookingHistoryResponse {
+  data: BookingHistoryItem[];
+  meta: BookingHistoryMeta;
+  summary?: BookingHistorySummary;
+}
+
+export interface CancelBookingPayload {
+  bookingCode: string;
+  reason?: string;
+  bankName?: string;
+  accountNumber?: string;
+  accountHolder?: string;
+}
+
+export interface CancelBookingResult {
+  bookingCode: string;
+  bookingStatus: number;
+  paymentStatus: number;
+  refundAmount: number;
+  cancellationFee: number;
+  refundPercentage: number;
+  refundRequestId: number | null;
+  message: string;
+}
+
+export async function fetchBookingHistory(
+  query: BookingHistoryQuery,
+  signal?: AbortSignal,
+): Promise<BookingHistoryResponse> {
+  const params: Record<string, string | number> = {};
+  if (query.page !== undefined) params.page = query.page;
+  if (query.limit !== undefined) params.limit = query.limit;
+  if (query.status !== undefined) params.status = query.status;
+  if (query.search && query.search.trim()) params.search = query.search.trim();
+
+  const { data } = await axiosClient.get<BookingHistoryResponse>("/booking/me", {
+    params,
+    signal,
+  });
+  return data;
+}
+
+export async function findBookingByExactCode(
+  bookingCode: string,
+  signal?: AbortSignal,
+): Promise<BookingHistoryItem | null> {
+  const normalized = bookingCode.trim();
+  if (!normalized) return null;
+
+  const response = await fetchBookingHistory(
+    { search: normalized, page: 1, limit: 20 },
+    signal,
+  );
+  return response.data.find((item) => item.bookingCode === normalized) ?? null;
+}
+
+export async function cancelBookingTransaction(
+  payload: CancelBookingPayload,
+): Promise<CancelBookingResult> {
+  const body: Record<string, string> = {
+    bookingCode: payload.bookingCode.trim(),
+  };
+  if (payload.reason?.trim()) body.reason = payload.reason.trim();
+  if (payload.bankName?.trim()) body.bankName = payload.bankName.trim();
+  if (payload.accountNumber?.trim()) body.accountNumber = payload.accountNumber.trim();
+  if (payload.accountHolder?.trim()) body.accountHolder = payload.accountHolder.trim();
+
+  const { data } = await axiosClient.post<CancelBookingResult>(
+    "/transactions/cancel-booking",
+    body,
+  );
+  return data;
+}

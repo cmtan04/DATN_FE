@@ -33,6 +33,7 @@ export function UserBookingsPage() {
     handlePageChange,
     handleSearchChange,
     handleRebook,
+    handleResumePayment,
     openDetail,
     closeDetail,
     openCancel,
@@ -101,6 +102,7 @@ export function UserBookingsPage() {
             onCancel={openCancel}
             onRebook={handleRebook}
             onReview={setReviewTarget}
+            onResumePayment={handleResumePayment}
           />
         ))}
 
@@ -151,6 +153,7 @@ export function UserBookingsPage() {
         onCancel={openCancel}
         onRebook={handleRebook}
         onReview={setReviewTarget}
+        onResumePayment={handleResumePayment}
       />
 
       {/* Booking Cancel Modal */}

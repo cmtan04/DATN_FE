@@ -1,8 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { App as AntdApp } from "antd";
 import { ROUTER_PATH } from "@app/router/routes";
-import { cancelBooking } from "@/modules/payment/api/payment.api";
 
 const toAbsolutePath = (path: string) =>
   path.startsWith("/") ? path : `/${path}`;
@@ -15,41 +13,19 @@ interface UsePaymentLeaveGuardProps {
 
 export const usePaymentLeaveGuard = ({
   enabled,
-  bookingCode,
-  locationId,
 }: UsePaymentLeaveGuardProps) => {
   const navigate = useNavigate();
-  const { message } = AntdApp.useApp();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isCancelling, setIsCancelling] = useState(false);
   const [pendingTarget, setPendingTarget] = useState<string | null>(null);
 
-  // 1. Browser reload / tab close (beforeunload)
+  // 1. Browser Back / Forward guard using popstate (preserves hold on leave)
   useEffect(() => {
     if (!enabled) return;
 
-    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      event.returnValue = "";
-      return "";
-    };
-
-    window.addEventListener("beforeunload", handleBeforeUnload);
-    return () => {
-      window.removeEventListener("beforeunload", handleBeforeUnload);
-    };
-  }, [enabled]);
-
-  // 2. Browser Back / Forward guard using popstate
-  useEffect(() => {
-    if (!enabled) return;
-
-    // Push a dummy history state entry to trap the back button
     window.history.pushState({ isPaymentGuard: true }, "", window.location.href);
 
     const handlePopState = () => {
-      // Re-push current state immediately to keep user on the page
       window.history.pushState({ isPaymentGuard: true }, "", window.location.href);
       setPendingTarget("BACK");
       setIsModalOpen(true);
@@ -61,7 +37,7 @@ export const usePaymentLeaveGuard = ({
     };
   }, [enabled]);
 
-  // 3. Document link click interception for in-app navigation
+  // 2. Document link click interception for in-app navigation
   useEffect(() => {
     if (!enabled) return;
 
@@ -99,47 +75,19 @@ export const usePaymentLeaveGuard = ({
     };
   }, [enabled]);
 
-  // Confirm leave & cancel deposit payment
-  const handleConfirmLeave = useCallback(async () => {
-    if (!bookingCode) {
-      setIsModalOpen(false);
-      return;
+  // Leave page while keeping booking hold alive until holdExpiresAt
+  const handleConfirmLeave = useCallback(() => {
+    const target = pendingTarget;
+    setIsModalOpen(false);
+    setPendingTarget(null);
+
+    if (target === "BACK" || !target) {
+      navigate(toAbsolutePath(ROUTER_PATH.USER_BOOKINGS));
+    } else {
+      navigate(target);
     }
+  }, [navigate, pendingTarget]);
 
-    setIsCancelling(true);
-
-    try {
-      await cancelBooking({
-        bookingCode,
-        reason: "Khách hàng rời khỏi trang thanh toán",
-      });
-      message.success("Đã hủy thanh toán cọc thành công.");
-      setIsModalOpen(false);
-
-      const target = pendingTarget;
-      setPendingTarget(null);
-
-      if (target === "BACK") {
-        navigate(toAbsolutePath(ROUTER_PATH.PAYMENT_CANCELLED), {
-          replace: true,
-          state: { locationId },
-        });
-      } else if (target) {
-        navigate(target);
-      } else {
-        navigate(toAbsolutePath(ROUTER_PATH.PAYMENT_CANCELLED), {
-          replace: true,
-          state: { locationId },
-        });
-      }
-    } catch {
-      message.error("Không thể hủy thanh toán cọc. Vui lòng thử lại.");
-    } finally {
-      setIsCancelling(false);
-    }
-  }, [bookingCode, locationId, message, navigate, pendingTarget]);
-
-  // Cancel leave modal & stay on payment page
   const handleCancelLeave = useCallback(() => {
     setIsModalOpen(false);
     setPendingTarget(null);
@@ -147,7 +95,7 @@ export const usePaymentLeaveGuard = ({
 
   return {
     isModalOpen,
-    isCancellingLeave: isCancelling,
+    isCancellingLeave: false,
     handleConfirmLeave,
     handleCancelLeave,
   };

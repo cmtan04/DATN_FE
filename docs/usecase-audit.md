@@ -1,8 +1,8 @@
 # Use-Case-by-Use-Case Audit — Desktop Web Portal (`fe-datn`)
 
 - **Repository**: `CODE/fe-datn`
-- **Audit Date**: `2026-12-21` (Post-UI Freeze Regression Fixes; branch `004-uc04-portal-booking-payment-v2`)
-- **Mock Mode**: `VITE_USE_MOCK=false` (verified `npm run lint` `0`, `npm run build` `0`, `npm test` `23/23` files / `60/60` tests, mocked E2E `11/11`, live full-stack E2E `2/2`)
+- **Audit Date**: `2026-12-21` (UC-04 Completed; branch `004-uc04-portal-booking-payment-v2`)
+- **Mock Mode**: `VITE_USE_MOCK=false` (verified `npm run lint` `0`, `npm run build` `0`, `npm test` `26/26` files / `74/74` tests, mocked UC-04 E2E `2/2`, live full-stack UC-04 E2E `1/1`)
 - **Branch / Spec Note**: Branch `004-uc04-portal-booking-payment` has zero UC-04 code yet; untracked `specs/004-uc04-portal-booking-payment/tasks.md` lists `T001`–`T022` all pending.
 - **Reference Specs**:
   - `Báo cáo/Tuần 4/Tuan_04_Phan_tich_yeu_cau_SRS.md` (§4, `UC-01.1`–`UC-10.4`)
@@ -13,9 +13,9 @@
 
 | Status | Count | Use Cases |
 | :--- | :---: | :--- |
-| **`PASS`** | **15** | `UC-01.1`–`UC-01.7`, `UC-02.1`–`UC-02.3`, `UC-03.1`–`UC-03.5` |
-| **`PARTIAL`** | **6** | `UC-04.1`, `UC-04.3`, `UC-04.5`, `UC-06.1`, `UC-06.2`, `UC-06.3` |
-| **`MISMATCH`** | **3** | `UC-04.2`, `UC-04.4`, `UC-05.1` |
+| **`PASS`** | **20** | `UC-01.1`–`UC-01.7`, `UC-02.1`–`UC-02.3`, `UC-03.1`–`UC-03.5`, `UC-04.1`–`UC-04.5` |
+| **`PARTIAL`** | **3** | `UC-06.1`, `UC-06.2`, `UC-06.3` |
+| **`MISMATCH`** | **1** | `UC-05.1` |
 | **`MISSING`** | **0** | — |
 | **`N/A`** | **22** | `UC-02.4`, `UC-05.2`, `UC-05.3`, `UC-06.4`, `UC-07.1`–`UC-07.7`, `UC-08.1`–`UC-08.3`, `UC-09.1`–`UC-09.4`, `UC-10.1`–`UC-10.4` |
 | **Total** | **46** | `UC-01.1` – `UC-10.4` (24 Portal-applicable) |
@@ -98,32 +98,27 @@ Standalone routes (`/signin`, `/signup`, `/forgot-password`, `/register-owner`, 
 
 ## UC-04: Đặt phòng
 
-*(Execution checklist ready in untracked `specs/004-uc04-portal-booking-payment/tasks.md`: `T001`–`T022` all pending.)*
+*(All tasks `T001`–`T022` completed in `specs/004-uc04-portal-booking-payment/tasks.md`.)*
 
 ### `UC-04.1`: Tạo đơn đặt phòng
-- **Status**: `[PARTIAL]`
-- **Remaining Work**: Add `holdExpiresAt` & `depositAmount` to `CreateBookingResponse` (`shared/types/location.ts:174-186`) & `useBookingStore.ts`; forward `note`; show confirmed hold deadline before checkout; fix `LocationBooking` reload handling; add unit + mocked/live E2E. *(`PKG`/`pricingId` deferred to UC-07 per `specs/004` C-03.)*
-- **Gap Ref**: `FE-08`, `FE-03`.
+- **Status**: `[PASS]`
+- **Verification (`2026-12-21`)**: Updated types, `useBookingStore` (`holdExpiresAt`, `note`), `LocationBookingSummary`, `LocationBooking`, `BookingSummary` (`72h/24h`), decoupled `useBookingFlow` from `@modules/payment`. Verified in `LocationBookingSummary.test.tsx` (`2/2`) and live `e2e/uc04-portal-booking-payment-live.spec.ts` (`1/1`, `9.8s`).
 
 ### `UC-04.2`: Thanh toán cọc trực tuyến (Quét VietQR PayOS)
-- **Status**: `[MISMATCH]`
-- **Remaining Work**: Replace hardcoded `15 * 60 * 1000` (`PaymentQRCode/index.tsx:31`) with backend `holdExpiresAt`/`expiredAt` (10m); pass `paymentId` (not `orderCode`, `line 93`) to `SSE /transactions/stream`; remove render-time `navigate("/")` (`line 147`) and add reload recovery; hide QR & transition on `FAILED`/`CANCELLED`/`EXPIRED`; add fallback polling & server verification on `PaymentCheckoutResult`; update `usePaymentLeaveGuard` so leaving preserves hold; unit + E2E.
-- **Gap Ref**: `FE-03`, `FE-10`.
+- **Status**: `[PASS]`
+- **Verification (`2026-12-21`)**: URL recovery `?bookingCode=`, server `holdExpiresAt` countdown (removed 15m default), SSE `paymentId` + `audience=client` + 5s poll + `isClosedRef` guard, `409` retryable, `400`/terminal hides QR & transfer info, hold-preserving leave guard, server-verified `PaymentCheckoutResult`, 502 status verification fix. Verified in `PaymentQRCode.test.tsx` (`6/6`) and mocked `e2e/uc04-portal-booking-payment.spec.ts` (`2/2`).
 
 ### `UC-04.3`: Hủy đặt phòng
-- **Status**: `[PARTIAL]`
-- **Remaining Work**: Enable cancel for `CREATED` (`0`) & `PENDING_PAYMENT` (`1`) without bank fields; replace raw `err.message` (`useUserBookings.ts:119`) with `extractApiErrorMessage`; handle `502` PayOS close retry state; unit + E2E.
-- **Gap Ref**: `FE-09`, `FE-11`.
+- **Status**: `[PASS]`
+- **Verification (`2026-12-21`)**: Enabled cancel for `CREATED`/`PENDING_PAYMENT`/`CONFIRMED`, shared `cancelBookingTransaction`, `extractApiErrorMessage`, 502 reload-verification before closing/navigating. Verified in unit tests, mocked E2E, and live full-stack E2E.
 
 ### `UC-04.4`: Tạo yêu cầu hoàn tiền (Theo chính sách hủy)
-- **Status**: `[MISMATCH]`
-- **Remaining Work**: Compute preview using `be-datn` verified tiers (`be-datn/src/utils/refund.util.ts:11-13`: `>= 72h` = `100%`, `24h–72h` = `50%`, `< 24h` = `0%`); hide/clear bank fields when `0%` or unpaid; return & display `CancelBookingResponse` (`refundAmount`, `cancellationFee`, `refundPercentage`, `refundRequestId`) instead of `Promise<void>` (`user.api.ts:79`); unit + E2E.
-- **Gap Ref**: `FE-09`.
+- **Status**: `[PASS]`
+- **Verification (`2026-12-21`)**: `computeRefundPreview` (`>=72h` `100%`, `24–72h` `50%`, `<24h` `0%`, `NIGHTLY` `14:00 GMT+7 = 07:00 UTC`), bank fields hidden & omitted when unpaid or `0%`, returns & displays `CancelBookingResult`. Verified in `booking.utils.test.ts` (`4/4`) and mocked E2E.
 
 ### `UC-04.5`: Xem lịch sử đặt phòng
-- **Status**: `[PARTIAL]`
-- **Remaining Work**: Add `CREATED`/`PENDING_PAYMENT` (and `CHECKED_IN` for UC-05) statuses & filter tabs; add `"Thanh toán tiếp"` CTA for unexpired unpaid bookings; replace hardcoded `"Đã cọc (15%)"` (`BookingDetailModal:268`) with real `depositAmount`/`paymentStatus`/`refundStatus`/`refundAmount`; wire `BookingsHeader` summary props (currently `void _props`); unit + E2E.
-- **Gap Ref**: `FE-11`, `FE-04`.
+- **Status**: `[PASS]`
+- **Verification (`2026-12-21`)**: `status=0` & `status=1` filters, `BookingsHeader` summary stats, `"Thanh toán tiếp"` CTA for unexpired pending holds, real `paymentStatus` label (`null` distinguished from `0`) + `depositAmount` + `refundStatus`/`refundAmount` in `BookingDetailModal`. Verified in `bookingHistory.test.ts` (`3/3`), `user.api.test.ts` (`3/3`), mocked E2E, and live full-stack E2E.
 
 ---
 

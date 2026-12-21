@@ -29,6 +29,7 @@ import {
   formatCurrency,
   formatDate,
   formatDateTime,
+  isHoldActive,
 } from "../../utils/booking.utils";
 import { resolveMediaUrl } from "@shared/utils/media";
 import "./styles.scss";
@@ -42,6 +43,7 @@ interface BookingCardProps {
   readonly onCancel: (booking: UserBookingItem) => void;
   readonly onRebook: (locationId: number) => void;
   readonly onReview?: (booking: UserBookingItem) => void;
+  readonly onResumePayment?: (bookingCode: string) => void;
 }
 
 export function BookingCard({
@@ -51,6 +53,7 @@ export function BookingCard({
   onCancel,
   onRebook,
   onReview,
+  onResumePayment,
 }: BookingCardProps) {
   const statusInfo = statusConfig[booking?.status] || {
     label: "Chờ xử lý",
@@ -64,9 +67,13 @@ export function BookingCard({
 
   const [isQrOpen, setIsQrOpen] = useState(false);
 
+  const isUnpaidPending =
+    booking.status === BookingStatus.CREATED ||
+    booking.status === BookingStatus.PENDING_PAYMENT;
   const isConfirmed = booking.status === BookingStatus.CONFIRMED;
   const isCompleted = booking.status === BookingStatus.COMPLETED;
   const isCancelled = booking.status === BookingStatus.CANCELLED;
+  const canResumePayment = isUnpaidPending && isHoldActive(booking.holdExpiresAt);
 
   const hotelName = booking.location?.name || "Khách sạn / Homestay";
   const address = booking.location?.address || "Việt Nam";
@@ -189,6 +196,27 @@ export function BookingCard({
             >
               Chi tiết
             </Button>
+
+            {canResumePayment && onResumePayment && (
+              <Button
+                type="primary"
+                block
+                onClick={() => onResumePayment(booking.bookingCode)}
+              >
+                Thanh toán tiếp
+              </Button>
+            )}
+
+            {isUnpaidPending && (
+              <Button
+                danger
+                icon={<CloseCircleOutlined />}
+                block
+                onClick={() => onCancel(booking)}
+              >
+                Hủy đặt phòng
+              </Button>
+            )}
 
             {isConfirmed && (
               <>

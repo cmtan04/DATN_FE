@@ -15,7 +15,7 @@ import {
   StarOutlined,
 } from "@ant-design/icons";
 import { BookingStatus, type UserBookingItem } from "../../type";
-import { statusConfig } from "../../constants";
+import { PAYMENT_STATUS_LABELS, statusConfig } from "../../constants";
 import {
   calculateDeposit,
   calculateHours,
@@ -23,6 +23,7 @@ import {
   formatCurrency,
   formatDate,
   formatDateTime,
+  isHoldActive,
 } from "../../utils/booking.utils";
 import { resolveMediaUrl } from "@shared/utils/media";
 import "./styles.scss";
@@ -36,6 +37,7 @@ interface BookingDetailModalProps {
   readonly onCancel?: (booking: UserBookingItem) => void;
   readonly onRebook?: (locationId: number) => void;
   readonly onReview?: (booking: UserBookingItem) => void;
+  readonly onResumePayment?: (bookingCode: string) => void;
 }
 
 export function BookingDetailModal({
@@ -45,19 +47,31 @@ export function BookingDetailModal({
   onCancel,
   onRebook,
   onReview,
+  onResumePayment,
 }: BookingDetailModalProps) {
   if (!booking) return null;
 
   const isHourly = booking.bookingType === "HOURLY";
   const nights = calculateNights(booking.startDate, booking.endDate);
   const hours = calculateHours(booking.startTime, booking.endTime);
-  const deposit = calculateDeposit(booking.totalAmount);
+  const deposit =
+    typeof booking.depositAmount === "number"
+      ? booking.depositAmount
+      : calculateDeposit(booking.totalAmount);
+  const paymentStatusLabel =
+    typeof booking.paymentStatus === "number"
+      ? (PAYMENT_STATUS_LABELS[booking.paymentStatus] ?? "Chưa xác định")
+      : "Chưa có thông tin thanh toán";
   const statusInfo = statusConfig[booking.status] || {
     label: "Chờ xử lý",
     color: "orange",
     class: "pending",
   };
 
+  const isUnpaidPending =
+    booking.status === BookingStatus.CREATED ||
+    booking.status === BookingStatus.PENDING_PAYMENT;
+  const canResumePayment = isUnpaidPending && isHoldActive(booking.holdExpiresAt);
   const isConfirmed = booking.status === BookingStatus.CONFIRMED;
   const isCompleted = booking.status === BookingStatus.COMPLETED;
   const isCancelled = booking.status === BookingStatus.CANCELLED;
@@ -147,7 +161,22 @@ export function BookingDetailModal({
       </Button>,
     ];
 
-    if (isConfirmed && onCancel) {
+    if (canResumePayment && onResumePayment) {
+      buttons.push(
+        <Button
+          key="resume-payment"
+          type="primary"
+          onClick={() => {
+            onClose();
+            onResumePayment(booking.bookingCode);
+          }}
+        >
+          Thanh toán tiếp
+        </Button>,
+      );
+    }
+
+    if ((isConfirmed || isUnpaidPending) && onCancel) {
       buttons.push(
         <Button
           key="cancel"
@@ -265,11 +294,22 @@ export function BookingDetailModal({
           </Flex>
 
           <Flex justify="space-between" align="center" className="deposit-row">
-            <Text className="deposit-label">Đã cọc (15%)</Text>
+            <Text className="deposit-label">{paymentStatusLabel}</Text>
             <Text strong className="deposit-value">
               {formatCurrency(deposit)}
             </Text>
           </Flex>
+
+          {booking.refundStatus && (
+            <Flex justify="space-between" align="center" className="deposit-row">
+              <Text className="deposit-label">
+                Hoàn tiền ({booking.refundStatus})
+              </Text>
+              <Text strong className="deposit-value">
+                {formatCurrency(booking.refundAmount ?? 0)}
+              </Text>
+            </Flex>
+          )}
         </div>
       </div>
     </Modal>
