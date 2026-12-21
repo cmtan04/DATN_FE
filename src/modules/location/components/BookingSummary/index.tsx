@@ -14,6 +14,7 @@ export interface BookingSummaryData {
   roomNumber: number;
   totalAmount?: number;
   deposit?: number;
+  holdExpiresAt?: string | null;
   currency: string;
   bookingCode?: string | null;
 }
@@ -99,14 +100,20 @@ export const BookingSummary = ({ location, booking }: BookingSummaryProps) => {
             <span>Cọc trước</span>
             <strong>{formatMoney(pricing.deposit)}</strong>
           </div>
+          {booking.holdExpiresAt && (
+            <div className="pTotal">
+              <span>Giữ chỗ đến</span>
+              <strong>{dayjs(booking.holdExpiresAt).format("HH:mm DD/MM/YYYY")}</strong>
+            </div>
+          )}
         </div>
 
         <div className="cancelTag">
           <CheckCircleFilled className="icon" />
           <p>
-            Cọc trước <strong>15%</strong> - Miễn phí hủy phòng trước{" "}
-            <strong>48 giờ</strong> nhận phòng - hoàn tiền <strong>100%</strong>
-            .
+            Cọc trước <strong>15%</strong> - Hoàn tiền <strong>100%</strong> khi
+            hủy trước <strong>72 giờ</strong> nhận phòng, <strong>50%</strong> từ{" "}
+            <strong>24–72 giờ</strong>.
           </p>
         </div>
       </div>

@@ -17,6 +17,8 @@ interface BookingState {
   durationUnits: number;
   totalAmount: number;
   deposit: number;
+  holdExpiresAt: string | null;
+  note: string;
   currency: string;
 }
 
@@ -48,6 +50,8 @@ const initialState: BookingState = {
   durationUnits: 0,
   totalAmount: 0,
   deposit: 0,
+  holdExpiresAt: null,
+  note: "",
   currency: "VND",
 };
 
@@ -67,6 +71,7 @@ export const useBookingStore = create<BookingState & BookingActions>()(
           durationUnits: 0,
           totalAmount: 0,
           deposit: 0,
+          holdExpiresAt: null,
         }),
       setDates: (startDate, endDate) =>
         set({
@@ -79,6 +84,7 @@ export const useBookingStore = create<BookingState & BookingActions>()(
           durationUnits: 0,
           totalAmount: 0,
           deposit: 0,
+          holdExpiresAt: null,
         }),
       setHourlyRange: (startTime, endTime) =>
         set({
@@ -91,6 +97,7 @@ export const useBookingStore = create<BookingState & BookingActions>()(
           durationUnits: 0,
           totalAmount: 0,
           deposit: 0,
+          holdExpiresAt: null,
         }),
       setRooms: (rooms) => set({ rooms }),
       setAvailableRooms: (availableRooms) => set({ availableRooms }),

@@ -5,8 +5,8 @@ export const statusConfig: Record<
   { label: string; color: string; class: string }
 > = {
   [BookingStatus.CREATED]: {
-    label: "Chờ thanh toán",
-    color: "orange",
+    label: "Mới tạo",
+    color: "gold",
     class: "pending",
   },
   [BookingStatus.PENDING_PAYMENT]: {
@@ -31,14 +31,22 @@ export const statusConfig: Record<
   },
 };
 
-export type BookingFilterKey =
-  | "all"
-  | typeof BookingStatus.CONFIRMED
-  | typeof BookingStatus.COMPLETED
-  | typeof BookingStatus.CANCELLED;
+export const PAYMENT_STATUS_LABELS: Record<number, string> = {
+  0: "Chưa thanh toán",
+  1: "Đã cọc",
+  2: "Thanh toán thất bại",
+  3: "Đã hủy thanh toán",
+  4: "Hết hạn thanh toán",
+  5: "Đang xử lý hoàn tiền",
+  6: "Đã hoàn tiền",
+};
+
+export type BookingFilterKey = "all" | BookingStatus;
 
 export const BOOKING_FILTERS: { key: "all" | BookingStatus; label: string }[] = [
   { key: "all", label: "Tất cả" },
+  { key: BookingStatus.CREATED, label: "Mới tạo" },
+  { key: BookingStatus.PENDING_PAYMENT, label: "Chờ thanh toán" },
   { key: BookingStatus.CONFIRMED, label: "Đã cọc" },
   { key: BookingStatus.COMPLETED, label: "Hoàn thành" },
   { key: BookingStatus.CANCELLED, label: "Đã hủy" },

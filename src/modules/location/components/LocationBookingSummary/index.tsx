@@ -245,7 +245,8 @@ export const LocationBookingSummary = ({
       setBookingParams({
         bookingCode: bookingRes.bookingCode,
         totalAmount: bookingRes.totalAmount ?? displayTotal,
-        deposit: displayDeposit,
+        deposit: bookingRes.depositAmount ?? displayDeposit,
+        holdExpiresAt: bookingRes.holdExpiresAt ?? null,
       });
 
       navigate(

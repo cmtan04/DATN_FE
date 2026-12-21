@@ -75,11 +75,18 @@ export interface UserBookingItem {
   totalAmount: number;
   currency: string;
   createdAt: string;
+  holdExpiresAt?: string | null;
+  paymentStatus?: number | null;
+  depositAmount?: number | null;
+  paidAt?: string | null;
+  refundStatus?: string | null;
+  refundAmount?: number | null;
   location: LocationSummary;
 }
 
 export interface BookingSummaryDto {
   allCount: number;
+  pendingCount?: number;
   confirmedCount: number;
   completedCount: number;
   cancelledCount: number;

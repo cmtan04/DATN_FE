@@ -1,4 +1,9 @@
 import { axiosClient } from "@shared/services/axiosClient";
+import {
+  cancelBookingTransaction,
+  fetchBookingHistory,
+  type CancelBookingResult,
+} from "@shared/services/bookingHistory";
 import { USER_ENDPOINTS } from "./user.endpoints";
 import type {
   ChangePasswordPayload,
@@ -61,11 +66,8 @@ export const userApi = {
   async getUserBookings(
     params: GetUserBookingsParams,
   ): Promise<GetUserBookingsResponse> {
-    const { data } = await axiosClient.get<GetUserBookingsResponse>(
-      USER_ENDPOINTS.BOOKINGS,
-      { params },
-    );
-    return data;
+    const res = await fetchBookingHistory(params);
+    return res as unknown as GetUserBookingsResponse;
   },
 
   async cancelBooking(
@@ -76,8 +78,8 @@ export const userApi = {
       accountHolder?: string;
       reason?: string;
     },
-  ): Promise<void> {
-    await axiosClient.post(USER_ENDPOINTS.CANCEL_BOOKING, {
+  ): Promise<CancelBookingResult> {
+    return cancelBookingTransaction({
       bookingCode,
       reason: bankInfo?.reason || "Người dùng yêu cầu hủy",
       bankName: bankInfo?.bankName,

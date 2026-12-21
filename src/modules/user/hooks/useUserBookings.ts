@@ -2,6 +2,10 @@ import { useState, useEffect, useCallback } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { message } from "antd";
+import { isAxiosError } from "axios";
+import { ROUTER_PATH } from "@app/router/routes";
+import { extractApiErrorMessage } from "@shared/utils/api-error";
+import { findBookingByExactCode } from "@shared/services/bookingHistory";
 import { userApi } from "../api/user.api";
 import { BookingStatus, type UserBookingItem } from "../type";
 
@@ -12,9 +16,9 @@ interface UseUserBookingsOptions {
 export interface CancelBookingFormValues {
   reason: string;
   customReason?: string;
-  bankName: string;
-  accountNumber: string;
-  accountHolder: string;
+  bankName?: string;
+  accountNumber?: string;
+  accountHolder?: string;
 }
 
 export const useUserBookings = (options?: UseUserBookingsOptions) => {
@@ -28,7 +32,7 @@ export const useUserBookings = (options?: UseUserBookingsOptions) => {
   const page = parseInt(searchParams.get("page") || "1", 10);
   const rawStatus = searchParams.get("status");
   const statusParam: "all" | BookingStatus =
-    rawStatus !== null && rawStatus !== "all" && !isNaN(Number(rawStatus))
+    rawStatus !== null && rawStatus !== "" && rawStatus !== "all" && !isNaN(Number(rawStatus))
       ? (Number(rawStatus) as BookingStatus)
       : "all";
   const searchParam = searchParams.get("search") || "";
@@ -101,23 +105,40 @@ export const useUserBookings = (options?: UseUserBookingsOptions) => {
           : formValues.reason;
 
       return userApi.cancelBooking(bookingCode, {
-        bankName: formValues.bankName.trim(),
-        accountNumber: formValues.accountNumber.trim(),
-        accountHolder: formValues.accountHolder.trim().toUpperCase(),
+        bankName: formValues.bankName?.trim() || undefined,
+        accountNumber: formValues.accountNumber?.trim() || undefined,
+        accountHolder: formValues.accountHolder?.trim().toUpperCase() || undefined,
         reason: finalReason,
       });
     },
-    onSuccess: () => {
-      msgApi.success(
-        "Đã gửi yêu cầu hủy đặt phòng thành công. Tiền cọc sẽ được hoàn trong 3–5 ngày làm việc.",
-      );
+    onSuccess: (result) => {
+      if (result?.refundRequestId) {
+        msgApi.success(
+          `Đã hủy đặt phòng. Yêu cầu hoàn tiền ${result.refundPercentage}% (${result.refundAmount.toLocaleString("vi-VN")}đ) đã được ghi nhận.`,
+        );
+      } else {
+        msgApi.success(result?.message || "Đã hủy đặt phòng thành công.");
+      }
       setCancelTarget(null);
       void queryClient.invalidateQueries({ queryKey: ["user-bookings"] });
       void refetch();
     },
-    onError: (err: unknown) => {
-      const errMsg = err instanceof Error ? err.message : String(err);
-      msgApi.error("Không thể hủy đặt phòng: " + errMsg);
+    onError: async (err: unknown, variables) => {
+      if (isAxiosError(err) && err.response?.status === 502) {
+        const reloaded = await findBookingByExactCode(variables.bookingCode).catch(
+          () => null,
+        );
+        void queryClient.invalidateQueries({ queryKey: ["user-bookings"] });
+        void refetch();
+        if (reloaded?.status === BookingStatus.CANCELLED) {
+          msgApi.warning(
+            "Đơn đặt phòng đã được hủy. Hệ thống đang tự động đóng liên kết thanh toán PayOS.",
+          );
+          setCancelTarget(null);
+          return;
+        }
+      }
+      msgApi.error(extractApiErrorMessage(err, "Không thể hủy đặt phòng."));
     },
   });
 
@@ -154,6 +175,16 @@ export const useUserBookings = (options?: UseUserBookingsOptions) => {
   const handleRebook = useCallback(
     (locationId: number) => {
       navigate(`/locations/${locationId}`);
+    },
+    [navigate],
+  );
+
+  const handleResumePayment = useCallback(
+    (bookingCode: string) => {
+      const base = ROUTER_PATH.PAYMENT_QR_CODE.startsWith("/")
+        ? ROUTER_PATH.PAYMENT_QR_CODE
+        : `/${ROUTER_PATH.PAYMENT_QR_CODE}`;
+      navigate(`${base}?bookingCode=${encodeURIComponent(bookingCode)}`);
     },
     [navigate],
   );
@@ -206,6 +237,7 @@ export const useUserBookings = (options?: UseUserBookingsOptions) => {
     handlePageChange,
     handleSearchChange,
     handleRebook,
+    handleResumePayment,
     openDetail,
     closeDetail,
     openCancel,

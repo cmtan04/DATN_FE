@@ -60,6 +60,99 @@ export const formatDate = (
   return parsed.isValid() ? parsed.format(formatStr) : "—";
 };
 
+export interface RefundPreview {
+  isPaid: boolean;
+  depositAmount: number;
+  refundPercentage: 0 | 50 | 100;
+  refundAmount: number;
+  cancellationFee: number;
+  requiresBankInfo: boolean;
+}
+
+/**
+ * Dự kiến hoàn cọc theo chính sách backend:
+ * - Chưa thanh toán (CREATED / PENDING_PAYMENT): hủy miễn phí, không cần ngân hàng
+ * - Đã thanh toán: >= 72h -> 100%, >= 24h -> 50%, < 24h -> 0% (không cần ngân hàng)
+ * - Giờ nhận phòng NIGHTLY cố định 14:00 GMT+7 (07:00 UTC)
+ */
+export const computeRefundPreview = (
+  booking: {
+    status: number;
+    bookingType?: "HOURLY" | "NIGHTLY";
+    startDate?: string | null;
+    startTime?: string | null;
+    totalAmount: number;
+    depositAmount?: number | null;
+    paymentStatus?: number | null;
+  },
+  now: Date = new Date(),
+): RefundPreview => {
+  const depositAmount =
+    typeof booking.depositAmount === "number" && booking.depositAmount >= 0
+      ? booking.depositAmount
+      : calculateDeposit(booking.totalAmount);
+
+  const isPaid =
+    booking.status === 2 &&
+    booking.paymentStatus !== 0 &&
+    booking.paymentStatus !== null &&
+    booking.paymentStatus !== 2 &&
+    booking.paymentStatus !== 3 &&
+    booking.paymentStatus !== 4;
+
+  if (!isPaid) {
+    return {
+      isPaid: false,
+      depositAmount,
+      refundPercentage: 0,
+      refundAmount: 0,
+      cancellationFee: 0,
+      requiresBankInfo: false,
+    };
+  }
+
+  let checkInAt: Date | null = null;
+  if (booking.bookingType === "HOURLY" && booking.startTime) {
+    checkInAt = new Date(booking.startTime);
+  } else if (booking.startDate) {
+    const datePart = booking.startDate.slice(0, 10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(datePart)) {
+      checkInAt = new Date(`${datePart}T07:00:00.000Z`);
+    } else {
+      checkInAt = new Date(booking.startDate);
+    }
+  }
+
+  if (!checkInAt || Number.isNaN(checkInAt.getTime())) {
+    return {
+      isPaid: true,
+      depositAmount,
+      refundPercentage: 0,
+      refundAmount: 0,
+      cancellationFee: depositAmount,
+      requiresBankInfo: false,
+    };
+  }
+
+  const diffHours = (checkInAt.getTime() - now.getTime()) / 3_600_000;
+  const refundPercentage: 0 | 50 | 100 =
+    diffHours >= 72 ? 100 : diffHours >= 24 ? 50 : 0;
+  const refundAmount = Math.round((depositAmount * refundPercentage) / 100);
+  const cancellationFee = depositAmount - refundAmount;
+
+  return {
+    isPaid: true,
+    depositAmount,
+    refundPercentage,
+    refundAmount,
+    cancellationFee,
+    requiresBankInfo: refundPercentage > 0,
+  };
+};
+
+export const isHoldActive = (holdExpiresAt?: string | null): boolean =>
+  !holdExpiresAt || Date.parse(holdExpiresAt) > Date.now();
+
 /**
  * Format ngày giờ
  */

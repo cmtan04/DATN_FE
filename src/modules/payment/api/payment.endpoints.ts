@@ -7,6 +7,7 @@ export const PaymentEndpoint = {
     );
     url.searchParams.set("paymentId", paymentId.toString());
     url.searchParams.set("token", token);
+    url.searchParams.set("audience", "client");
     return url.toString();
   },
 } as const;

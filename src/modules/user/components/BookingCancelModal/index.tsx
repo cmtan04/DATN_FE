@@ -4,7 +4,7 @@ import { ExclamationCircleOutlined } from "@ant-design/icons";
 import type { UserBookingItem } from "../../type";
 import { CANCELLATION_REASONS } from "../../constants";
 import {
-  calculateDeposit,
+  computeRefundPreview,
   formatCurrency,
 } from "../../utils/booking.utils";
 import type { CancelBookingFormValues } from "../../hooks/useUserBookings";
@@ -34,12 +34,19 @@ export function BookingCancelModal({
 
   if (!booking) return null;
 
-  const deposit = calculateDeposit(booking.totalAmount);
+  const preview = computeRefundPreview(booking);
 
   const handleSubmit = async () => {
     try {
       const values = await form.validateFields();
-      onConfirm(values);
+      onConfirm(
+        preview.requiresBankInfo
+          ? values
+          : {
+              reason: values.reason,
+              customReason: values.customReason,
+            },
+      );
     } catch {
       // Form validation failed
     }
@@ -68,21 +75,43 @@ export function BookingCancelModal({
       ]}
     >
       <div className="booking-cancel-modal__content">
-        {/* Booking summary and refund info */}
         <div className="booking-cancel-modal__summary-card">
           <h4 className="summary-title">{booking.location.name}</h4>
           <p className="summary-subtitle">
             Mã đặt phòng: <strong>{booking.bookingCode}</strong>
           </p>
-          <div className="summary-refund">
-            <span>Số tiền cọc dự kiến hoàn:</span>
-            <strong>{formatCurrency(deposit)}</strong>
-          </div>
+          {preview.isPaid ? (
+            <>
+              <div className="summary-refund">
+                <span>Tiền cọc đã thanh toán:</span>
+                <strong>{formatCurrency(preview.depositAmount)}</strong>
+              </div>
+              <div className="summary-refund">
+                <span>Số tiền hoàn dự kiến ({preview.refundPercentage}%):</span>
+                <strong>{formatCurrency(preview.refundAmount)}</strong>
+              </div>
+              {preview.cancellationFee > 0 && (
+                <div className="summary-refund">
+                  <span>Phí hủy phòng:</span>
+                  <strong>{formatCurrency(preview.cancellationFee)}</strong>
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="summary-refund">
+              <span>Trạng thái thanh toán:</span>
+              <strong>Chưa thanh toán (hủy không mất phí)</strong>
+            </div>
+          )}
         </div>
 
         <Alert
-          message="Chính sách hoàn cọc"
-          description="Tiền cọc sẽ được hoàn lại vào tài khoản ngân hàng của bạn trong vòng 3–5 ngày làm việc sau khi yêu cầu được xác nhận."
+          title="Chính sách hoàn cọc"
+          description={
+            preview.isPaid
+              ? "Trước 72 giờ nhận phòng: hoàn 100% tiền cọc. Từ 24 đến dưới 72 giờ: hoàn 50%. Dưới 24 giờ: không hoàn cọc (0%). Số tiền hoàn chính thức do máy chủ xác nhận."
+              : "Đơn chưa thanh toán cọc sẽ được hủy và giải phóng phòng ngay lập tức."
+          }
           type="warning"
           showIcon
           icon={<ExclamationCircleOutlined />}
@@ -121,50 +150,52 @@ export function BookingCancelModal({
             </Form.Item>
           )}
 
-          <div className="booking-cancel-modal__bank-group">
-            <p className="bank-group-title">Thông tin tài khoản nhận hoàn cọc</p>
+          {preview.requiresBankInfo && (
+            <div className="booking-cancel-modal__bank-group">
+              <p className="bank-group-title">Thông tin tài khoản nhận hoàn cọc</p>
 
-            <Form.Item
-              name="bankName"
-              label="Tên ngân hàng"
-              rules={[
-                { required: true, message: "Vui lòng nhập tên ngân hàng" },
-              ]}
-            >
-              <Input placeholder="Ví dụ: Vietcombank, Techcombank, MB Bank..." />
-            </Form.Item>
+              <Form.Item
+                name="bankName"
+                label="Tên ngân hàng"
+                rules={[
+                  { required: true, message: "Vui lòng nhập tên ngân hàng" },
+                ]}
+              >
+                <Input placeholder="Ví dụ: Vietcombank, Techcombank, MB Bank..." />
+              </Form.Item>
 
-            <Row gutter={12}>
-              <Col span={12}>
-                <Form.Item
-                  name="accountNumber"
-                  label="Số tài khoản"
-                  rules={[
-                    {
-                      required: true,
-                      message: "Vui lòng nhập số tài khoản",
-                    },
-                  ]}
-                >
-                  <Input placeholder="Nhập số tài khoản" />
-                </Form.Item>
-              </Col>
-              <Col span={12}>
-                <Form.Item
-                  name="accountHolder"
-                  label="Tên chủ tài khoản"
-                  rules={[
-                    {
-                      required: true,
-                      message: "Vui lòng nhập tên chủ tài khoản",
-                    },
-                  ]}
-                >
-                  <Input placeholder="NGUYEN VAN A" style={{ textTransform: "uppercase" }} />
-                </Form.Item>
-              </Col>
-            </Row>
-          </div>
+              <Row gutter={12}>
+                <Col span={12}>
+                  <Form.Item
+                    name="accountNumber"
+                    label="Số tài khoản"
+                    rules={[
+                      {
+                        required: true,
+                        message: "Vui lòng nhập số tài khoản",
+                      },
+                    ]}
+                  >
+                    <Input placeholder="Nhập số tài khoản" />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item
+                    name="accountHolder"
+                    label="Tên chủ tài khoản"
+                    rules={[
+                      {
+                        required: true,
+                        message: "Vui lòng nhập tên chủ tài khoản",
+                      },
+                    ]}
+                  >
+                    <Input placeholder="NGUYEN VAN A" style={{ textTransform: "uppercase" }} />
+                  </Form.Item>
+                </Col>
+              </Row>
+            </div>
+          )}
         </Form>
       </div>
     </Modal>
