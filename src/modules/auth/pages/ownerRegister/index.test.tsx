@@ -199,4 +199,39 @@ describe("OwnerRegister public visitor flow (UC-01.7 Path B)", () => {
     });
     expect(uploadSpy).not.toHaveBeenCalled();
   });
+
+  it("recovers from expired OTP on submit by unlocking OTP re-verification while preserving form fields", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(authApi, "getOtp").mockResolvedValue({ success: true, message: "Sent" });
+    vi.spyOn(authApi, "verifyOtp").mockResolvedValue({
+      success: true,
+      message: "Verified",
+      resetToken: "expired-token",
+    });
+    vi.spyOn(authApi, "ownerRegister").mockRejectedValueOnce(
+      new Error("OTP đã hết hạn"),
+    );
+
+    renderOwnerRegister();
+
+    await user.type(screen.getByLabelText("Email"), "retry@example.com");
+    await user.click(screen.getByRole("button", { name: /Gửi mã OTP/i }));
+    await user.type(screen.getByPlaceholderText(/Nhập 6 số OTP/i), "123456");
+    await user.click(screen.getByRole("button", { name: /Xác thực OTP/i }));
+
+    await user.type(screen.getByLabelText("Họ tên"), "Nguyen Retry");
+    await user.type(screen.getByLabelText("Số điện thoại"), "0912345678");
+    await user.type(screen.getByLabelText("Mật khẩu", { exact: true }), "RetryPass1");
+    await user.type(screen.getByLabelText("Xác nhận mật khẩu"), "RetryPass1");
+    await user.type(screen.getByLabelText("Tên cơ sở kinh doanh"), "Retry Villa");
+    await user.type(screen.getByLabelText("Địa chỉ kinh doanh"), "99 Retry St");
+    await user.click(screen.getByRole("button", { name: /Hoàn tất đăng ký chủ nhà/i }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /Gửi mã OTP/i })).toBeEnabled();
+      expect(screen.getByLabelText("Tên cơ sở kinh doanh")).toHaveValue("Retry Villa");
+      expect(screen.getByLabelText("Địa chỉ kinh doanh")).toHaveValue("99 Retry St");
+      expect(screen.getByPlaceholderText(/Nhập 6 số OTP/i)).toHaveValue("");
+    });
+  });
 });

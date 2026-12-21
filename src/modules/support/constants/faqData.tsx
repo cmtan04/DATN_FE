@@ -27,7 +27,7 @@ export const FAQ_DATA: FaqGroup[] = [
     icon: <UserOutlined />,
     items: [
       {
-        question: "Làm thế nào để đăng ký tài khoản trên Hostings?",
+        question: "Làm thế nào để đăng ký tài khoản trên StayHub?",
         answer:
           'Bạn có thể đăng ký tài khoản bằng cách nhấn nút "Đăng ký" trên thanh điều hướng, sau đó điền đầy đủ thông tin cá nhân gồm họ tên, email và mật khẩu. Hệ thống sẽ gửi email xác nhận để kích hoạt tài khoản.',
       },
@@ -49,7 +49,7 @@ export const FAQ_DATA: FaqGroup[] = [
     icon: <CalendarOutlined />,
     items: [
       {
-        question: "Cách đặt phòng trên Hostings như thế nào?",
+        question: "Cách đặt phòng trên StayHub như thế nào?",
         answer:
           'Tìm kiếm địa điểm phù hợp tại trang "Khám phá" hoặc "Bản đồ". Chọn phòng, xem chi tiết, chọn ngày check-in và check-out, sau đó nhấn "Đặt phòng" và tiến hành thanh toán.',
       },
@@ -71,14 +71,14 @@ export const FAQ_DATA: FaqGroup[] = [
     icon: <CreditCardOutlined />,
     items: [
       {
-        question: "Hostings hỗ trợ những phương thức thanh toán nào?",
+        question: "StayHub hỗ trợ những phương thức thanh toán nào?",
         answer:
           "Chúng tôi hỗ trợ thanh toán qua VNPay (thẻ ATM nội địa, Visa, MasterCard, QR Pay). Các phương thức thanh toán khác sẽ được cập nhật trong tương lai.",
       },
       {
         question: "Thanh toán có an toàn không?",
         answer:
-          "Tất cả giao dịch đều được xử lý qua cổng thanh toán VNPay đạt chuẩn bảo mật quốc tế PCI DSS. Hostings không lưu trữ thông tin thẻ của bạn.",
+          "Tất cả giao dịch đều được xử lý qua cổng thanh toán VNPay đạt chuẩn bảo mật quốc tế PCI DSS. StayHub không lưu trữ thông tin thẻ của bạn.",
       },
       {
         question: "Tôi đã thanh toán nhưng không nhận được xác nhận?",
@@ -100,12 +100,12 @@ export const FAQ_DATA: FaqGroup[] = [
       {
         question: "Thông tin cá nhân của tôi có được bảo mật không?",
         answer:
-          "Hostings cam kết bảo mật thông tin cá nhân của bạn theo quy định pháp luật Việt Nam. Dữ liệu được mã hóa và chỉ sử dụng cho mục đích vận hành dịch vụ. Chúng tôi không chia sẻ thông tin với bên thứ ba khi chưa có sự đồng ý.",
+          "StayHub cam kết bảo mật thông tin cá nhân của bạn theo quy định pháp luật Việt Nam. Dữ liệu được mã hóa và chỉ sử dụng cho mục đích vận hành dịch vụ. Chúng tôi không chia sẻ thông tin với bên thứ ba khi chưa có sự đồng ý.",
       },
       {
-        question: "Điều khoản sử dụng dịch vụ Hostings là gì?",
+        question: "Điều khoản sử dụng dịch vụ StayHub là gì?",
         answer:
-          "Khi sử dụng Hostings, bạn đồng ý tuân thủ các quy định về đặt phòng, thanh toán và hành vi sử dụng nền tảng. Chúng tôi có quyền tạm khóa tài khoản vi phạm để đảm bảo quyền lợi cho cộng đồng người dùng.",
+          "Khi sử dụng StayHub, bạn đồng ý tuân thủ các quy định về đặt phòng, thanh toán và hành vi sử dụng nền tảng. Chúng tôi có quyền tạm khóa tài khoản vi phạm để đảm bảo quyền lợi cho cộng đồng người dùng.",
       },
     ],
   },
@@ -127,7 +127,7 @@ export const FAQ_DATA: FaqGroup[] = [
       {
         question: "Nếu tôi đến muộn hơn giờ check-in thì sao?",
         answer:
-          "Nếu bạn đến muộn, vui lòng thông báo trước cho chủ nhà qua tin nhắn trên Hostings. Hầu hết chỗ nghỉ đều linh hoạt về giờ nhận phòng, tuy nhiên việc không thông báo có thể dẫn đến hủy đặt phòng.",
+          "Nếu bạn đến muộn, vui lòng thông báo trước cho chủ nhà qua tin nhắn trên StayHub. Hầu hết chỗ nghỉ đều linh hoạt về giờ nhận phòng, tuy nhiên việc không thông báo có thể dẫn đến hủy đặt phòng.",
       },
     ],
   },
@@ -139,7 +139,7 @@ export const FAQ_DATA: FaqGroup[] = [
       {
         question: "Tôi có thể liên hệ hỗ trợ bằng cách nào?",
         answer:
-          "Bạn có thể liên hệ đội ngũ hỗ trợ qua email: support@hostings.vn hoặc hotline: 1900 xxxx (8:00 – 22:00 hàng ngày). Ngoài ra, bạn cũng có thể gửi tin nhắn qua mục \"Tin nhắn\" trên ứng dụng.",
+          "Bạn có thể liên hệ đội ngũ hỗ trợ qua email: support@StayHub.vn hoặc hotline: 1900 xxxx (8:00 – 22:00 hàng ngày). Ngoài ra, bạn cũng có thể gửi tin nhắn qua mục \"Tin nhắn\" trên ứng dụng.",
       },
       {
         question: "Thời gian phản hồi của đội ngũ hỗ trợ là bao lâu?",
@@ -149,7 +149,7 @@ export const FAQ_DATA: FaqGroup[] = [
       {
         question: "Tôi gặp sự cố kỹ thuật trên website, báo cho ai?",
         answer:
-          "Vui lòng gửi mô tả sự cố kèm ảnh chụp màn hình (nếu có) qua email support@hostings.vn. Đội ngũ kỹ thuật sẽ tiếp nhận và xử lý trong thời gian sớm nhất.",
+          "Vui lòng gửi mô tả sự cố kèm ảnh chụp màn hình (nếu có) qua email support@StayHub.vn. Đội ngũ kỹ thuật sẽ tiếp nhận và xử lý trong thời gian sớm nhất.",
       },
     ],
   },

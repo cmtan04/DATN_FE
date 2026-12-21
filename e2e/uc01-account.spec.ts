@@ -533,7 +533,7 @@ test.describe("fe-datn UC-01 Account Management E2E", () => {
     });
   });
 
-  test("UC-01.7 Path A: upgrades logged-in Customer to Owner via OWN OTP", async ({
+  test("UC-01.7 Path A: upgrades logged-in Customer to Owner without OTP", async ({
     page,
   }) => {
     const capture: Record<string, unknown> = {};
@@ -546,20 +546,6 @@ test.describe("fe-datn UC-01 Account Management E2E", () => {
     });
 
     await page.goto("/user/profile#owner-upgrade");
-    await page.getByRole("button", { name: "Gửi mã OTP" }).click();
-    await expect.poll(() => capture.otpSendPayload).toEqual({
-      email: "customer@example.com",
-      purpose: "OWN",
-    });
-
-    await page.getByPlaceholder("Nhập 6 số OTP").fill("123456");
-    await page.getByRole("button", { name: "Xác thực OTP" }).click();
-    await expect.poll(() => capture.otpVerifyPayload).toEqual({
-      email: "customer@example.com",
-      otp: "123456",
-      purpose: "OWN",
-    });
-
     await page.getByLabel("Tên cơ sở kinh doanh").fill("Homestay E2E");
     await page.getByLabel("Địa chỉ kinh doanh").fill("10 Bach Dang");
     await page
@@ -574,7 +560,6 @@ test.describe("fe-datn UC-01 Account Management E2E", () => {
       businessName: "Homestay E2E",
       businessAddress: "10 Bach Dang",
       identityDocUrl: "https://cdn.example.com/id.png",
-      verificationToken: "own-token-e2e",
     });
   });
 

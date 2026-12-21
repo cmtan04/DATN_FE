@@ -42,7 +42,7 @@ export function NavBar() {
           <div className="logoIcon">
             <GlobalOutlined />
           </div>
-          <span className="logoText">Hostings</span>
+          <span className="logoText">StayHub</span>
         </NavLink>
 
         <nav>

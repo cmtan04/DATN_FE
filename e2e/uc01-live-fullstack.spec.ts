@@ -121,24 +121,8 @@ test.describe("fe-datn UC-01 Live Full-Stack E2E (BE + MySQL)", () => {
     await page.getByRole("button", { name: "Cập nhật mật khẩu" }).click();
     expect((await changePwWait).status()).toBe(200);
 
-    // 5. UC-01.7 Path A: Customer Owner upgrade with real OWN OTP in MySQL
+    // 5. UC-01.7 Path A: Customer Owner upgrade (no OTP required)
     await page.goto("/user/profile#owner-upgrade");
-    const sendOwnAWait = page.waitForResponse(
-      (r) =>
-        r.url().includes("/otp/send") && r.request().method() === "POST",
-    );
-    await page.getByRole("button", { name: "Gửi mã OTP" }).click();
-    expect((await sendOwnAWait).status()).toBe(200);
-
-    const ownOtpA = dbHelper("get-otp", custEmail, "OWN");
-    await page.getByPlaceholder("Nhập 6 số OTP").fill(ownOtpA);
-    const verifyOwnAWait = page.waitForResponse(
-      (r) =>
-        r.url().includes("/otp/verify") && r.request().method() === "POST",
-    );
-    await page.getByRole("button", { name: "Xác thực OTP" }).click();
-    expect((await verifyOwnAWait).status()).toBe(200);
-
     await page.getByLabel("Tên cơ sở kinh doanh").fill("Live FE Villa");
     await page.getByLabel("Địa chỉ kinh doanh").fill("10 Bach Dang, Da Nang");
     await page
@@ -161,6 +145,7 @@ test.describe("fe-datn UC-01 Live Full-Stack E2E (BE + MySQL)", () => {
     expect(upgradedDbUser.ownerRequestStatus).toBe(1);
 
     // 6. UC-01.2: Logout clears session & blacklists live JWT
+    await page.locator(".ant-modal-close").click();
     await page.getByRole("button", { name: "Tài khoản" }).click();
     const logoutWait = page.waitForResponse(
       (r) =>

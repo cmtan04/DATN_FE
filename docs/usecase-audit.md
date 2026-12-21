@@ -1,8 +1,8 @@
 # Use-Case-by-Use-Case Audit — Desktop Web Portal (`fe-datn`)
 
 - **Repository**: `CODE/fe-datn`
-- **Audit Date**: `2026-12-21` (Post-UI Freeze Review; branch `feat/ui-design-system-mock-mode` @ `5c02d65` + uncommitted `Hostings -> StayHub` copy edits)
-- **Mock Mode**: `VITE_USE_MOCK=false` (verified `npm run lint` `0`, `npm run build` `0`, `npm test` `22/22` files / `56/56` tests)
+- **Audit Date**: `2026-12-21` (Post-UI Freeze Regression Fixes; branch `004-uc04-portal-booking-payment-v2`)
+- **Mock Mode**: `VITE_USE_MOCK=false` (verified `npm run lint` `0`, `npm run build` `0`, `npm test` `23/23` files / `60/60` tests, mocked E2E `11/11`, live full-stack E2E `2/2`)
 - **Branch / Spec Note**: Branch `004-uc04-portal-booking-payment` has zero UC-04 code yet; untracked `specs/004-uc04-portal-booking-payment/tasks.md` lists `T001`–`T022` all pending.
 - **Reference Specs**:
   - `Báo cáo/Tuần 4/Tuan_04_Phan_tich_yeu_cau_SRS.md` (§4, `UC-01.1`–`UC-10.4`)
@@ -13,8 +13,8 @@
 
 | Status | Count | Use Cases |
 | :--- | :---: | :--- |
-| **`PASS`** | **10** | `UC-01.2`, `UC-01.3`, `UC-01.4`, `UC-02.1`–`UC-02.3`, `UC-03.1`, `UC-03.2`, `UC-03.4`, `UC-03.5` |
-| **`PARTIAL`** | **11** | **5 regressed from prior `[PASS]`**: `UC-01.1`, `UC-01.5`, `UC-01.6`, `UC-01.7`, `UC-03.3` + **6 incomplete**: `UC-04.1`, `UC-04.3`, `UC-04.5`, `UC-06.1`, `UC-06.2`, `UC-06.3` |
+| **`PASS`** | **15** | `UC-01.1`–`UC-01.7`, `UC-02.1`–`UC-02.3`, `UC-03.1`–`UC-03.5` |
+| **`PARTIAL`** | **6** | `UC-04.1`, `UC-04.3`, `UC-04.5`, `UC-06.1`, `UC-06.2`, `UC-06.3` |
 | **`MISMATCH`** | **3** | `UC-04.2`, `UC-04.4`, `UC-05.1` |
 | **`MISSING`** | **0** | — |
 | **`N/A`** | **22** | `UC-02.4`, `UC-05.2`, `UC-05.3`, `UC-06.4`, `UC-07.1`–`UC-07.7`, `UC-08.1`–`UC-08.3`, `UC-09.1`–`UC-09.4`, `UC-10.1`–`UC-10.4` |
@@ -24,11 +24,9 @@
 
 ## Mock Data & Hardcoded Leaks Audit (`VITE_USE_MOCK=false`)
 
-Disabling `VITE_USE_MOCK` turns off `portalMockAdapter`, `MockModeBanner`, demo payment/OTP UI hints, and mock SSE listeners. However, **3 hardcoded/fabricated leaks remain active even when `VITE_USE_MOCK=false`**:
+Disabling `VITE_USE_MOCK` turns off `portalMockAdapter`, `MockModeBanner`, demo payment/OTP UI hints, and mock SSE listeners. **1 hardcoded leak remains active even when `VITE_USE_MOCK=false`** (`AuthModal` `"mock-reset-token"` and `"verified"` fallbacks removed `2026-12-21`):
 
 1. **`src/modules/user/components/BookingCard/index.tsx:237-254` (P0)**: `"Xem vé QR"` opens `DigitalQrTicketModal` with fabricated unsigned token `STH-QR.${booking.bookingCode || booking.id}` (fallback `SHB-${booking.id}`, wrong `guestCount: booking.roomNumber || 1`). Never calls `GET /booking/:bookingCode/ticket`.
-2. **`src/modules/auth/components/AuthModal/index.tsx:206-208` (P1)**: `handleForgotOtp` falls back to literal `"mock-reset-token"` if `verifyOtp` omits `resetToken`, regardless of `VITE_USE_MOCK`.
-3. **`src/modules/auth/components/AuthModal/index.tsx:166-170` (P1)**: `handleOwnerRegister` falls back to literal `"verified"` if `verifyOtp` omits `verificationToken`/`resetToken`, regardless of `VITE_USE_MOCK`.
 
 ---
 
@@ -37,9 +35,9 @@ Disabling `VITE_USE_MOCK` turns off `portalMockAdapter`, `MockModeBanner`, demo 
 Standalone routes (`/signin`, `/signup`, `/forgot-password`, `/register-owner`, `/user/profile`) remain mounted, **but** primary entry points (`NavBar`, `NavAccountMenu`, `LoginRequiredModal`, `ProfilePage`) now open `AuthModal`.
 
 ### `UC-01.1`: Đăng nhập
-- **Status**: `[PARTIAL]` **(REGRESSED from `[PASS]`)**
-- **Remaining Work**: Fix [uc01-ui-review.md](uc01-ui-review.md) issue #2 — `SignIn` button retains loading icon/accessible name after Admin rejection (`src/modules/auth/pages/signIn/index.tsx:145-155`). Re-verify E2E on `HEAD`.
-- **Gap Ref**: `FE-02`.
+- **Status**: `[PASS]`
+- **Verification (`2026-12-21`)**: Added `aria-label="Đăng nhập"` on `SignIn` submit button (`src/modules/auth/pages/signIn/index.tsx:150`). `signIn/index.test.tsx`, mocked `e2e/uc01-account.spec.ts`, and live `e2e/uc01-live-fullstack.spec.ts` passed.
+- **Gap Ref**: Resolved (`FE-02`).
 
 ### `UC-01.2`: Đăng xuất
 - **Status**: `[PASS]`
@@ -56,26 +54,20 @@ Standalone routes (`/signin`, `/signup`, `/forgot-password`, `/register-owner`, 
 - **Gap Ref**: Resolved (`FE-14`).
 
 ### `UC-01.5`: Quên mật khẩu
-- **Status**: `[PARTIAL]` **(REGRESSED from `[PASS]`)**
-- **Main Flow**: Standalone `/forgot-password` passes.
-- **Regression**: `AuthModal` (`src/modules/auth/components/AuthModal/index.tsx:433-464`) lacks `PASSWORD_REGEX`, confirm password, and 60s resend cooldown, and has hardcoded `"mock-reset-token"` fallback (`line 207`).
-- **Gap Ref**: `FE-01` / `AuthModal` parity.
+- **Status**: `[PASS]`
+- **Verification (`2026-12-21`)**: Removed `"mock-reset-token"` fallback from `AuthModal`; added `PASSWORD_REGEX`, `confirmPassword`, `Input.OTP`, 60s resend cooldown, and back-to-edit-email. Verified in `AuthModal/index.test.tsx`, `forgotPassword/index.test.tsx`, mocked `e2e/uc01-account.spec.ts`, and live `e2e/uc01-live-fullstack.spec.ts`.
+- **Gap Ref**: Resolved (`FE-01` / `AuthModal` parity).
 
 ### `UC-01.6`: Đăng ký tài khoản
-- **Status**: `[PARTIAL]` **(REGRESSED from `[PASS]`)**
-- **Main Flow**: Standalone `/signup` passes.
-- **Regression**: `AuthModal` (`src/modules/auth/components/AuthModal/index.tsx:347-379`) lacks `PHONE_REGEX`, `PASSWORD_REGEX`, confirm password, 60s resend OTP, back-to-edit-email, and `Input.OTP`.
-- **Gap Ref**: `FE-01`.
+- **Status**: `[PASS]`
+- **Verification (`2026-12-21`)**: Brought `AuthModal` signup to parity (`PHONE_REGEX`, `PASSWORD_REGEX`, `confirmPassword`, `Input.OTP`, 60s resend OTP, edit email). Verified in `AuthModal/index.test.tsx`, `signUp/index.test.tsx`, mocked `e2e/uc01-account.spec.ts`, and live `e2e/uc01-live-fullstack.spec.ts`.
+- **Gap Ref**: Resolved (`FE-01`).
 
 ### `UC-01.7`: Đăng ký làm Chủ cơ sở (Gửi hồ sơ chờ duyệt)
-- **Status**: `[PARTIAL]` **(REGRESSED from `[PASS]`)**
-- **BE Alignment (`2026-12-21`)**: `be-datn` dropped mandatory `otp`/`verificationToken` from logged-in `POST /users/me/owner-request`, matching `OwnerUpgradeSection` (`5c02d65`: `{ businessName, businessAddress, identityDocUrl?, description? }`). `POST /auth/owner-register` keeps mandatory `OWN` OTP.
-- **Remaining Regressions**:
-  - `e2e/uc01-account.spec.ts:536-579` and `e2e/uc01-live-fullstack.spec.ts:125-161` still assert OTP steps on Path A (`POST /users/me/owner-request`).
-  - Guest `OwnerRegister` (`src/modules/auth/pages/ownerRegister/index.tsx:160-194`) still gets stuck on expired OTP (`uc01-ui-review.md` issue #1).
-  - `AuthModal` guest owner form (`lines 381-431`) lacks `PHONE_REGEX`, `PASSWORD_REGEX`, confirm password, `identityDocUrl`, `description`, 60s resend cooldown, and has hardcoded `"verified"` fallback (`line 170`).
-- **Remaining Work**: Update Path A E2E specs (remove OTP steps), fix guest `OwnerRegister` expired-OTP recovery and `AuthModal` parity, remove `"verified"` fallback, and re-run UC-01 mocked + live E2E.
-- **Gap Ref**: `FE-05`.
+- **Status**: `[PASS]`
+- **BE Alignment (`2026-12-21`)**: `be-datn` dropped mandatory `otp`/`verificationToken` from logged-in `POST /users/me/owner-request`, matching `OwnerUpgradeSection` (`{ businessName, businessAddress, identityDocUrl?, description? }`). `POST /auth/owner-register` keeps mandatory `OWN` OTP.
+- **Verification (`2026-12-21`)**: Fixed guest `OwnerRegister` expired-OTP recovery (resets verification token, cooldown, and OTP input on submit failure while preserving form values); brought `AuthModal` guest owner-register to parity and removed `"verified"` fallback; updated Path A E2E specs and closed `AuthModal` before logout in `uc01-live-fullstack.spec.ts`. Verified in `ownerRegister/index.test.tsx`, `AuthModal/index.test.tsx`, mocked `e2e/uc01-account.spec.ts`, and live `e2e/uc01-live-fullstack.spec.ts`.
+- **Gap Ref**: Resolved (`FE-05`).
 
 ---
 
@@ -98,10 +90,9 @@ Standalone routes (`/signin`, `/signup`, `/forgot-password`, `/register-owner`, 
 - **Gap Ref**: Resolved (`FE-07`, `FE-15`, `FE-16`).
 
 ### `UC-03.3`: Kiểm tra lịch phòng trống (Theo giờ / Theo đêm)
-- **Status**: `[PARTIAL]` **(REGRESSED E2E from `[PASS]`)**
+- **Status**: `[PASS]`
 - **UI Finalized**: Redesigned 2-column scrollable `LocationAvailabilityCalendar` (16 x 1-hour slots, multi-day/multi-hour selection) + auto-check `LocationBookingSummary` pass unit tests.
-- **Regression**: Both `e2e/uc03-location-discovery.spec.ts:360-374` and `e2e/uc03-location-discovery-live.spec.ts:43-56` still query removed `#location-booking-rooms` and button `"Kiểm tra số lượng trống"`.
-- **Remaining Work**: Update E2E selectors and re-run mocked + live UC-03 E2E with `VITE_USE_MOCK=false`.
+- **Verification (`2026-12-21`)**: Updated `e2e/uc03-location-discovery.spec.ts` and `e2e/uc03-location-discovery-live.spec.ts` for redesigned selectors (`Số lượng phòng muốn đặt`, `button.availability-card__slot-row`, exact `"4 phòng"`, summary scoped to `complementary`). Mocked `e2e/uc03-location-discovery.spec.ts` (`3/3`) and live `e2e/uc03-location-discovery-live.spec.ts` (`1/1`, `9.0s`) passed with `VITE_USE_MOCK=false`.
 
 ---
 

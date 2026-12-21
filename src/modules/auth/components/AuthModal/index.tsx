@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Alert,
   App as AntdApp,
@@ -27,6 +27,13 @@ import {
   type AuthModalMode,
 } from "@shared/stores/authModal.store";
 import { isMockModeEnabled } from "@shared/services/mock";
+import {
+  OTP_REGEX,
+  PASSWORD_REGEX,
+  PHONE_REGEX,
+  isValidHttpUrl,
+  trimNormalize,
+} from "@shared/utils/auth-validation";
 import { OwnerUpgradeSection } from "@modules/user/components/OwnerUpgradeSection";
 import { authApi } from "../../api/auth.api";
 import { getAuthErrorMessage } from "../../api/auth.errors";
@@ -57,6 +64,43 @@ const AuthModalContent = ({
   const [resetToken, setResetToken] = useState("");
   const [ownerSubmitted, setOwnerSubmitted] = useState(false);
   const [ownerOtpSent, setOwnerOtpSent] = useState(false);
+  const [resendCooldown, setResendCooldown] = useState(0);
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = window.setInterval(() => {
+      setResendCooldown((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [resendCooldown]);
+
+  const handleResendOtp = async (purpose: "REG" | "RESET" | "OWN") => {
+    const email = (
+      purpose === "OWN"
+        ? String(form.getFieldValue("email") || "")
+        : pendingEmail
+    ).trim();
+    if (!email) {
+      setErrorText("Vui lòng nhập email trước khi gửi mã OTP.");
+      return;
+    }
+    setErrorText("");
+    setLoading(true);
+    try {
+      await authApi.getOtp({ email, purpose });
+      setResendCooldown(60);
+      if (purpose === "OWN") {
+        setOwnerOtpSent(true);
+        message.success("Đã gửi mã OTP xác minh chủ cơ sở.");
+      } else {
+        message.success(`Đã gửi lại mã OTP tới ${email}.`);
+      }
+    } catch (err) {
+      setErrorText(getAuthErrorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleSignIn = async (values: {
     email: string;
@@ -86,13 +130,15 @@ const AuthModalContent = ({
     setErrorText("");
     setLoading(true);
     try {
+      const email = values.email.trim();
       await authApi.signUp({
         fullName: values.fullName.trim(),
-        email: values.email.trim(),
+        email,
         phoneNumber: values.phoneNumber.trim(),
         password: values.password,
       });
-      setPendingEmail(values.email.trim());
+      setPendingEmail(email);
+      setResendCooldown(60);
       setSignUpStep("otp");
       message.success("Đã gửi mã OTP xác thực tới email của bạn.");
     } catch (err) {
@@ -120,22 +166,7 @@ const AuthModalContent = ({
   };
 
   const handleSendOwnerOtp = async () => {
-    const email = String(form.getFieldValue("email") || "").trim();
-    if (!email) {
-      setErrorText("Vui lòng nhập email trước khi gửi mã OTP.");
-      return;
-    }
-    setErrorText("");
-    setLoading(true);
-    try {
-      await authApi.getOtp({ email, purpose: "OWN" });
-      setOwnerOtpSent(true);
-      message.success("Đã gửi mã OTP xác minh chủ cơ sở.");
-    } catch (err) {
-      setErrorText(getAuthErrorMessage(err));
-    } finally {
-      setLoading(false);
-    }
+    await handleResendOtp("OWN");
   };
 
   const handleOwnerRegister = async (values: {
@@ -145,6 +176,8 @@ const AuthModalContent = ({
     password: string;
     businessName: string;
     businessAddress: string;
+    identityDocUrl?: string;
+    description?: string;
     otp: string;
   }) => {
     setErrorText("");
@@ -156,6 +189,13 @@ const AuthModalContent = ({
         otp: values.otp.trim(),
         purpose: "OWN",
       });
+      const verifiedToken =
+        (otpRes as { verificationToken?: string; resetToken?: string })
+          .verificationToken ||
+        (otpRes as { resetToken?: string }).resetToken;
+      if (!verifiedToken) {
+        throw new Error("Không nhận được mã xác nhận OTP.");
+      }
       await authApi.ownerRegister({
         fullName: values.fullName.trim(),
         email,
@@ -163,11 +203,9 @@ const AuthModalContent = ({
         password: values.password,
         businessName: values.businessName.trim(),
         businessAddress: values.businessAddress.trim(),
-        verificationToken:
-          (otpRes as { verificationToken?: string; resetToken?: string })
-            .verificationToken ||
-          (otpRes as { resetToken?: string }).resetToken ||
-          "verified",
+        identityDocUrl: values.identityDocUrl?.trim() || undefined,
+        description: values.description?.trim() || undefined,
+        verificationToken: verifiedToken,
       });
       setOwnerSubmitted(true);
       message.success("Đã gửi hồ sơ đăng ký Chủ cơ sở chờ duyệt!");
@@ -185,6 +223,7 @@ const AuthModalContent = ({
       const email = values.email.trim();
       await authApi.getOtp({ email, purpose: "RESET" });
       setPendingEmail(email);
+      setResendCooldown(60);
       setForgotStep("otp");
       message.success("Đã gửi mã OTP đặt lại mật khẩu.");
     } catch (err) {
@@ -203,9 +242,11 @@ const AuthModalContent = ({
         otp: values.otp.trim(),
         purpose: "RESET",
       });
-      setResetToken(
-        (res as { resetToken?: string }).resetToken || "mock-reset-token",
-      );
+      const nextResetToken = (res as { resetToken?: string }).resetToken;
+      if (!nextResetToken) {
+        throw new Error("Không nhận được mã đặt lại mật khẩu.");
+      }
+      setResetToken(nextResetToken);
       setForgotStep("reset");
     } catch (err) {
       setErrorText(getAuthErrorMessage(err));
@@ -236,7 +277,7 @@ const AuthModalContent = ({
     mode === "signin"
       ? "Chào mừng trở lại"
       : mode === "signup"
-        ? "Tạo tài khoản Hostings"
+        ? "Tạo tài khoản StayHub"
         : mode === "owner-register"
           ? "Trở thành chủ nhà"
           : "Khôi phục mật khẩu";
@@ -346,17 +387,52 @@ const AuthModalContent = ({
 
       {mode === "signup" && signUpStep === "info" && (
         <Form form={form} layout="vertical" onFinish={(v) => void handleSignUpInfo(v)}>
-          <Form.Item name="fullName" label="Họ và tên" rules={[{ required: true, message: "Nhập họ tên" }]}>
+          <Form.Item name="fullName" label="Họ và tên" normalize={trimNormalize} rules={[{ required: true, message: "Nhập họ tên" }]}>
             <Input size="large" prefix={<UserOutlined />} placeholder="Nguyễn Minh Anh" />
           </Form.Item>
-          <Form.Item name="email" label="Email" rules={[{ required: true, message: "Nhập email" }]}>
+          <Form.Item name="email" label="Email" normalize={trimNormalize} rules={[{ required: true, message: "Nhập email" }, { type: "email", message: "Email không hợp lệ." }]}>
             <Input size="large" prefix={<MailOutlined />} placeholder="you@example.com" />
           </Form.Item>
-          <Form.Item name="phoneNumber" label="Số điện thoại" rules={[{ required: true, message: "Nhập số điện thoại" }]}>
+          <Form.Item
+            name="phoneNumber"
+            label="Số điện thoại"
+            normalize={trimNormalize}
+            rules={[
+              { required: true, message: "Nhập số điện thoại" },
+              { pattern: PHONE_REGEX, message: "Số điện thoại Việt Nam không hợp lệ." },
+            ]}
+          >
             <Input size="large" prefix={<PhoneOutlined />} placeholder="0912345678" />
           </Form.Item>
-          <Form.Item name="password" label="Mật khẩu" rules={[{ required: true, min: 6, message: "Tối thiểu 6 ký tự" }]}>
-            <Input.Password size="large" prefix={<LockOutlined />} placeholder="Tối thiểu 6 ký tự" />
+          <Form.Item
+            name="password"
+            label="Mật khẩu"
+            rules={[
+              { required: true, message: "Nhập mật khẩu" },
+              { min: 6, message: "Tối thiểu 6 ký tự" },
+              { max: 255, message: "Tối đa 255 ký tự" },
+              { pattern: PASSWORD_REGEX, message: "Mật khẩu cần gồm cả chữ và số." },
+            ]}
+          >
+            <Input.Password size="large" prefix={<LockOutlined />} placeholder="Tối thiểu 6 ký tự, gồm chữ và số" />
+          </Form.Item>
+          <Form.Item
+            name="confirmPassword"
+            label="Xác nhận mật khẩu"
+            dependencies={["password"]}
+            rules={[
+              { required: true, message: "Vui lòng xác nhận mật khẩu" },
+              ({ getFieldValue }) => ({
+                validator(_, value) {
+                  if (!value || getFieldValue("password") === value) {
+                    return Promise.resolve();
+                  }
+                  return Promise.reject(new Error("Mật khẩu xác nhận không khớp."));
+                },
+              }),
+            ]}
+          >
+            <Input.Password size="large" prefix={<LockOutlined />} placeholder="Nhập lại mật khẩu" />
           </Form.Item>
           <Button type="primary" htmlType="submit" size="large" block loading={loading}>
             Tiếp tục &amp; nhận mã OTP
@@ -369,12 +445,42 @@ const AuthModalContent = ({
           <Text style={{ display: "block", marginBottom: 12 }}>
             Nhập mã OTP 6 chữ số đã gửi tới <strong>{pendingEmail}</strong>.
           </Text>
-          <Form.Item name="otp" label="Mã OTP" rules={[{ required: true, message: "Nhập OTP 6 số" }]}>
-            <Input size="large" maxLength={6} placeholder="123456" />
+          <Form.Item
+            name="otp"
+            label="Mã OTP"
+            rules={[
+              { required: true, message: "Nhập OTP 6 số" },
+              { pattern: OTP_REGEX, message: "OTP phải gồm đúng 6 chữ số." },
+            ]}
+          >
+            <Input.OTP length={6} size="large" />
           </Form.Item>
           <Button type="primary" htmlType="submit" size="large" block loading={loading}>
             Xác thực email
           </Button>
+          <Space style={{ width: "100%", justifyContent: "space-between", marginTop: 12 }}>
+            <Button
+              type="link"
+              size="small"
+              style={{ padding: 0 }}
+              onClick={() => {
+                setErrorText("");
+                setResendCooldown(0);
+                setSignUpStep("info");
+              }}
+            >
+              Đổi email
+            </Button>
+            <Button
+              type="link"
+              size="small"
+              style={{ padding: 0 }}
+              disabled={resendCooldown > 0 || loading}
+              onClick={() => void handleResendOtp("REG")}
+            >
+              {resendCooldown > 0 ? `Gửi lại sau ${resendCooldown}s` : "Gửi lại OTP"}
+            </Button>
+          </Space>
         </Form>
       )}
 
@@ -393,36 +499,108 @@ const AuthModalContent = ({
         ) : (
           <Form form={form} layout="vertical" onFinish={(v) => void handleOwnerRegister(v)}>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-              <Form.Item name="fullName" label="Họ và tên" rules={[{ required: true, message: "Nhập họ tên" }]}>
+              <Form.Item name="fullName" label="Họ và tên" normalize={trimNormalize} rules={[{ required: true, message: "Nhập họ tên" }]}>
                 <Input placeholder="Trần Quốc Bảo" />
               </Form.Item>
-              <Form.Item name="phoneNumber" label="Số điện thoại" rules={[{ required: true, message: "Nhập SĐT" }]}>
+              <Form.Item
+                name="phoneNumber"
+                label="Số điện thoại"
+                normalize={trimNormalize}
+                rules={[
+                  { required: true, message: "Nhập SĐT" },
+                  { pattern: PHONE_REGEX, message: "SĐT Việt Nam không hợp lệ." },
+                ]}
+              >
                 <Input placeholder="0987654321" />
               </Form.Item>
             </div>
-            <Form.Item name="email" label="Email" rules={[{ required: true, message: "Nhập email" }]}>
+            <Form.Item name="email" label="Email" normalize={trimNormalize} rules={[{ required: true, message: "Nhập email" }, { type: "email", message: "Email không hợp lệ." }]}>
               <Input
                 placeholder="owner@example.com"
                 suffix={
-                  <Button type="link" size="small" loading={loading} onClick={() => void handleSendOwnerOtp()}>
-                    {ownerOtpSent ? "Gửi lại OTP" : "Gửi OTP"}
+                  <Button
+                    type="link"
+                    size="small"
+                    loading={loading}
+                    disabled={resendCooldown > 0 || loading}
+                    onClick={() => void handleSendOwnerOtp()}
+                  >
+                    {resendCooldown > 0
+                      ? `Gửi lại (${resendCooldown}s)`
+                      : ownerOtpSent
+                        ? "Gửi lại OTP"
+                        : "Gửi OTP"}
                   </Button>
                 }
               />
             </Form.Item>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-              <Form.Item name="password" label="Mật khẩu" rules={[{ required: true, min: 6, message: "Tối thiểu 6 ký tự" }]}>
+              <Form.Item
+                name="password"
+                label="Mật khẩu"
+                rules={[
+                  { required: true, message: "Nhập mật khẩu" },
+                  { min: 6, message: "Tối thiểu 6 ký tự" },
+                  { max: 255, message: "Tối đa 255 ký tự" },
+                  { pattern: PASSWORD_REGEX, message: "Cần gồm cả chữ và số." },
+                ]}
+              >
                 <Input.Password placeholder="Mật khẩu" />
               </Form.Item>
-              <Form.Item name="otp" label="Mã OTP email" rules={[{ required: true, message: "Nhập OTP 6 số" }]}>
-                <Input maxLength={6} placeholder="123456" />
+              <Form.Item
+                name="confirmPassword"
+                label="Xác nhận mật khẩu"
+                dependencies={["password"]}
+                rules={[
+                  { required: true, message: "Xác nhận mật khẩu" },
+                  ({ getFieldValue }) => ({
+                    validator(_, value) {
+                      if (!value || getFieldValue("password") === value) {
+                        return Promise.resolve();
+                      }
+                      return Promise.reject(new Error("Mật khẩu không khớp."));
+                    },
+                  }),
+                ]}
+              >
+                <Input.Password placeholder="Nhập lại mật khẩu" />
               </Form.Item>
             </div>
-            <Form.Item name="businessName" label="Tên cơ sở kinh doanh" rules={[{ required: true, message: "Nhập tên cơ sở" }]}>
+            <Form.Item
+              name="otp"
+              label="Mã OTP email"
+              rules={[
+                { required: true, message: "Nhập OTP 6 số" },
+                { pattern: OTP_REGEX, message: "OTP phải gồm đúng 6 chữ số." },
+              ]}
+            >
+              <Input maxLength={6} placeholder="123456" />
+            </Form.Item>
+            <Form.Item name="businessName" label="Tên cơ sở kinh doanh" normalize={trimNormalize} rules={[{ required: true, message: "Nhập tên cơ sở" }]}>
               <Input placeholder="The Coastal Boutique Stay" />
             </Form.Item>
-            <Form.Item name="businessAddress" label="Địa chỉ cơ sở" rules={[{ required: true, message: "Nhập địa chỉ" }]}>
+            <Form.Item name="businessAddress" label="Địa chỉ cơ sở" normalize={trimNormalize} rules={[{ required: true, message: "Nhập địa chỉ" }]}>
               <Input placeholder="28 Quảng An, Tây Hồ, Hà Nội" />
+            </Form.Item>
+            <Form.Item
+              name="identityDocUrl"
+              label="URL giấy tờ định danh (tùy chọn)"
+              normalize={trimNormalize}
+              rules={[
+                {
+                  validator: (_, value?: string) => {
+                    if (!value || isValidHttpUrl(value)) {
+                      return Promise.resolve();
+                    }
+                    return Promise.reject(new Error("URL phải bắt đầu bằng http:// hoặc https://"));
+                  },
+                },
+              ]}
+            >
+              <Input placeholder="https://example.com/cccd.jpg" />
+            </Form.Item>
+            <Form.Item name="description" label="Mô tả cơ sở (tùy chọn)" normalize={trimNormalize}>
+              <Input.TextArea rows={2} placeholder="Giới thiệu ngắn về cơ sở lưu trú..." />
             </Form.Item>
             <Button type="primary" htmlType="submit" size="large" block loading={loading}>
               Gửi hồ sơ chờ duyệt
@@ -432,7 +610,7 @@ const AuthModalContent = ({
 
       {mode === "forgot-password" && forgotStep === "email" && (
         <Form form={form} layout="vertical" onFinish={(v) => void handleForgotEmail(v)}>
-          <Form.Item name="email" label="Email đã đăng ký" rules={[{ required: true, message: "Nhập email" }]}>
+          <Form.Item name="email" label="Email đã đăng ký" normalize={trimNormalize} rules={[{ required: true, message: "Nhập email" }, { type: "email", message: "Email không hợp lệ." }]}>
             <Input size="large" prefix={<MailOutlined />} placeholder="you@example.com" />
           </Form.Item>
           <Button type="primary" htmlType="submit" size="large" block loading={loading}>
@@ -442,18 +620,78 @@ const AuthModalContent = ({
       )}
       {mode === "forgot-password" && forgotStep === "otp" && (
         <Form form={form} layout="vertical" onFinish={(v) => void handleForgotOtp(v)}>
-          <Form.Item name="otp" label="Mã OTP" rules={[{ required: true, message: "Nhập OTP 6 số" }]}>
-            <Input size="large" maxLength={6} placeholder="123456" />
+          <Text style={{ display: "block", marginBottom: 12 }}>
+            Nhập mã OTP 6 chữ số đã gửi tới <strong>{pendingEmail}</strong>.
+          </Text>
+          <Form.Item
+            name="otp"
+            label="Mã OTP"
+            rules={[
+              { required: true, message: "Nhập OTP 6 số" },
+              { pattern: OTP_REGEX, message: "OTP phải gồm đúng 6 chữ số." },
+            ]}
+          >
+            <Input.OTP length={6} size="large" />
           </Form.Item>
           <Button type="primary" htmlType="submit" size="large" block loading={loading}>
             Xác thực OTP
           </Button>
+          <Space style={{ width: "100%", justifyContent: "space-between", marginTop: 12 }}>
+            <Button
+              type="link"
+              size="small"
+              style={{ padding: 0 }}
+              onClick={() => {
+                setErrorText("");
+                setResendCooldown(0);
+                setForgotStep("email");
+              }}
+            >
+              Đổi email
+            </Button>
+            <Button
+              type="link"
+              size="small"
+              style={{ padding: 0 }}
+              disabled={resendCooldown > 0 || loading}
+              onClick={() => void handleResendOtp("RESET")}
+            >
+              {resendCooldown > 0 ? `Gửi lại sau ${resendCooldown}s` : "Gửi lại OTP"}
+            </Button>
+          </Space>
         </Form>
       )}
       {mode === "forgot-password" && forgotStep === "reset" && (
         <Form form={form} layout="vertical" onFinish={(v) => void handleForgotReset(v)}>
-          <Form.Item name="newPassword" label="Mật khẩu mới" rules={[{ required: true, min: 6, message: "Tối thiểu 6 ký tự" }]}>
+          <Form.Item
+            name="newPassword"
+            label="Mật khẩu mới"
+            rules={[
+              { required: true, message: "Nhập mật khẩu mới" },
+              { min: 6, message: "Tối thiểu 6 ký tự" },
+              { max: 255, message: "Tối đa 255 ký tự" },
+              { pattern: PASSWORD_REGEX, message: "Mật khẩu cần gồm cả chữ và số." },
+            ]}
+          >
             <Input.Password size="large" prefix={<LockOutlined />} placeholder="Nhập mật khẩu mới" />
+          </Form.Item>
+          <Form.Item
+            name="confirmPassword"
+            label="Xác nhận mật khẩu mới"
+            dependencies={["newPassword"]}
+            rules={[
+              { required: true, message: "Vui lòng xác nhận mật khẩu mới" },
+              ({ getFieldValue }) => ({
+                validator(_, value) {
+                  if (!value || getFieldValue("newPassword") === value) {
+                    return Promise.resolve();
+                  }
+                  return Promise.reject(new Error("Mật khẩu xác nhận không khớp."));
+                },
+              }),
+            ]}
+          >
+            <Input.Password size="large" prefix={<LockOutlined />} placeholder="Nhập lại mật khẩu mới" />
           </Form.Item>
           <Space style={{ width: "100%", justifyContent: "flex-end" }}>
             <Button type="primary" htmlType="submit" size="large" loading={loading}>
@@ -477,7 +715,7 @@ export const AuthModal = () => {
       : mode === "owner-register"
         ? "Đăng ký đối tác Chủ cơ sở"
         : mode === "signup"
-          ? "Tạo tài khoản Hostings"
+          ? "Đăng ký"
           : mode === "forgot-password"
             ? "Khôi phục mật khẩu"
             : "Đăng nhập";

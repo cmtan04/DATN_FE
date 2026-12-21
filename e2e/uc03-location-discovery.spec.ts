@@ -349,7 +349,7 @@ test("UC-03.2 & UC-03.3: renders uppercase video/owner/quantity/404, hourly & ni
 
   await page.goto("/locations/101");
   await expect(page.getByRole("heading", { name: "Studio Hồ Tây" })).toBeVisible();
-  await expect(page.getByText("4 phòng")).toBeVisible();
+  await expect(page.getByText("4 phòng", { exact: true })).toBeVisible();
   await expect(page.getByText("Chủ sở hữu")).toBeVisible();
   await expect(page.getByText("Nguyễn Chủ Nhà")).toBeVisible();
   await expect(page.locator("video").first()).toBeVisible();
@@ -357,23 +357,19 @@ test("UC-03.2 & UC-03.3: renders uppercase video/owner/quantity/404, hourly & ni
   await page.getByRole("button", { name: "Chia sẻ địa điểm" }).click();
   await expect(page.getByText("Đã sao chép liên kết địa điểm!")).toBeVisible();
 
-  const roomInput = page.locator("#location-booking-rooms");
+  const roomInput = page.getByLabel("Số lượng phòng muốn đặt");
   await roomInput.fill("2");
   await roomInput.blur();
 
-  const rangeInputs = page.locator(".ant-picker-range input");
-  await rangeInputs.first().click();
-  const nextMonthCells = page
-    .locator(".ant-picker-dropdown .ant-picker-panel")
-    .nth(1)
-    .locator("td.ant-picker-cell-in-view:not(.ant-picker-cell-disabled)");
-  await nextMonthCells.nth(10).click();
-  await nextMonthCells.nth(12).click();
+  const slotButtons = page.locator("button.availability-card__slot-row:not(:disabled)");
+  await expect(slotButtons.nth(4)).toBeVisible();
+  await slotButtons.nth(2).click();
+  await slotButtons.nth(4).click();
 
-  await page.getByRole("button", { name: "Kiểm tra số lượng trống" }).click();
-  await expect(page.getByText("Số lượng còn trống: 4")).toBeVisible();
-  await expect(page.getByText(/3[,.]600[,.]000/)).toBeVisible();
-  await expect(page.getByText(/540[,.]000/)).toBeVisible();
+  const summary = page.getByRole("complementary");
+  await expect(summary.getByText("Số lượng còn trống: 4")).toBeVisible();
+  await expect(summary.getByText(/3[,.]600[,.]000/).first()).toBeVisible();
+  await expect(summary.getByText(/540[,.]000/).first()).toBeVisible();
 
   await page.goto("/locations/999");
   await expect(page.getByText("Địa điểm hiện không khả dụng")).toBeVisible();

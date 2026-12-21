@@ -88,7 +88,7 @@ export const SupportPage = () => {
                 <Text strong className="support-page__channel-label">
                   Email
                 </Text>
-                <Text type="secondary">support@hostings.vn</Text>
+                <Text type="secondary">support@StayHub.vn</Text>
               </div>
             </Col>
             <Col xs={24} sm={8}>
