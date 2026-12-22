@@ -74,30 +74,40 @@ export const useBookingStore = create<BookingState & BookingActions>()(
           holdExpiresAt: null,
         }),
       setDates: (startDate, endDate) =>
-        set({
-          startDate,
-          endDate,
-          bookingCode: null,
-          isSearched: false,
-          availableRooms: 0,
-          unitPrice: 0,
-          durationUnits: 0,
-          totalAmount: 0,
-          deposit: 0,
-          holdExpiresAt: null,
+        set((state) => {
+          if (state.startDate === startDate && state.endDate === endDate) {
+            return state;
+          }
+          return {
+            startDate,
+            endDate,
+            bookingCode: null,
+            isSearched: false,
+            availableRooms: 0,
+            unitPrice: 0,
+            durationUnits: 0,
+            totalAmount: 0,
+            deposit: 0,
+            holdExpiresAt: null,
+          };
         }),
       setHourlyRange: (startTime, endTime) =>
-        set({
-          startTime,
-          endTime,
-          bookingCode: null,
-          isSearched: false,
-          availableRooms: 0,
-          unitPrice: 0,
-          durationUnits: 0,
-          totalAmount: 0,
-          deposit: 0,
-          holdExpiresAt: null,
+        set((state) => {
+          if (state.startTime === startTime && state.endTime === endTime) {
+            return state;
+          }
+          return {
+            startTime,
+            endTime,
+            bookingCode: null,
+            isSearched: false,
+            availableRooms: 0,
+            unitPrice: 0,
+            durationUnits: 0,
+            totalAmount: 0,
+            deposit: 0,
+            holdExpiresAt: null,
+          };
         }),
       setRooms: (rooms) => set({ rooms }),
       setAvailableRooms: (availableRooms) => set({ availableRooms }),

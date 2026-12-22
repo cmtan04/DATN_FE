@@ -132,4 +132,23 @@ describe("LocationBookingSummary (UC-04.1 US1)", () => {
     expect(state.deposit).toBe(315000);
     expect(state.holdExpiresAt).toBe("2030-05-01T10:10:00.000Z");
   });
+
+  it("keeps Đặt ngay enabled when selecting the same consecutive date range twice", async () => {
+    const start = dayjs().add(5, "day").format("YYYY-MM-DD");
+    const end = dayjs().add(6, "day").format("YYYY-MM-DD");
+    useBookingStore.getState().setLocationId(42);
+    useBookingStore.getState().setBookingType("NIGHTLY");
+    useBookingStore.getState().setDates(start, end);
+
+    renderSummary(false, 1);
+
+    const btn = await screen.findByRole("button", { name: "Đặt ngay" });
+    await waitFor(() => expect(btn).toBeEnabled());
+    expect(useBookingStore.getState().isSearched).toBe(true);
+
+    // Simulate clicking the consecutive checkout day again (same range)
+    useBookingStore.getState().setDates(start, end);
+    expect(useBookingStore.getState().isSearched).toBe(true);
+    expect(btn).toBeEnabled();
+  });
 });

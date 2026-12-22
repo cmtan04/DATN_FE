@@ -203,13 +203,17 @@ export const LocationBookingSummary = ({
       ? checkedDepositAmount
       : Math.round(displayTotal * 0.15);
 
+  const effectiveAvailableRooms =
+    availabilityQuery.data?.availableRooms ?? availableRooms;
+  const effectiveIsSearched = Boolean(availabilityQuery.data) || isSearched;
+
   const isBookable =
     !isOwner &&
     hasValidRange &&
-    isSearched &&
+    effectiveIsSearched &&
     !checking &&
     !checkError &&
-    availableRooms >= rooms;
+    effectiveAvailableRooms >= rooms;
 
   const handleBookNow = async () => {
     if (!isAuthenticated) {
@@ -376,24 +380,24 @@ export const LocationBookingSummary = ({
         />
       )}
 
-      {!checking && !checkError && hasValidRange && isSearched && (
+      {!checking && !checkError && hasValidRange && effectiveIsSearched && (
         <div
           className={`booking-summary-card__availability ${
-            availableRooms >= rooms ? "is-ok" : "is-full"
+            effectiveAvailableRooms >= rooms ? "is-ok" : "is-full"
           }`}
         >
-          {availableRooms >= rooms ? (
+          {effectiveAvailableRooms >= rooms ? (
             <>
               <CheckCircleFilled />
-              <span>Số lượng còn trống: {availableRooms}</span>
+              <span>Số lượng còn trống: {effectiveAvailableRooms}</span>
             </>
           ) : (
             <>
               <CloseCircleFilled />
               <span>
-                {availableRooms === 0
+                {effectiveAvailableRooms === 0
                   ? "Đã hết phòng trong khung thời gian này"
-                  : `Chỉ còn ${availableRooms} phòng trống`}
+                  : `Chỉ còn ${effectiveAvailableRooms} phòng trống`}
               </span>
             </>
           )}
