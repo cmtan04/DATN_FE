@@ -130,6 +130,37 @@ export const MOCK_LOCATION_TYPES: LocationType[] = [
   { id: 3, name: "Villa nghỉ dưỡng", code: "VILLA", typeUnit: "căn", canHaveMultiRoom: false },
   { id: 4, name: "Homestay", code: "HOMESTAY", typeUnit: "phòng", canHaveMultiRoom: true },
   { id: 5, name: "Không gian làm việc", code: "WORKSPACE", typeUnit: "chỗ", canHaveMultiRoom: true },
+  { id: 6, name: "Loại hình đã tắt", code: "OFF", typeUnit: "phòng", isActive: false },
+];
+
+export const MOCK_BANKS = [
+  { bin: "970407", name: "Techcombank" },
+  { bin: "970422", name: "MBBank" },
+  { bin: "970436", name: "Vietcombank" },
+];
+
+export interface MockQuestion {
+  id: number;
+  locationId: number;
+  userId: number;
+  userFullName: string;
+  content: string;
+  answer: string | null;
+  answeredAt: string | null;
+  createdAt: string;
+}
+
+export const MOCK_QUESTIONS: MockQuestion[] = [
+  {
+    id: 1,
+    locationId: 1,
+    userId: 103,
+    userFullName: "Trần Quốc Bảo",
+    content: "Phòng có chỗ đỗ ô tô không?",
+    answer: "Có, bãi đỗ miễn phí ngay trước cửa.",
+    answeredAt: "2026-12-11T08:00:00.000Z",
+    createdAt: "2026-12-10T08:00:00.000Z",
+  },
 ];
 
 export const MOCK_SERVICES: ServiceCatalogItem[] = [
@@ -176,6 +207,7 @@ export const MOCK_LOCATIONS: LocationDetail[] = [
     area: 42,
     maxGuestCount: 3,
     averageRating: 4.9,
+    reviewCount: 18,
     isFavourite: true,
     isActive: true,
     isLocked: false,
@@ -213,6 +245,7 @@ export const MOCK_LOCATIONS: LocationDetail[] = [
     area: 36,
     maxGuestCount: 2,
     averageRating: 4.8,
+    reviewCount: 9,
     isFavourite: false,
     isActive: true,
     isLocked: false,
@@ -253,6 +286,7 @@ export const MOCK_LOCATIONS: LocationDetail[] = [
     area: 54,
     maxGuestCount: 4,
     averageRating: 4.7,
+    reviewCount: 12,
     isFavourite: true,
     isActive: true,
     isLocked: false,
@@ -293,6 +327,7 @@ export const MOCK_LOCATIONS: LocationDetail[] = [
     area: 120,
     maxGuestCount: 8,
     averageRating: 4.95,
+    reviewCount: 24,
     isFavourite: false,
     isActive: true,
     isLocked: false,
@@ -334,6 +369,7 @@ export const MOCK_LOCATIONS: LocationDetail[] = [
     area: 32,
     maxGuestCount: 3,
     averageRating: 4.65,
+    reviewCount: 7,
     isFavourite: false,
     isActive: true,
     isLocked: false,
@@ -371,6 +407,7 @@ export const MOCK_LOCATIONS: LocationDetail[] = [
     area: 22,
     maxGuestCount: 4,
     averageRating: 4.85,
+    reviewCount: 15,
     isFavourite: false,
     isActive: true,
     isLocked: false,
