@@ -4,6 +4,8 @@ import type { RefundAccountFormValues } from "../../hooks/useUserBookings";
 import type { UserBookingItem } from "../../type";
 import { RefundAccountFields } from "../RefundAccountFields";
 
+const FORM_ID = "refund-account-form";
+
 interface RefundAccountModalProps {
   readonly booking: UserBookingItem | null;
   readonly isLoading: boolean;
@@ -27,8 +29,12 @@ export function RefundAccountModal({
       okText="Gửi tài khoản"
       cancelText="Đóng"
       confirmLoading={isLoading}
-      okButtonProps={{ disabled: !banks.data?.length }}
-      onOk={() => form.submit()}
+      // Tied to the form so that Enter in a field sends it.
+      okButtonProps={{
+        htmlType: "submit",
+        form: FORM_ID,
+        disabled: !banks.data?.length,
+      }}
       onCancel={onClose}
       destroyOnHidden
     >
@@ -41,6 +47,7 @@ export function RefundAccountModal({
         />
       )}
       <Form
+        id={FORM_ID}
         form={form}
         layout="vertical"
         preserve={false}
