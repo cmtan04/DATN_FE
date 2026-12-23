@@ -117,6 +117,12 @@
     border: 1px solid $border;
   }
 
+  &__owner-strip-note.ant-typography {
+    flex-basis: 100%;
+    font-size: 13px;
+    color: $muted-fg;
+  }
+
   &__owner-strip-info {
     display: flex;
     align-items: center;
