@@ -164,21 +164,21 @@ export const LocationAvailabilityCalendar = ({
         : [],
   });
 
-  // Per-hour preview counts for HOURLY mode (step = 1 hour)
+  // The API refuses windows below minHours, so preview windows of that length,
+  // one starting at each hour. An hour is free if any window over it is.
+  const windowHours = Math.max(1, Math.ceil(minHours));
   const hourlyPreviewQueries = useQueries({
     queries:
       activeMode === "HOURLY"
-        ? ONE_HOUR_SLOTS.map((slot) => {
+        ? ONE_HOUR_SLOTS.filter(
+            (slot) => slot.startHour + windowHours <= 23,
+          ).map((slot) => {
             const slotStart = selectedHourlyDate
               .hour(slot.startHour)
               .minute(0)
               .second(0)
               .millisecond(0);
-            const slotEnd = selectedHourlyDate
-              .hour(slot.endHour)
-              .minute(0)
-              .second(0)
-              .millisecond(0);
+            const slotEnd = slotStart.add(windowHours, "hour");
             const isPastSlot = slotStart.isBefore(dayjs());
             const s = slotStart.toISOString();
             const e = slotEnd.toISOString();
@@ -668,16 +668,29 @@ export const LocationAvailabilityCalendar = ({
                   );
                 })
               : ONE_HOUR_SLOTS.map((slot, index) => {
-                  const q = hourlyPreviewQueries[index];
-                  const available = q?.data ?? 0;
-                  const isLoading = q?.isFetching && q.data === undefined;
+                  const windows = hourlyPreviewQueries.slice(
+                    Math.max(0, index - windowHours + 1),
+                    index + 1,
+                  );
+                  const available = Math.max(
+                    0,
+                    ...windows.map((q) => q.data ?? 0),
+                  );
+                  const isLoading =
+                    available === 0 &&
+                    windows.some((q) => q.isFetching && q.data === undefined);
                   const slotStart = selectedHourlyDate
                     .hour(slot.startHour)
                     .minute(0)
                     .second(0)
                     .millisecond(0);
                   const isPastSlot = slotStart.isBefore(dayjs());
-                  const isError = !isPastSlot && !isLoading && q?.isError;
+                  const failed = windows.filter((q) => q.isError);
+                  const isError =
+                    !isPastSlot &&
+                    !isLoading &&
+                    available === 0 &&
+                    failed.length > 0;
                   const isSelected = isHourSlotInRange(
                     slot.startHour,
                     slot.endHour,
@@ -697,7 +710,7 @@ export const LocationAvailabilityCalendar = ({
                       }
                       onClick={() =>
                         isError
-                          ? void q.refetch()
+                          ? failed.forEach((q) => void q.refetch())
                           : handleSelectHourSlot(slot.startHour, slot.endHour)
                       }
                     >
