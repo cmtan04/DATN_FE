@@ -30,6 +30,7 @@ export function BookingsToolbar({
     if (key === BookingStatus.CONFIRMED) return summary.confirmedCount;
     if (key === BookingStatus.COMPLETED) return summary.completedCount;
     if (key === BookingStatus.CANCELLED) return summary.cancelledCount;
+    if (key === BookingStatus.NO_SHOW) return summary.noShowCount;
     return undefined;
   };
 

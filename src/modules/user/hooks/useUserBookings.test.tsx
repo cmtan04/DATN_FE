@@ -1,0 +1,128 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { AxiosError, AxiosHeaders } from "axios";
+import { MemoryRouter } from "react-router-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { userApi } from "../api/user.api";
+import type { GetUserBookingsResponse, UserBookingItem } from "../type";
+import { useUserBookings } from "./useUserBookings";
+
+const booking = { id: 1, bookingCode: "BK-1" } as UserBookingItem;
+
+const httpError = (status: number) =>
+  new AxiosError("x", "ERR_BAD_REQUEST", undefined, undefined, {
+    status,
+    statusText: "",
+    headers: {},
+    config: { headers: new AxiosHeaders() },
+    data: { message: `lỗi ${status}` },
+  });
+
+const setup = async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const list = vi.spyOn(userApi, "getUserBookings").mockResolvedValue({
+    data: [booking],
+    meta: { page: 1, limit: 6, total: 1, totalPages: 1 },
+    summary: { allCount: 1, confirmedCount: 0, completedCount: 0, cancelledCount: 0 },
+  } as GetUserBookingsResponse);
+  const hook = renderHook(() => useUserBookings(), {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>
+        <MemoryRouter>{children}</MemoryRouter>
+      </QueryClientProvider>
+    ),
+  });
+  await waitFor(() => expect(hook.result.current.bookings).toHaveLength(1));
+  list.mockClear();
+  return { hook, list };
+};
+
+const account = {
+  bankBin: "970436",
+  accountNumber: "0123 456 789",
+  accountHolder: "nguyen van a",
+};
+
+describe("useUserBookings follow-up actions", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it.each([400, 404, 409])(
+    "reloads the list and keeps the cancel form when cancelling fails with %i",
+    async (status) => {
+      vi.spyOn(userApi, "cancelBooking").mockRejectedValue(httpError(status));
+      const { hook, list } = await setup();
+
+      act(() => hook.result.current.openCancel(booking));
+      act(() => hook.result.current.handleConfirmCancel({ reason: "x", ...account }));
+
+      await waitFor(() => expect(list).toHaveBeenCalled());
+      expect(hook.result.current.cancelTarget).toBe(booking);
+    },
+  );
+
+  it("sends a cleaned refund account, then closes the form and reloads", async () => {
+    const update = vi
+      .spyOn(userApi, "updateRefundAccount")
+      .mockResolvedValue({ bookingCode: "BK-1", refundStatus: "PENDING" });
+    const { hook, list } = await setup();
+
+    act(() => hook.result.current.openRefundAccount(booking));
+    act(() => hook.result.current.handleConfirmRefundAccount(account));
+
+    await waitFor(() => expect(hook.result.current.refundAccountTarget).toBeNull());
+    expect(update.mock.calls[0][0]).toEqual({
+      bookingCode: "BK-1",
+      bankBin: "970436",
+      accountNumber: "0123456789",
+      accountHolder: "NGUYEN VAN A",
+    });
+    expect(list).toHaveBeenCalled();
+  });
+
+  it.each([
+    [400, true],
+    [429, true],
+    [404, false],
+    [409, false],
+  ])("after a %i on the refund account, form stays open: %s", async (status, staysOpen) => {
+    vi.spyOn(userApi, "updateRefundAccount").mockRejectedValue(httpError(status));
+    const { hook, list } = await setup();
+
+    act(() => hook.result.current.openRefundAccount(booking));
+    act(() => hook.result.current.handleConfirmRefundAccount(account));
+
+    await waitFor(() => expect(hook.result.current.isUpdatingRefundAccount).toBe(false));
+    await waitFor(() =>
+      expect(hook.result.current.refundAccountTarget !== null).toBe(staysOpen),
+    );
+    expect(list.mock.calls.length > 0).toBe(!staysOpen);
+  });
+
+  it.each([
+    [undefined, false],
+    [400, true],
+    [404, false],
+    [409, false],
+  ])("after a %s on the arrival claim, form stays open: %s", async (status, staysOpen) => {
+    const claim = vi.spyOn(userApi, "claimArrival");
+    if (status) claim.mockRejectedValue(httpError(status));
+    else claim.mockResolvedValue({ bookingCode: "BK-1", status: 6, noShowState: "DISPUTED" });
+    const { hook, list } = await setup();
+
+    act(() => hook.result.current.openArrivalClaim(booking));
+    act(() => hook.result.current.handleConfirmArrivalClaim("  Tôi đã đến lúc 14:00 "));
+
+    await waitFor(() => expect(claim).toHaveBeenCalled());
+    expect(claim.mock.calls[0][0]).toEqual({
+      bookingCode: "BK-1",
+      note: "Tôi đã đến lúc 14:00",
+    });
+    await waitFor(() => expect(hook.result.current.isClaimingArrival).toBe(false));
+    await waitFor(() =>
+      expect(hook.result.current.arrivalClaimTarget !== null).toBe(staysOpen),
+    );
+    expect(list.mock.calls.length > 0).toBe(!staysOpen);
+  });
+});

@@ -16,6 +16,7 @@ export function BookingsHeader({ totalBookings, summary }: BookingsHeaderProps) 
     { label: "Đã cọc", value: summary?.confirmedCount ?? 0 },
     { label: "Hoàn thành", value: summary?.completedCount ?? 0 },
     { label: "Đã hủy", value: summary?.cancelledCount ?? 0 },
+    { label: "Khách không đến", value: summary?.noShowCount ?? 0 },
   ];
 
   return (

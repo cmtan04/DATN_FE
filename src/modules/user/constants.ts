@@ -81,6 +81,7 @@ export const BOOKING_FILTERS: { key: "all" | BookingStatus; label: string }[] = 
   { key: BookingStatus.CHECKED_IN, label: "Đã nhận phòng" },
   { key: BookingStatus.COMPLETED, label: "Hoàn thành" },
   { key: BookingStatus.CANCELLED, label: "Đã hủy" },
+  { key: BookingStatus.NO_SHOW, label: "Khách không đến" },
 ];
 
 export const filters = BOOKING_FILTERS;

@@ -47,6 +47,7 @@ interface BookingDetailModalProps {
   readonly onReview?: (booking: UserBookingItem) => void;
   readonly onResumePayment?: (bookingCode: string) => void;
   readonly onUpdateRefundAccount?: (booking: UserBookingItem) => void;
+  readonly onClaimArrival?: (booking: UserBookingItem) => void;
 }
 
 export function BookingDetailModal({
@@ -58,6 +59,7 @@ export function BookingDetailModal({
   onReview,
   onResumePayment,
   onUpdateRefundAccount,
+  onClaimArrival,
 }: BookingDetailModalProps) {
   const [isQrOpen, setIsQrOpen] = useState(false);
 
@@ -293,6 +295,13 @@ export function BookingDetailModal({
               onUpdateRefundAccount(target);
             })
           }
+          onClaimArrival={
+            onClaimArrival &&
+            ((target) => {
+              onClose();
+              onClaimArrival(target);
+            })
+          }
         />
 
         {/* Details 4x2 Grid using Antd Row and Col */}
@@ -308,10 +317,27 @@ export function BookingDetailModal({
             </Col>
           ))}
 
+          {isCancelled && (booking.cancelledByAdmin || booking.cancelReason) && (
+            <Col span={24}>
+              <div className="booking-detail-modal__meta-item">
+                <Text type="secondary" className="meta-label">
+                  {booking.cancelledByAdmin
+                    ? "Quản trị viên đã hủy đơn này"
+                    : "Lý do hủy"}
+                </Text>
+                {booking.cancelReason && (
+                  <div className="meta-value">
+                    <Text>{booking.cancelReason}</Text>
+                  </div>
+                )}
+              </div>
+            </Col>
+          )}
+
           <Col span={24}>
             <div className="booking-detail-modal__meta-item">
               <Text type="secondary" className="meta-label">
-                Ghi chú {isCancelled ? " hủy" : "đặt phòng"}
+                Ghi chú đặt phòng
               </Text>
               <div className="meta-value">
                 <Text italic>{booking.note || "Không có ghi chú"}</Text>

@@ -1,6 +1,7 @@
 import { axiosClient } from "@shared/services/axiosClient";
 import {
   cancelBookingTransaction,
+  claimArrival,
   fetchBookingHistory,
   fetchBookingTicket,
   updateRefundAccount,
@@ -81,6 +82,7 @@ export const userApi = {
   },
 
   updateRefundAccount,
+  claimArrival,
 
   async cancelBooking(
     bookingCode: string,

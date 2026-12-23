@@ -1,9 +1,9 @@
 import { Alert, Button } from "antd";
 import { Link } from "react-router-dom";
 import { ROUTER_PATH } from "@app/router/routes";
-import { getRefundStatusLabel } from "../../constants";
-import type { UserBookingItem } from "../../type";
-import { getZaloLink } from "../../utils/booking.utils";
+import { getRefundStatusLabel, NO_SHOW_STATE_LABELS } from "../../constants";
+import { BookingStatus, type UserBookingItem } from "../../type";
+import { formatDateTime, getZaloLink } from "../../utils/booking.utils";
 
 const SupportContact = ({ zalo }: { readonly zalo?: string | null }) => {
   if (!zalo) return <Link to={ROUTER_PATH.SUPPORT}>Trang Hỗ trợ</Link>;
@@ -20,12 +20,14 @@ const SupportContact = ({ zalo }: { readonly zalo?: string | null }) => {
 interface BookingNoticeProps {
   readonly booking: UserBookingItem;
   readonly onUpdateRefundAccount?: (booking: UserBookingItem) => void;
+  readonly onClaimArrival?: (booking: UserBookingItem) => void;
 }
 
 /** What the guest has to do, or should know, about this booking. */
 export function BookingNotice({
   booking,
   onUpdateRefundAccount,
+  onClaimArrival,
 }: BookingNoticeProps) {
   if (booking.refundStatus === "NEEDS_BANK_INFO") {
     return (
@@ -62,6 +64,40 @@ export function BookingNotice({
               Cần hỗ trợ: <SupportContact zalo={booking.supportZalo} />
             </div>
           </>
+        }
+      />
+    );
+  }
+
+  if (booking.status === BookingStatus.NO_SHOW && booking.noShowState) {
+    return (
+      <Alert
+        type={booking.canClaimArrival ? "warning" : "info"}
+        showIcon
+        title={`Báo không đến: ${NO_SHOW_STATE_LABELS[booking.noShowState]}`}
+        description={
+          booking.canClaimArrival &&
+          booking.guestDeadline && (
+            <>
+              Phản hồi trước{" "}
+              <strong className="tabular-nums">
+                {formatDateTime(booking.guestDeadline).trim()}
+              </strong>
+              , nếu không bạn sẽ mất tiền cọc.
+            </>
+          )
+        }
+        action={
+          booking.canClaimArrival &&
+          onClaimArrival && (
+            <Button
+              type="primary"
+              size="small"
+              onClick={() => onClaimArrival(booking)}
+            >
+              Tôi đã đến
+            </Button>
+          )
         }
       />
     );
