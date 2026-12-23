@@ -13,6 +13,7 @@ const codes = {
   stuck: code("STUCK"),
   rejected: code("REJ"),
   noShow: code("NOSHOW"),
+  late: code("LATE"),
 };
 
 let connection;
@@ -173,6 +174,9 @@ async function start() {
 
   await seedBooking(codes.soon, 2, 2, 1);
   await seedBooking(codes.later, 2, 30, 1);
+  // The next check-in at 14:00 in Vietnam: always too late for a refund.
+  const pastCheckIn = new Date(Date.now() + 7 * 3_600_000).getUTCHours() >= 14;
+  await seedBooking(codes.late, 2, pastCheckIn ? 1 : 0, 1);
   const stuck = await seedBooking(codes.stuck, 3, 40, 5, {
     cancelledBy: owner.id,
     cancelReason: "Phòng gặp sự cố",

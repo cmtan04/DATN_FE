@@ -8,6 +8,7 @@ import {
   fetchBanks,
   fetchBookingHistory,
   findBookingByExactCode,
+  paymentOutcome,
   updateRefundAccount,
 } from "./bookingHistory";
 
@@ -193,5 +194,32 @@ describe("bookingHistory shared service", () => {
     expect(getSpy).toHaveBeenCalledWith("/banks", { timeout: 5000 });
     expect((await updateRefundAccount(payload)).refundStatus).toBe("PENDING");
     expect(putSpy).toHaveBeenCalledWith("/transactions/refund-account", payload);
+  });
+});
+
+describe("paymentOutcome", () => {
+  const { CREATED, PENDING_PAYMENT, CONFIRMED, CANCELLED, COMPLETED, CHECKED_IN, NO_SHOW } =
+    BOOKING_STATUS;
+  const { UNPAID, PAID, FAILED, EXPIRED, REFUND_PENDING, REFUNDED } = PAYMENT_STATUS_CODE;
+
+  it.each([
+    ["the deposit is kept after a late cancellation", CANCELLED, PAID, "cancelled"],
+    ["a refund is on its way", CANCELLED, REFUND_PENDING, "cancelled"],
+    ["a refund was sent", CANCELLED, REFUNDED, "cancelled"],
+    ["cancelled before paying", CANCELLED, PAYMENT_STATUS_CODE.CANCELLED, "cancelled"],
+    ["cancelled without a payment", CANCELLED, null, "cancelled"],
+    ["the payment failed, which closes the booking", CANCELLED, FAILED, "failed"],
+    ["the hold ran out, which closes the booking", CANCELLED, EXPIRED, "expired"],
+    ["confirmed", CONFIRMED, PAID, "paid"],
+    ["paid through an earlier attempt", CONFIRMED, PAYMENT_STATUS_CODE.CANCELLED, "paid"],
+    ["the guest is there", CHECKED_IN, PAID, "paid"],
+    ["the stay is over", COMPLETED, PAID, "paid"],
+    ["the guest did not come", NO_SHOW, PAID, "paid"],
+    ["paid a moment ago", PENDING_PAYMENT, PAID, "paid"],
+    ["waiting for the money", PENDING_PAYMENT, UNPAID, null],
+    ["only the last payment link was given up", PENDING_PAYMENT, PAYMENT_STATUS_CODE.CANCELLED, null],
+    ["no payment yet", CREATED, null, null],
+  ])("%s", (_, status, paymentStatus, expected) => {
+    expect(paymentOutcome({ status, paymentStatus })).toBe(expected);
   });
 });

@@ -127,6 +127,29 @@ export interface BookingHistoryItem extends BookingFollowUp {
   location?: BookingHistoryLocation | null;
 }
 
+export type PaymentOutcome = "paid" | "failed" | "expired" | "cancelled";
+
+/**
+ * How paying for a booking ended, or null while it can still be paid.
+ * A cancelled booking may stay PAID (deposit kept, or refund rejected), and one
+ * closed by a failed or late payment is CANCELLED too, so neither status is
+ * enough alone.
+ */
+export const paymentOutcome = ({
+  status,
+  paymentStatus,
+}: Pick<BookingHistoryItem, "status" | "paymentStatus">): PaymentOutcome | null => {
+  const isOpen =
+    status === BOOKING_STATUS.CREATED || status === BOOKING_STATUS.PENDING_PAYMENT;
+  // Confirmed or later. The newest attempt may not be the one that was paid.
+  if (!isOpen && status !== BOOKING_STATUS.CANCELLED) return "paid";
+  if (paymentStatus === PAYMENT_STATUS_CODE.FAILED) return "failed";
+  if (paymentStatus === PAYMENT_STATUS_CODE.EXPIRED) return "expired";
+  if (!isOpen) return "cancelled";
+  // CANCELLED here is one payment link given up: the next one can still be paid.
+  return paymentStatus === PAYMENT_STATUS_CODE.PAID ? "paid" : null;
+};
+
 export interface BookingHistoryQuery {
   page?: number;
   limit?: number;

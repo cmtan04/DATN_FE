@@ -10,11 +10,7 @@ import { Button, Card, Result, Spin } from "antd";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ROUTER_PATH } from "@app/router/routes";
 import { DigitalQrTicketModal } from "@modules/user/components/DigitalQrTicketModal";
-import {
-  BOOKING_STATUS,
-  PAYMENT_STATUS_CODE,
-  findBookingByExactCode,
-} from "@shared/services/bookingHistory";
+import { findBookingByExactCode, paymentOutcome } from "@shared/services/bookingHistory";
 import type { PaymentCheckoutResultState } from "../../types";
 import "./style.scss";
 
@@ -56,27 +52,16 @@ export const PaymentCheckoutResult = () => {
     findBookingByExactCode(bookingCode, controller.signal)
       .then((booking) => {
         if (controller.signal.aborted) return;
-        let next: VerificationState = "unverified";
-        if (
-          booking &&
-          (booking.status === BOOKING_STATUS.CONFIRMED ||
-            booking.paymentStatus === PAYMENT_STATUS_CODE.PAID)
-        ) {
-          next = "confirmed";
-        } else if (
-          booking &&
-          (booking.status === BOOKING_STATUS.CANCELLED ||
-            booking.paymentStatus === PAYMENT_STATUS_CODE.CANCELLED)
-        ) {
-          next = "cancelled";
-        } else if (
-          booking &&
-          (booking.paymentStatus === PAYMENT_STATUS_CODE.FAILED ||
-            booking.paymentStatus === PAYMENT_STATUS_CODE.EXPIRED)
-        ) {
-          next = "failed";
-        }
-        setFetchedVerification({ bookingCode, state: next });
+        const outcome = booking && paymentOutcome(booking);
+        setFetchedVerification({
+          bookingCode,
+          state:
+            outcome === "paid"
+              ? "confirmed"
+              : outcome === "expired"
+                ? "failed"
+                : (outcome ?? "unverified"),
+        });
       })
       .catch(() => {
         if (!controller.signal.aborted) {
@@ -112,6 +97,16 @@ export const PaymentCheckoutResult = () => {
         icon: <CheckCircleOutlined />,
         title: "Thanh toán cọc thành công!",
         subTitle: `Mã đặt phòng ${bookingCode} đã được xác nhận từ hệ thống. Chúng tôi đã gửi email xác nhận chi tiết đến bạn.`,
+      };
+    }
+
+    // Known from the server: the booking itself is closed, and may have been paid.
+    if (verification === "cancelled" && !routeForcedStatus) {
+      return {
+        status: "warning" as const,
+        icon: <ExclamationCircleOutlined />,
+        title: "Đơn đặt phòng đã bị hủy",
+        subTitle: `Đơn ${bookingCode} đã bị hủy. Xem lịch sử đặt phòng để biết tình trạng tiền cọc.`,
       };
     }
 

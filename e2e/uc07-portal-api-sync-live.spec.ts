@@ -16,7 +16,7 @@ interface ReadyMsg {
   owner: { id: number; email: string };
   customer: { id: number; email: string };
   password: string;
-  codes: Record<"soon" | "later" | "stuck" | "rejected" | "noShow", string>;
+  codes: Record<"soon" | "later" | "stuck" | "rejected" | "noShow" | "late", string>;
   locationId: number;
 }
 type Msg = ReadyMsg | { type: "cleaned" } | { type: "failed"; phase: string; code?: string };
@@ -130,6 +130,27 @@ test("cancels with a listed bank and repairs a stuck refund", async ({ page }) =
     "href",
     "https://zalo.me/0900000000",
   );
+});
+
+test("does not call a late cancellation a successful payment", async ({ page }) => {
+  const result = `/checkout/success?bookingCode=${fixture.codes.late}`;
+  await signIn(page, fixture.customer);
+  await page.goto(result);
+  await expect(page.getByText("Thanh toán cọc thành công!")).toBeVisible();
+
+  await page.goto("/user/bookings");
+  await cardOf(page, fixture.codes.late).getByRole("button", { name: "Hủy đặt phòng" }).click();
+  const answer = page.waitForResponse((r) => r.url().endsWith("/transactions/cancel-booking"));
+  await page.getByRole("button", { name: "Xác nhận hủy phòng" }).click();
+  // The deposit is kept, so the payment stays PAID (1) on a cancelled booking (3).
+  expect(await (await answer).json()).toMatchObject({ bookingStatus: 3, paymentStatus: 1 });
+
+  for (const path of [result, `/payment/qr-code?bookingCode=${fixture.codes.late}`]) {
+    await page.goto(path);
+    await expect(page.getByText("Đơn đặt phòng đã bị hủy")).toBeVisible();
+    await expect(page.getByText(/thành công/)).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Xem vé QR/ })).toHaveCount(0);
+  }
 });
 
 test("answers a no-show report from the filtered list", async ({ page }) => {
