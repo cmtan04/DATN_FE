@@ -92,6 +92,17 @@ const mockBookings = (page: Page, current: () => Record<string, unknown>) =>
     }),
   );
 
+/**
+ * When a dialog finishes opening, Ant Design takes focus back if no field holds
+ * it. A script tabs fast enough to be between two fields at that moment.
+ */
+const dialogSettled = async (page: Page) => {
+  await expect(
+    page.getByRole("dialog").getByRole("button", { name: "Close" }),
+  ).toBeFocused();
+  await expect(page.locator('.ant-modal[class*="ant-zoom"]')).toHaveCount(0);
+};
+
 const signIn = async (page: Page) => {
   await page.goto("/signin");
   await page.getByPlaceholder("Nhập email").fill(user.email);
@@ -136,9 +147,15 @@ test("fixes a stuck refund with the keyboard, and leaves no trace of the account
   await page.getByRole("dialog").getByRole("button", { name: "Cập nhật tài khoản" }).click();
 
   const form = page.getByRole("dialog", { name: "Tài khoản nhận tiền hoàn" });
-  await form.getByLabel("Ngân hàng").focus();
+  await expect(form).toBeVisible();
+  await dialogSettled(page);
+  await expect(form.getByLabel("Ngân hàng")).toBeEnabled();
+  await page.keyboard.press("Tab");
+  await expect(form.getByLabel("Ngân hàng")).toBeFocused();
   await page.keyboard.type("vietcom");
   await page.keyboard.press("Enter");
+  // The select swallows a Tab pressed while its list is still closing.
+  await expect(form.getByLabel("Ngân hàng")).toHaveAttribute("aria-expanded", "false");
   await page.keyboard.press("Tab");
   await page.keyboard.type("0123 456 789");
   await page.keyboard.press("Tab");
@@ -222,7 +239,9 @@ test("answers a no-show report, and reloads when it is too late", async ({ page 
     const button = card.getByRole("button", { name: "Tôi đã đến" });
     await button.focus();
     await page.keyboard.press("Enter");
-    await page.getByLabel("Mô tả việc bạn đã đến").focus();
+    await dialogSettled(page);
+    await page.keyboard.press("Tab");
+    await expect(page.getByLabel("Mô tả việc bạn đã đến")).toBeFocused();
     await page.keyboard.type("Tôi đến lúc 14:00");
     await page.keyboard.press("Tab");
     await page.keyboard.press("Tab");
@@ -232,6 +251,7 @@ test("answers a no-show report, and reloads when it is too late", async ({ page 
   await claim();
   await expect(page.getByText("Đơn này không còn chờ bạn phản hồi")).toBeVisible();
   await expect(card.getByText("Báo không đến: Đã đóng")).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 
   isLate = false;
   current = waiting;
