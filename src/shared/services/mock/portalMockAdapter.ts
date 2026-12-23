@@ -135,6 +135,7 @@ const toListItem = (loc: LocationDetail, favIds: number[]): LocationListItem => 
   area: loc.area,
   maxGuestCount: loc.maxGuestCount,
   averageRating: loc.averageRating,
+  reviewCount: loc.reviewCount,
   isFavourite: favIds.includes(loc.id),
   isActive: loc.isActive,
   isLocked: loc.isLocked,

@@ -43,6 +43,7 @@ export interface LocationType {
   code: string;
   typeUnit: string;
   canHaveMultiRoom?: boolean;
+  isActive?: boolean;
 }
 
 export interface LocationMedia {
@@ -55,7 +56,6 @@ export interface LocationMedia {
 export interface LocationOwner {
   id: number;
   fullName: string | null;
-  phoneNumber: string | null;
   avatarUrl?: string | null;
 }
 
@@ -85,6 +85,7 @@ export interface LocationListItem {
   area: number;
   maxGuestCount: number;
   averageRating: number;
+  reviewCount?: number;
   isFavourite: boolean;
   isActive?: boolean;
   isLocked?: boolean;
@@ -120,6 +121,7 @@ export interface LocationDetail {
   area: number;
   maxGuestCount: number;
   averageRating: number;
+  reviewCount?: number;
   isFavourite: boolean;
   isActive?: boolean;
   isLocked?: boolean;
@@ -226,6 +228,26 @@ export interface CreateLocationReviewRequest {
   bookingId: number;
   rating: number;
   comment?: string;
+}
+
+export interface LocationQuestion {
+  id: number;
+  content: string;
+  answer: string | null;
+  answeredAt: string | null;
+  createdAt: string;
+  isMine: boolean;
+  asker: { fullName: string | null; avatarUrl: string | null };
+}
+
+export interface GetLocationQuestionsResponse {
+  data: LocationQuestion[];
+  meta: { page: number; limit: number; total: number; totalPages: number };
+}
+
+export interface CreateLocationQuestionRequest {
+  locationId: number;
+  content: string;
 }
 
 export interface Booking {

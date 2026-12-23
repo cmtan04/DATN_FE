@@ -282,7 +282,7 @@ export const MOCK_LOCATIONS: LocationDetail[] = [
     name: "Hội An Lantern Courtyard Villa",
     description:
       "Biệt thự sân vườn yên tĩnh cách phố cổ Hội An 5 phút đạp xe, nội thất gỗ ấm cúng và hồ bơi riêng cho gia đình.",
-    owner: { id: 201, fullName: "Lê Thu Hà", phoneNumber: "0905123987", avatarUrl: null },
+    owner: { id: 201, fullName: "Lê Thu Hà", avatarUrl: null },
     quantity: 2,
     price: 2450000,
     hourlyPrice: 490000,
@@ -323,7 +323,7 @@ export const MOCK_LOCATIONS: LocationDetail[] = [
     name: "Huế Imperial Garden Homestay",
     description:
       "Nhà vườn phong cách xứ Huế tinh tế bên bờ sông Hương, lý tưởng cho kỳ nghỉ chậm rãi và thưởng trà buổi sáng.",
-    owner: { id: 201, fullName: "Lê Thu Hà", phoneNumber: "0905123987", avatarUrl: null },
+    owner: { id: 201, fullName: "Lê Thu Hà", avatarUrl: null },
     quantity: 3,
     price: 580000,
     hourlyPrice: 150000,
