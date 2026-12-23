@@ -80,6 +80,15 @@ const signIn = async (page: Page, account: { email: string }) => {
   await expect(page).toHaveURL(/\/home/);
 };
 
+const openNotice = async (page: Page, title: string) => {
+  await page.getByRole("button", { name: "Thông báo", exact: true }).click();
+  await page
+    .getByRole("list", { name: "Danh sách thông báo" })
+    .getByRole("button", { name: new RegExp(title) })
+    .first()
+    .click();
+};
+
 const cardOf = (page: Page, bookingCode: string) =>
   page.locator(".booking-card", { hasText: bookingCode });
 
@@ -130,6 +139,12 @@ test("cancels with a listed bank and repairs a stuck refund", async ({ page }) =
     "href",
     "https://zalo.me/0900000000",
   );
+
+  await page.goto("/home");
+  await openNotice(page, "Đặt phòng đã bị hủy");
+  await expect(page).toHaveURL(new RegExp(`/user/bookings\\?search=${fixture.codes.later}$`));
+  await expect(page.locator(".booking-card")).toHaveCount(1);
+  await expect(later).toBeVisible();
 });
 
 test("does not call a late cancellation a successful payment", async ({ page }) => {
@@ -197,6 +212,24 @@ test("keeps a waiting question private until the host answers", async ({ page, r
   const read = () =>
     request.get(`${baseUrl}/location-questions/location/${fixture.locationId}`);
   expect(((await (await read()).json()) as { data: unknown[] }).data).toEqual([]);
+
+  const signedIn = await request.post(`${baseUrl}/auth/sign-in`, {
+    data: { email: fixture.owner.email, password: fixture.password, audience: "cms" },
+  });
+  const { accessToken } = (await signedIn.json()) as { accessToken: string };
+  const headers = { Authorization: `Bearer ${accessToken}` };
+  const asked = await request.get(`${baseUrl}/owner/questions`, { headers });
+  const [{ id }] = ((await asked.json()) as { data: { id: number }[] }).data;
+  const answered = await request.patch(`${baseUrl}/owner/questions/${id}/answer`, {
+    headers,
+    data: { answer: "Có, bếp đủ dụng cụ." },
+  });
+  expect(answered.ok()).toBe(true);
+
+  // The place is open already: the answer still has to appear.
+  await openNotice(page, "Câu hỏi đã được trả lời");
+  await expect(page).toHaveURL(new RegExp(`${url}$`));
+  await expect(section.getByText("Có, bếp đủ dụng cụ.")).toBeVisible();
 });
 
 test("hides a disabled location type in the filter", async ({ page }) => {

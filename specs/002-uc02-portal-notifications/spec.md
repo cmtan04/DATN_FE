@@ -76,6 +76,7 @@ Người dùng đang mở phiên Portal nhận được thông báo mới tức 
 - **FR-005**: Portal MUST thiết lập kênh nhận thông báo thời gian thực cho phiên Portal hợp lệ, hợp nhất thông báo mới theo mã thông báo (chống trùng lặp, giữ thứ tự mới nhất trước) và cập nhật bộ đếm tức thì.
 - **FR-006**: Portal MUST tự động đồng bộ lại danh sách thông báo từ lịch sử khi kênh trực tiếp mở lại sau gián đoạn hoặc đóng kết thúc, đảm bảo không sót thông báo phát sinh trong thời gian mất kết nối.
 - **FR-007**: Portal MUST giới hạn dữ liệu và luồng thông báo theo tài khoản và phạm vi phiên Portal hiện tại, hủy cập nhật từ phiên cũ và xóa sạch cache khi làm mới phiên, đổi tài khoản hoặc đăng xuất.
+- **FR-008**: Khi người dùng bấm một thông báo, đã đọc hay chưa, Portal MUST mở trang liên quan với dữ liệu mới nhất và đóng danh sách: có `bookingCode` thì mở lịch sử đặt phòng lọc đúng mã đơn, có `locationId` thì mở trang chi tiết địa điểm, kết quả hồ sơ Chủ cơ sở thì mở trang hồ sơ. Loại không có trang liên quan chỉ được đánh dấu đã đọc. *(Bổ sung `2026-12-24`)*
 
 ### Key Entities *(include if feature involves data)*
 

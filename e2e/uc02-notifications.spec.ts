@@ -182,11 +182,20 @@ test("handles read error cleanly, prevents duplicate PATCH, and has no CMS short
   await btn.click();
   await expect(page.getByText(/Không thể đánh dấu thông báo/)).toBeVisible();
   await expect(bell(page).locator(".ant-badge-count")).toHaveText("1");
+  // Even when it cannot be marked as read, the page opens.
+  await expect(page).toHaveURL(/\/user\/profile$/);
+  await expect(btn).toBeHidden();
 
+  await bell(page).click();
   await btn.click();
   await expect(bell(page).locator(".ant-badge-count")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /Kết quả hồ sơ/ })).toHaveCount(0);
-  await expect(page).not.toHaveURL(/\/admin\/owners/);
+  await expect(btn).toBeHidden();
+
+  // Read already: opens its page without another PATCH.
+  await page.goto("/support");
+  await bell(page).click();
+  await btn.click();
+  await expect(page).toHaveURL(/\/user\/profile$/);
   expect(patchCalls).toBe(2);
 });
 
