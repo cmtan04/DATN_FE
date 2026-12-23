@@ -47,7 +47,7 @@ export const LocationOwnerCard = ({
         >
           Hỏi chủ phòng
         </Button>
-        <Typography.Text type="secondary" style={{ flexBasis: "100%", fontSize: 13 }}>
+        <Typography.Text className="location-detail__owner-strip-note">
           Số điện thoại chủ phòng hiện trên vé khi bạn đã cọc và còn dưới 72 giờ
           tới giờ nhận phòng.
         </Typography.Text>

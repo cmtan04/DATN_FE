@@ -30,6 +30,10 @@
     color: $muted-fg;
   }
 
+  &__date {
+    color: $muted-fg;
+  }
+
   &__list {
     display: flex;
     flex-direction: column;

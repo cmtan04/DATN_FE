@@ -180,11 +180,11 @@ const LocationQuestions = ({
                 }
               />
               <Text strong>{question.asker.fullName || "Khách StayHub"}</Text>
-              <Text type="secondary" className="tabular-nums">
+              <span className="location-questions__date tabular-nums">
                 {dayjs(question.createdAt).format("DD/MM/YYYY")}
-              </Text>
+              </span>
               {question.isMine && question.answer === null && (
-                <Tag color="gold">Chờ chủ phòng trả lời</Tag>
+                <Tag>Chờ chủ phòng trả lời</Tag>
               )}
             </Flex>
             <p>{question.content}</p>
@@ -192,10 +192,10 @@ const LocationQuestions = ({
               <div className="location-questions__answer">
                 <Text strong>Chủ phòng trả lời</Text>
                 {question.answeredAt && (
-                  <Text type="secondary" className="tabular-nums">
+                  <span className="location-questions__date tabular-nums">
                     {" · "}
                     {dayjs(question.answeredAt).format("DD/MM/YYYY")}
-                  </Text>
+                  </span>
                 )}
                 <p>{question.answer}</p>
               </div>
