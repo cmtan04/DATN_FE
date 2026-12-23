@@ -57,6 +57,13 @@ export const userApi = {
     return data;
   },
 
+  async markAllNotificationsRead() {
+    const { data } = await axiosClient.patch<{ updated: number }>(
+      USER_ENDPOINTS.NOTIFICATIONS_READ_ALL,
+    );
+    return data;
+  },
+
   async changePassword(
     payload: ChangePasswordPayload,
   ): Promise<{ message: string }> {

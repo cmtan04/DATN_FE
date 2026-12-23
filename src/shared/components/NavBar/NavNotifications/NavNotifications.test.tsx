@@ -248,4 +248,65 @@ describe("NavNotifications (UC-02.1 & UC-02.2)", () => {
     expect(await screen.findByText("Tin mới")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Tin mới/ })).not.toBeInTheDocument();
   });
+
+  const MARK_ALL = "Đánh dấu tất cả là đã đọc";
+
+  it("marks all by the server's count, once for a double click, and keeps the keyboard in the list", async () => {
+    const user = userEvent.setup();
+    // Everything loaded is read, so what is unread is further down.
+    const read = itemOf({ isRead: true });
+    const list = vi
+      .spyOn(userApi, "listNotifications")
+      .mockResolvedValue({ items: [read], unreadCount: 3 });
+    const markAll = vi
+      .spyOn(userApi, "markAllNotificationsRead")
+      .mockImplementation(async () => {
+        list.mockResolvedValue({ items: [read], unreadCount: 0 });
+        return { updated: 3 };
+      });
+    renderBell(10);
+    await user.click(screen.getByRole("button", { name: "Thông báo" }));
+    await user.dblClick(await screen.findByRole("button", { name: MARK_ALL }));
+
+    await waitFor(() =>
+      expect(screen.getByText("Đã đánh dấu tất cả là đã đọc")).toHaveAttribute("role", "status"),
+    );
+    expect(markAll).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button", { name: MARK_ALL })).not.toBeInTheDocument();
+    expect(document.activeElement).toHaveClass("navbarNotifications");
+    expect(screen.getByText("Tin mới")).toBeInTheDocument();
+  });
+
+  it("keeps notices unread when marking all failed, and can try again", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(userApi, "listNotifications").mockResolvedValue({
+      items: [itemOf({})],
+      unreadCount: 1,
+    });
+    const markAll = vi
+      .spyOn(userApi, "markAllNotificationsRead")
+      .mockRejectedValue(new Error("Cannot PATCH /notifications/read-all"));
+    renderBell(10);
+    await user.click(screen.getByRole("button", { name: "Thông báo" }));
+    const button = await screen.findByRole("button", { name: MARK_ALL });
+    await user.click(button);
+    expect(
+      await screen.findByText("Không thể đánh dấu tất cả là đã đọc. Vui lòng thử lại."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Chưa đọc")).toBeInTheDocument();
+    await waitFor(() => expect(button).not.toHaveClass("ant-btn-loading"));
+    await user.click(button);
+    expect(markAll).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not offer to mark all when nothing is unread", async () => {
+    vi.spyOn(userApi, "listNotifications").mockResolvedValue({
+      items: [itemOf({ isRead: true })],
+      unreadCount: 0,
+    });
+    renderBell(10);
+    await userEvent.click(screen.getByRole("button", { name: "Thông báo" }));
+    expect(await screen.findByText("Tin mới")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: MARK_ALL })).not.toBeInTheDocument();
+  });
 });

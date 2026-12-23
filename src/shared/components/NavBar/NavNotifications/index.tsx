@@ -1,10 +1,14 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { Alert, App, Badge, Button, Empty, Popover, Space, Typography } from "antd";
 import { BellOutlined, RightOutlined } from "@ant-design/icons";
 import { ROUTER_PATH } from "@app/router/routes";
-import { useMarkNotificationRead, useNotifications } from "@/modules/user/hooks/useNotifications";
+import {
+  useMarkAllNotificationsRead,
+  useMarkNotificationRead,
+  useNotifications,
+} from "@/modules/user/hooks/useNotifications";
 import type { NotificationItem } from "@/modules/user/type";
 import "./style.scss";
 
@@ -58,6 +62,10 @@ interface NavNotificationsProps {
 export function NavNotifications({ isAuthenticated, userId }: NavNotificationsProps) {
   const notificationsQuery = useNotifications(isAuthenticated, userId);
   const markNotificationRead = useMarkNotificationRead(userId);
+  const markAllRead = useMarkAllNotificationsRead(userId);
+  const isMarkingAll = useRef(false);
+  const panel = useRef<HTMLDivElement>(null);
+  const [status, setStatus] = useState("");
   const { message } = App.useApp();
   const navigate = useNavigate();
   const client = useQueryClient();
@@ -97,8 +105,42 @@ export function NavNotifications({ isAuthenticated, userId }: NavNotificationsPr
     }
   };
 
+  const handleMarkAll = () => {
+    // isPending arrives a moment later, so it lets a fast second click through.
+    if (isMarkingAll.current) return;
+    isMarkingAll.current = true;
+    setStatus("");
+    markAllRead.mutate(undefined, {
+      onSuccess: (confirmed) => {
+        if (!confirmed) return;
+        setStatus("Đã đánh dấu tất cả là đã đọc");
+        // The button goes away; keep the keyboard where it was.
+        if (panel.current?.contains(document.activeElement)) panel.current.focus();
+      },
+      onError: () => {
+        void message.error("Không thể đánh dấu tất cả là đã đọc. Vui lòng thử lại.");
+      },
+      onSettled: () => {
+        isMarkingAll.current = false;
+      },
+    });
+  };
+
   const notificationContent = (
-    <div className="navbarNotifications">
+    <div ref={panel} tabIndex={-1} className="navbarNotifications">
+      <span role="status" className="navbarNotificationSrOnly">{status}</span>
+      {unreadCount > 0 && (
+        <div className="navbarNotificationsActions">
+          <Button
+            type="link"
+            size="small"
+            loading={markAllRead.isPending}
+            onClick={handleMarkAll}
+          >
+            Đánh dấu tất cả là đã đọc
+          </Button>
+        </div>
+      )}
       {notificationsQuery.isLoading && (
         <p role="status" className="navbarNotificationsStatus">
           Đang tải thông báo…

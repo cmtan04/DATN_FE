@@ -201,6 +201,45 @@ test("handles read error cleanly, prevents duplicate PATCH, and has no CMS short
   expect(patchCalls).toBe(2);
 });
 
+test("marks all as read with one click, after an error too, and stays on the page", async ({ page }) => {
+  await installMocks(page);
+  let items = Array.from({ length: 12 }, (_, i) => notice(20 - i, customerA.id, `Mục ${20 - i}`));
+  let attempts = 0;
+  await page.route("**/notifications/me**", (route) =>
+    route.fulfill({
+      json: { items, unreadCount: items.filter((entry) => !entry.isRead).length },
+    }),
+  );
+  await page.route("**/notifications/read-all", async (route) => {
+    if (route.request().method() !== "PATCH") return route.fallback();
+    attempts++;
+    if (attempts === 1) return route.fulfill({ status: 404, json: { message: "Cannot PATCH" } });
+    items = items.map((entry) => ({ ...entry, isRead: true }));
+    await route.fulfill({ json: { updated: 12 } });
+  });
+
+  await signIn(page, customerA.email);
+  const address = page.url();
+  await bell(page).click();
+  const markAll = page.getByRole("button", { name: "Đánh dấu tất cả là đã đọc" });
+  await page.getByText("Mục 9", { exact: true }).scrollIntoViewIfNeeded();
+  await expect(markAll).toBeInViewport();
+
+  await markAll.click();
+  await expect(
+    page.getByText("Không thể đánh dấu tất cả là đã đọc. Vui lòng thử lại."),
+  ).toBeVisible();
+  await expect(bell(page).locator(".ant-badge-count")).toHaveText("12");
+
+  await markAll.press("Enter");
+  await expect(markAll).toHaveCount(0);
+  await expect(bell(page).locator(".ant-badge-count")).toHaveCount(0);
+  await expect(page.locator(".navbarNotificationUnread")).toHaveCount(0);
+  await expect(page.locator(".navbarNotifications")).toBeFocused();
+  expect(page.url()).toBe(address);
+  expect(attempts).toBe(2);
+});
+
 test("receives SSE with audience=client, deduplicates, recovers missed items, and clears cache on account switch", async ({ page }) => {
   await installMocks(page);
   const live = notice(4, customerA.id, "Thanh toán trực tiếp");
