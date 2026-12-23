@@ -75,6 +75,7 @@ Standalone routes (`/signin`, `/signup`, `/forgot-password`, `/register-owner`, 
 
 ### `UC-02.1`–`UC-02.3`: Danh sách, Đánh dấu đọc, SSE Web Stream
 - **Status**: `[PASS]` *(no regression from UI redesign; `mock` branch cleanly gated by `isMockModeEnabled()`)*
+- **Older items** (branch `fix/list-limits`): "Xem thông báo cũ hơn" loads the notifications after the newest 100, one page at a time.
 - **Note**: Uncommitted edits on `NavBar` and `TopBar` only change `"Hostings"` -> `"StayHub"`. `TopBar.tsx` remains unused dead code.
 - **Gap Ref**: Resolved (`FE-18` SSE resync).
 
@@ -100,6 +101,7 @@ Counts unchanged (`24 PASS`). Covered by mocked `e2e/uc07-portal-api-sync.spec.t
 
 ### `UC-03.1`, `UC-03.2`, `UC-03.4`, `UC-03.5`
 - **Status**: `[PASS]` *(no regression; redesigned `LocationDetail` header/gallery/anchor bar/owner strip preserve 404, uppercase `VIDEO`/`resolveMediaUrl`, `quantity`, share button, and pass unit tests)*
+- **Map** (branch `fix/list-limits`): loads up to 500 places in the radius instead of 100.
 - **Gap Ref**: Resolved (`FE-07`, `FE-15`, `FE-16`).
 
 ### `UC-03.3`: Kiểm tra lịch phòng trống (Theo giờ / Theo đêm)
