@@ -17,6 +17,8 @@ export interface NotificationItem {
   type: string;
   title: string;
   message: string;
+  bookingCode?: string | null;
+  locationId?: number | null;
   isRead: boolean;
   createdAt: string;
   updatedAt: string;

@@ -49,3 +49,7 @@
   - A booking cancelled within 24h, or whose refund was rejected, keeps its payment as `PAID`; the result and QR pages called that a success and offered the ticket. Failed and expired payments were shown as cancelled. Both pages now use `paymentOutcome`.
   - An open booking whose last payment link was given up can be paid again instead of being shown as cancelled.
   - Verified: lint/build `0`, unit `183/183`, mocked E2E (UC-02, UC-04, UC-05, UC-07, smoke), live `uc07` `6/6` and `uc04` `1/1`, independent review `0` blockers.
+- [x] **Clicking a notification opens its page** (`2026-12-24`, branch `fix/notification-links`, FR-008 of spec 002)
+  - Booking notices open the booking list filtered by code, an answered question its place, an owner application result the profile. The page is refreshed even when it is open already.
+  - "Đánh giá có phản hồi" has no page: `be-datn` sends neither `bookingCode` nor `locationId` with it. Once it sends `locationId`, the link works with no change here.
+  - Verified: lint/build `0`, unit `196/196`, mocked E2E (UC-01 to UC-07, smoke, not-found), live `uc02` `2/2` and `uc07` `6/6`, independent review `0` blockers.

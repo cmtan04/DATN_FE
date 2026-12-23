@@ -1,6 +1,9 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { Alert, App, Badge, Button, Empty, Popover, Space, Typography } from "antd";
 import { BellOutlined } from "@ant-design/icons";
+import { ROUTER_PATH } from "@app/router/routes";
 import { useMarkNotificationRead, useNotifications } from "@/modules/user/hooks/useNotifications";
 import type { NotificationItem } from "@/modules/user/type";
 import "./style.scss";
@@ -27,6 +30,14 @@ const typeLabels = new Map<string, string>([
   ["OWNER_APPLICATION_DECIDED", "Kết quả hồ sơ"],
 ]);
 
+/** The page a notification is about, if it has one. */
+const targetOf = ({ type, bookingCode, locationId }: NotificationItem) => {
+  if (bookingCode)
+    return `${ROUTER_PATH.USER_BOOKINGS}?search=${encodeURIComponent(bookingCode)}`;
+  if (locationId) return `${ROUTER_PATH.LOCATIONS}/${locationId}`;
+  if (type === "OWNER_APPLICATION_DECIDED") return ROUTER_PATH.USER_PROFILE;
+};
+
 interface NavNotificationsProps {
   isAuthenticated: boolean;
   userId?: number;
@@ -36,11 +47,24 @@ export function NavNotifications({ isAuthenticated, userId }: NavNotificationsPr
   const notificationsQuery = useNotifications(isAuthenticated, userId);
   const markNotificationRead = useMarkNotificationRead(userId);
   const { message } = App.useApp();
+  const navigate = useNavigate();
+  const client = useQueryClient();
+  const [isOpen, setIsOpen] = useState(false);
   const [isLoadingOlder, setIsLoadingOlder] = useState(false);
 
   const { items = [], unreadCount = 0 } = notificationsQuery.data ?? {};
 
   const handleNotificationClick = (item: NotificationItem) => {
+    const target = targetOf(item);
+    if (target) {
+      setIsOpen(false);
+      // The page may be open already, or cached from before the notification.
+      void client.invalidateQueries({
+        predicate: ({ queryKey }) => queryKey[0] !== "notifications",
+      });
+      navigate(target);
+    }
+
     if (item.isRead) {
       return;
     }
@@ -98,17 +122,19 @@ export function NavNotifications({ isAuthenticated, userId }: NavNotificationsPr
                 key={item.id}
                 className={item.isRead ? undefined : "navbarNotificationUnread"}
               >
-                {item.isRead ? (
+                {item.isRead && !targetOf(item) ? (
                   <div className="navbarNotificationItem">{details}</div>
                 ) : (
                   <button
                     type="button"
                     className="navbarNotificationItem navbarNotificationButton"
-                    disabled={markNotificationRead.isPending}
+                    disabled={!item.isRead && markNotificationRead.isPending}
                     onClick={() => handleNotificationClick(item)}
                   >
                     {details}
-                    <span className="navbarNotificationSrOnly">Chưa đọc</span>
+                    {!item.isRead && (
+                      <span className="navbarNotificationSrOnly">Chưa đọc</span>
+                    )}
                   </button>
                 )}
               </li>
@@ -142,6 +168,8 @@ export function NavNotifications({ isAuthenticated, userId }: NavNotificationsPr
       content={notificationContent}
       title="Thông báo"
       trigger="click"
+      open={isOpen}
+      onOpenChange={setIsOpen}
       placement="bottomRight"
     >
       <Button

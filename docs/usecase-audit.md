@@ -89,6 +89,7 @@ Standalone routes (`/signin`, `/signup`, `/forgot-password`, `/register-owner`, 
 Counts unchanged (`24 PASS`). Covered by mocked `e2e/uc07-portal-api-sync.spec.ts` (`5/5`) and live `e2e/uc07-portal-api-sync-live.spec.ts` (`5/5`).
 
 - **`UC-02`**: every notification type sent to guests and owners has its own label.
+- **`UC-02`**: clicking a notification opens its booking, its place or the profile (`2026-12-24`).
 - **`UC-03`**: review counts on card, map list and detail; disabled location types hidden; public Q&A replaces the call button.
 - **`UC-04.3`, `UC-04.4`**: guest picks a listed bank (typed name if the list fails) and can fix the refund account.
 - **`UC-04.5`**: status `6` "Khách không đến" with filter, deadline and arrival claim; admin cancellations show who and why.

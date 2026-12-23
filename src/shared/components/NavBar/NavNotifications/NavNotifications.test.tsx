@@ -2,11 +2,16 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { App as AntdApp } from "antd";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { userApi } from "@/modules/user/api/user.api";
-import type { NotificationList } from "@/modules/user/type";
+import type { NotificationItem, NotificationList } from "@/modules/user/type";
 import { NavNotifications } from "./index";
+
+const CurrentAddress = () => {
+  const { pathname, search } = useLocation();
+  return <output aria-label="Địa chỉ">{pathname + search}</output>;
+};
 
 const renderBell = (userId = 10) => {
   const client = new QueryClient({
@@ -18,6 +23,7 @@ const renderBell = (userId = 10) => {
       <AntdApp>
         <MemoryRouter>
           <NavNotifications isAuthenticated userId={userId} />
+          <CurrentAddress />
         </MemoryRouter>
       </AntdApp>
     </QueryClientProvider>,
@@ -180,5 +186,54 @@ describe("NavNotifications (UC-02.1 & UC-02.2)", () => {
     expect(
       screen.queryByRole("button", { name: "Xem thông báo cũ hơn" }),
     ).not.toBeInTheDocument();
+  });
+
+  const itemOf = (item: Partial<NotificationItem>): NotificationItem => ({
+    id: 7,
+    userId: 10,
+    type: "GENERAL",
+    title: "Tin mới",
+    message: "Nội dung",
+    isRead: false,
+    createdAt: "2026-12-18T10:05:00.000Z",
+    updatedAt: "2026-12-18T10:05:00.000Z",
+    ...item,
+  });
+
+  it.each([
+    ["PAYMENT_SUCCEEDED", { bookingCode: "AB12CD34EF" }, "/user/bookings?search=AB12CD34EF"],
+    ["REFUND_BANK_INFO_REQUIRED", { bookingCode: "AB12CD34EF" }, "/user/bookings?search=AB12CD34EF"],
+    ["QUESTION_ANSWERED", { locationId: 42 }, "/locations/42"],
+    ["OWNER_APPLICATION_DECIDED", { bookingCode: null, locationId: null }, "/user/profile"],
+  ])("opens the page of %s, unread or read, and closes the list", async (type, extra, address) => {
+    const user = userEvent.setup();
+    const markRead = vi
+      .spyOn(userApi, "markNotificationRead")
+      .mockImplementation(async (id) => itemOf({ id, isRead: true }));
+    for (const isRead of [false, true]) {
+      vi.spyOn(userApi, "listNotifications").mockResolvedValue({
+        items: [itemOf({ type, isRead, ...extra })],
+        unreadCount: isRead ? 0 : 1,
+      });
+      const { unmount } = renderBell(10);
+      const bell = screen.getByRole("button", { name: "Thông báo" });
+      await user.click(bell);
+      await user.click(await screen.findByRole("button", { name: /Tin mới/ }));
+      expect(screen.getByLabelText("Địa chỉ").textContent).toBe(address);
+      await waitFor(() => expect(bell).not.toHaveClass("ant-popover-open"));
+      unmount();
+    }
+    expect(markRead).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a read notice without a page as plain text", async () => {
+    vi.spyOn(userApi, "listNotifications").mockResolvedValue({
+      items: [itemOf({ type: "REVIEW_REPLIED", isRead: true })],
+      unreadCount: 0,
+    });
+    renderBell(10);
+    await userEvent.click(screen.getByRole("button", { name: "Thông báo" }));
+    expect(await screen.findByText("Tin mới")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Tin mới/ })).not.toBeInTheDocument();
   });
 });
