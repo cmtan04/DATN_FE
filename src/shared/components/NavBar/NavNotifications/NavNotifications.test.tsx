@@ -18,10 +18,12 @@ const CurrentAddress = () => {
   );
 };
 
-const renderBell = (userId = 10) => {
-  const client = new QueryClient({
+const renderBell = (
+  userId = 10,
+  client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
-  });
+  }),
+) => {
 
   return render(
     <QueryClientProvider client={client}>
@@ -297,6 +299,42 @@ describe("NavNotifications (UC-02.1 & UC-02.2)", () => {
     await waitFor(() => expect(button).not.toHaveClass("ant-btn-loading"));
     await user.click(button);
     expect(markAll).toHaveBeenCalledTimes(2);
+  });
+
+  it("shows that marking all is running, and stays silent when the session ended", async () => {
+    const user = userEvent.setup();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    vi.spyOn(userApi, "listNotifications").mockResolvedValue({
+      items: [itemOf({})],
+      unreadCount: 1,
+    });
+    let fail!: (error: Error) => void;
+    vi.spyOn(userApi, "markAllNotificationsRead").mockImplementation(
+      () => new Promise((_resolve, reject) => { fail = reject; }),
+    );
+    renderBell(10, client);
+    await user.click(screen.getByRole("button", { name: "Thông báo" }));
+    const button = await screen.findByRole("button", { name: MARK_ALL });
+    await user.click(button);
+    await waitFor(() => expect(button).toHaveClass("ant-btn-loading"));
+
+    client.clear();
+    fail(new Error("Network Error"));
+    await new Promise((done) => setTimeout(done, 100));
+    expect(screen.queryByText(/Không thể đánh dấu tất cả/)).not.toBeInTheDocument();
+  });
+
+  it("offers it again when a new notice arrives", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const list = vi
+      .spyOn(userApi, "listNotifications")
+      .mockResolvedValue({ items: [itemOf({ isRead: true })], unreadCount: 0 });
+    renderBell(10, client);
+    await userEvent.click(screen.getByRole("button", { name: "Thông báo" }));
+    expect(await screen.findByText("Tin mới")).toBeInTheDocument();
+    list.mockResolvedValue({ items: [itemOf({ id: 8 })], unreadCount: 1 });
+    await client.invalidateQueries();
+    expect(await screen.findByRole("button", { name: MARK_ALL })).toBeInTheDocument();
   });
 
   it("does not offer to mark all when nothing is unread", async () => {
