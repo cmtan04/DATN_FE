@@ -145,3 +145,20 @@ test("opens real Portal notifications with audience=client, persists reads, and 
   expect((await logoutResponse).status()).toBe(200);
   await expect(bell).toBeHidden();
 });
+
+test("reaches and reads the notifications after the first 100", async ({ page }) => {
+  await login(page, backend.customers[2].email);
+  const bell = page.getByRole("button", { name: "Thông báo", exact: true });
+  await expect(bell.locator(".ant-badge-count")).toHaveAttribute("title", "130");
+  await bell.click();
+
+  const items = page.getByRole("list", { name: "Danh sách thông báo" }).getByRole("listitem");
+  await expect(items).toHaveCount(100);
+  await page.getByRole("button", { name: "Xem thông báo cũ hơn" }).click();
+  await expect(items).toHaveCount(130);
+  await expect(page.getByRole("button", { name: "Xem thông báo cũ hơn" })).toHaveCount(0);
+
+  await items.last().getByRole("button").click();
+  await expect(bell.locator(".ant-badge-count")).toHaveAttribute("title", "129");
+  await expect(items).toHaveCount(130);
+});

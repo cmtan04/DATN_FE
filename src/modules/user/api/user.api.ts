@@ -42,10 +42,10 @@ export const userApi = {
     return data;
   },
 
-  async listNotifications(signal?: AbortSignal) {
+  async listNotifications(signal?: AbortSignal, page = 1) {
     const { data } = await axiosClient.get<NotificationList>(
       USER_ENDPOINTS.NOTIFICATIONS,
-      { params: { includeUnreadCount: true }, signal },
+      { params: { includeUnreadCount: true, ...(page > 1 && { page }) }, signal },
     );
     return data;
   },

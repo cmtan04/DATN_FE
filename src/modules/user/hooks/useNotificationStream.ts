@@ -60,6 +60,7 @@ export const useNotificationStream = ({
             return current;
           }
           return {
+            ...current,
             items: [notification, ...current.items],
             unreadCount: current.unreadCount + (notification.isRead ? 0 : 1),
           };
@@ -113,6 +114,7 @@ export const useNotificationStream = ({
         }
 
         return {
+          ...current,
           items: [notification, ...current.items].sort(
             (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt) || b.id - a.id,
           ),

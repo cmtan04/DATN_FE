@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Alert, App, Badge, Button, Empty, Popover, Space, Typography } from "antd";
 import { BellOutlined } from "@ant-design/icons";
 import { useMarkNotificationRead, useNotifications } from "@/modules/user/hooks/useNotifications";
@@ -35,6 +36,7 @@ export function NavNotifications({ isAuthenticated, userId }: NavNotificationsPr
   const notificationsQuery = useNotifications(isAuthenticated, userId);
   const markNotificationRead = useMarkNotificationRead(userId);
   const { message } = App.useApp();
+  const [isLoadingOlder, setIsLoadingOlder] = useState(false);
 
   const { items = [], unreadCount = 0 } = notificationsQuery.data ?? {};
 
@@ -48,6 +50,15 @@ export function NavNotifications({ isAuthenticated, userId }: NavNotificationsPr
         void message.error("Không thể đánh dấu thông báo đã đọc. Vui lòng thử lại.");
       },
     });
+  };
+
+  const handleLoadOlder = async () => {
+    setIsLoadingOlder(true);
+    const loaded = await notificationsQuery.loadOlder();
+    setIsLoadingOlder(false);
+    if (!loaded) {
+      void message.error("Không thể tải thông báo cũ hơn. Vui lòng thử lại.");
+    }
   };
 
   const notificationContent = (
@@ -104,6 +115,16 @@ export function NavNotifications({ isAuthenticated, userId }: NavNotificationsPr
             );
           })}
         </ul>
+      )}
+      {(notificationsQuery.hasOlder || isLoadingOlder) && (
+        <Button
+          block
+          type="link"
+          loading={isLoadingOlder}
+          onClick={() => void handleLoadOlder()}
+        >
+          Xem thông báo cũ hơn
+        </Button>
       )}
       {!notificationsQuery.isLoading &&
         !notificationsQuery.isError &&
