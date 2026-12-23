@@ -4,6 +4,7 @@ import {
 } from "@ant-design/icons";
 import { Button, Empty, Result, Tag } from "antd";
 import type { LocationListItem } from "@shared/types/location";
+import { isPricedByHour } from "@shared/utils/price";
 import { resolveMediaUrl } from "@shared/utils/media";
 import {
   calculateDistanceKm,
@@ -164,7 +165,10 @@ export const LocationResultPanel = ({
               </span>
 
               <span className="location-result-panel__item-footer">
-                {formatLocationMapPrice(location.price, "đêm")}
+                {formatLocationMapPrice(
+                  location.price,
+                  isPricedByHour(location.priceUnit) ? "giờ" : "đêm",
+                )}
               </span>
             </span>
           </button>

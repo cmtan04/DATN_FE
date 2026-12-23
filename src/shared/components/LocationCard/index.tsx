@@ -6,6 +6,7 @@ import {
 } from "@ant-design/icons";
 import { Button, Card, Tag, Tooltip, Typography } from "antd";
 import type { LocationListItem } from "@shared/types/location";
+import { isPricedByHour } from "@shared/utils/price";
 import { resolveMediaUrl } from "@shared/utils/media";
 import { useToggleLocationFavourite } from "@/modules/location/hooks/useToggleLocationFavourite";
 import "./styles.scss";
@@ -20,9 +21,6 @@ const { Text } = Typography;
 const DEFAULT_ADDRESS = "Chưa cập nhật địa chỉ";
 const DEFAULT_TYPE = "Chưa phân loại";
 
-const formatLocationPrice = (price: number) =>
-  ` ${price.toLocaleString("vi-VN")} VND/đêm`;
-
 export const LocationCard = ({
   location,
   onClick,
@@ -35,7 +33,6 @@ export const LocationCard = ({
     location.isActive === false || location.isLocked === true;
   const title = location.name;
   const address = location.address?.fullAddress ?? DEFAULT_ADDRESS;
-  void formatLocationPrice;
   const areaLabel = `${location.area} m²`;
   const typeLabel = location.type?.name ?? DEFAULT_TYPE;
   const imageUrl = location.thumbnailMedia?.url
@@ -123,7 +120,8 @@ export const LocationCard = ({
         <div className="location-card__footer">
           <div className="widgetPrice">
             <Text className="per" type="secondary">
-              Giá mỗi đêm đã bao gồm thuế
+              Giá mỗi {isPricedByHour(location.priceUnit) ? "giờ" : "đêm"} đã bao
+              gồm thuế
             </Text>
           </div>
           <div className="widgetPrice">

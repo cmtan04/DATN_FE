@@ -104,6 +104,13 @@ describe("LocationCard & useToggleLocationFavourite (UC-03.4 & UC-03.5)", () => 
     );
   });
 
+  it("names the unit the listed price is for", () => {
+    renderCard({ ...activeLocation, priceUnit: "VND/giờ" });
+    expect(screen.getByText(/Giá mỗi giờ/)).toBeInTheDocument();
+    renderCard(activeLocation);
+    expect(screen.getByText(/Giá mỗi đêm/)).toBeInTheDocument();
+  });
+
   it("renders unavailable tag on inactive/locked location while keeping unfavourite enabled and shows API error toast on failure rollback", async () => {
     mockAuthState = { isAuthenticated: true };
     const apiError = new AxiosError(
