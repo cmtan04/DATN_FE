@@ -20,6 +20,7 @@ import {
   StarOutlined,
   TeamOutlined,
 } from "@ant-design/icons";
+import { BookingNotice } from "../BookingNotice";
 import { DigitalQrTicketModal } from "../DigitalQrTicketModal";
 import { BookingStatus, type UserBookingItem } from "../../type";
 import { statusConfig } from "../../constants";
@@ -44,6 +45,7 @@ interface BookingCardProps {
   readonly onRebook: (locationId: number) => void;
   readonly onReview?: (booking: UserBookingItem) => void;
   readonly onResumePayment?: (bookingCode: string) => void;
+  readonly onUpdateRefundAccount?: (booking: UserBookingItem) => void;
 }
 
 export function BookingCard({
@@ -54,6 +56,7 @@ export function BookingCard({
   onRebook,
   onReview,
   onResumePayment,
+  onUpdateRefundAccount,
 }: BookingCardProps) {
   const statusInfo = statusConfig[booking?.status] || {
     label: "Chờ xử lý",
@@ -180,6 +183,11 @@ export function BookingCard({
               Mã đặt phòng: {booking.bookingCode || "—"}
             </Text>
           </div>
+
+          <BookingNotice
+            booking={booking}
+            onUpdateRefundAccount={onUpdateRefundAccount}
+          />
         </Col>
 
         {/* Actions & Price Panel */}

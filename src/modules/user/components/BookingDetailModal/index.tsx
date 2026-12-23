@@ -16,9 +16,14 @@ import {
   ReloadOutlined,
   StarOutlined,
 } from "@ant-design/icons";
+import { BookingNotice } from "../BookingNotice";
 import { DigitalQrTicketModal } from "../DigitalQrTicketModal";
 import { BookingStatus, type UserBookingItem } from "../../type";
-import { PAYMENT_STATUS_LABELS, statusConfig } from "../../constants";
+import {
+  getRefundStatusLabel,
+  PAYMENT_STATUS_LABELS,
+  statusConfig,
+} from "../../constants";
 import {
   calculateDeposit,
   calculateHours,
@@ -41,6 +46,7 @@ interface BookingDetailModalProps {
   readonly onRebook?: (locationId: number) => void;
   readonly onReview?: (booking: UserBookingItem) => void;
   readonly onResumePayment?: (bookingCode: string) => void;
+  readonly onUpdateRefundAccount?: (booking: UserBookingItem) => void;
 }
 
 export function BookingDetailModal({
@@ -51,6 +57,7 @@ export function BookingDetailModal({
   onRebook,
   onReview,
   onResumePayment,
+  onUpdateRefundAccount,
 }: BookingDetailModalProps) {
   const [isQrOpen, setIsQrOpen] = useState(false);
 
@@ -277,6 +284,17 @@ export function BookingDetailModal({
           </div>
         </div>
 
+        <BookingNotice
+          booking={booking}
+          onUpdateRefundAccount={
+            onUpdateRefundAccount &&
+            ((target) => {
+              onClose();
+              onUpdateRefundAccount(target);
+            })
+          }
+        />
+
         {/* Details 4x2 Grid using Antd Row and Col */}
         <Row gutter={[12, 12]} className="booking-detail-modal__grid">
           {metaItems.map((item) => (
@@ -323,7 +341,7 @@ export function BookingDetailModal({
           {booking.refundStatus && (
             <Flex justify="space-between" align="center" className="deposit-row">
               <Text className="deposit-label">
-                Hoàn tiền ({booking.refundStatus})
+                Hoàn tiền: <span>{getRefundStatusLabel(booking.refundStatus)}</span>
               </Text>
               <Text strong className="deposit-value">
                 {formatCurrency(booking.refundAmount ?? 0)}

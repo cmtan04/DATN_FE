@@ -1,3 +1,8 @@
+import type {
+  BookingFollowUp,
+  RefundStatus,
+} from "@shared/services/bookingHistory";
+
 export type { User } from "@/shared/types/user.types";
 
 export interface UpdateCurrentUserPayload {
@@ -44,6 +49,7 @@ export const BookingStatus = {
   CANCELLED: 3,
   COMPLETED: 4,
   CHECKED_IN: 5,
+  NO_SHOW: 6,
 } as const;
 
 export type BookingStatus = (typeof BookingStatus)[keyof typeof BookingStatus];
@@ -62,7 +68,7 @@ export interface LocationSummary {
   thumbnailUrl: string;
 }
 
-export interface UserBookingItem {
+export interface UserBookingItem extends BookingFollowUp {
   id: number;
   bookingCode: string;
   bookingType?: BookingType;
@@ -80,7 +86,7 @@ export interface UserBookingItem {
   paymentStatus?: number | null;
   depositAmount?: number | null;
   paidAt?: string | null;
-  refundStatus?: string | null;
+  refundStatus?: RefundStatus | null;
   refundAmount?: number | null;
   location: LocationSummary;
 }
@@ -91,6 +97,7 @@ export interface BookingSummaryDto {
   confirmedCount: number;
   completedCount: number;
   cancelledCount: number;
+  noShowCount?: number;
 }
 
 export interface BookingMetaDto {

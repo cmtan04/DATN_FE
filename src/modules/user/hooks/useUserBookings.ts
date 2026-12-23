@@ -8,6 +8,7 @@ import { extractApiErrorMessage } from "@shared/utils/api-error";
 import { findBookingByExactCode } from "@shared/services/bookingHistory";
 import { userApi } from "../api/user.api";
 import { BookingStatus, type UserBookingItem } from "../type";
+import { normalizeRefundAccount } from "../utils/booking.utils";
 
 interface UseUserBookingsOptions {
   limit?: number;
@@ -16,10 +17,20 @@ interface UseUserBookingsOptions {
 export interface CancelBookingFormValues {
   reason: string;
   customReason?: string;
+  bankBin?: string;
   bankName?: string;
   accountNumber?: string;
   accountHolder?: string;
 }
+
+export interface RefundAccountFormValues {
+  bankBin: string;
+  accountNumber: string;
+  accountHolder: string;
+}
+
+const getHttpStatus = (error: unknown): number | undefined =>
+  isAxiosError(error) ? error.response?.status : undefined;
 
 export const useUserBookings = (options?: UseUserBookingsOptions) => {
   const limit = options?.limit ?? 6;
@@ -42,6 +53,8 @@ export const useUserBookings = (options?: UseUserBookingsOptions) => {
   const [prevSearchParam, setPrevSearchParam] = useState(searchParam);
   const [detailBooking, setDetailBooking] = useState<UserBookingItem | null>(null);
   const [cancelTarget, setCancelTarget] = useState<UserBookingItem | null>(null);
+  const [refundAccountTarget, setRefundAccountTarget] =
+    useState<UserBookingItem | null>(null);
 
   // Sync search input state if URL param changes externally
   if (searchParam !== prevSearchParam) {
@@ -105,9 +118,14 @@ export const useUserBookings = (options?: UseUserBookingsOptions) => {
           : formValues.reason;
 
       return userApi.cancelBooking(bookingCode, {
+        bankBin: formValues.bankBin,
         bankName: formValues.bankName?.trim() || undefined,
-        accountNumber: formValues.accountNumber?.trim() || undefined,
-        accountHolder: formValues.accountHolder?.trim().toUpperCase() || undefined,
+        ...(formValues.accountNumber &&
+          formValues.accountHolder &&
+          normalizeRefundAccount({
+            accountNumber: formValues.accountNumber,
+            accountHolder: formValues.accountHolder,
+          })),
         reason: finalReason,
       });
     },
@@ -124,7 +142,8 @@ export const useUserBookings = (options?: UseUserBookingsOptions) => {
       void refetch();
     },
     onError: async (err: unknown, variables) => {
-      if (isAxiosError(err) && err.response?.status === 502) {
+      const status = getHttpStatus(err);
+      if (status === 502) {
         const reloaded = await findBookingByExactCode(variables.bookingCode).catch(
           () => null,
         );
@@ -138,7 +157,29 @@ export const useUserBookings = (options?: UseUserBookingsOptions) => {
           return;
         }
       }
+      // The booking may have changed under the guest: show its real state.
+      if (status === 400 || status === 404 || status === 409) {
+        void queryClient.invalidateQueries({ queryKey: ["user-bookings"] });
+      }
       msgApi.error(extractApiErrorMessage(err, "Không thể hủy đặt phòng."));
+    },
+  });
+
+  // ── Refund Account Mutation ─────────────────────────────────────────────────
+  const refundAccountMutation = useMutation({
+    mutationFn: userApi.updateRefundAccount,
+    onSuccess: () => {
+      msgApi.success("Đã gửi tài khoản. Khoản hoàn đang chờ duyệt.");
+      setRefundAccountTarget(null);
+      void queryClient.invalidateQueries({ queryKey: ["user-bookings"] });
+    },
+    onError: (err) => {
+      const status = getHttpStatus(err);
+      if (status === 404 || status === 409) {
+        setRefundAccountTarget(null);
+        void queryClient.invalidateQueries({ queryKey: ["user-bookings"] });
+      }
+      msgApi.error(extractApiErrorMessage(err, "Không thể cập nhật tài khoản."));
     },
   });
 
@@ -216,6 +257,19 @@ export const useUserBookings = (options?: UseUserBookingsOptions) => {
     [cancelMutation, cancelTarget],
   );
 
+  const closeRefundAccount = useCallback(() => {
+    setRefundAccountTarget(null);
+  }, []);
+
+  const handleConfirmRefundAccount = (values: RefundAccountFormValues) => {
+    if (!refundAccountTarget) return;
+    refundAccountMutation.mutate({
+      bookingCode: refundAccountTarget.bookingCode,
+      bankBin: values.bankBin,
+      ...normalizeRefundAccount(values),
+    });
+  };
+
   return {
     // State
     page,
@@ -230,6 +284,8 @@ export const useUserBookings = (options?: UseUserBookingsOptions) => {
     isCancelling: cancelMutation.isPending,
     detailBooking,
     cancelTarget,
+    refundAccountTarget,
+    isUpdatingRefundAccount: refundAccountMutation.isPending,
     contextHolder,
 
     // Actions
@@ -243,6 +299,9 @@ export const useUserBookings = (options?: UseUserBookingsOptions) => {
     openCancel,
     closeCancel,
     handleConfirmCancel,
+    openRefundAccount: setRefundAccountTarget,
+    closeRefundAccount,
+    handleConfirmRefundAccount,
     refetch,
   };
 };

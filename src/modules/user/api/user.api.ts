@@ -3,6 +3,7 @@ import {
   cancelBookingTransaction,
   fetchBookingHistory,
   fetchBookingTicket,
+  updateRefundAccount,
   type BookingTicketResponse,
   type CancelBookingResult,
 } from "@shared/services/bookingHistory";
@@ -79,9 +80,12 @@ export const userApi = {
     return fetchBookingTicket(bookingCode, signal);
   },
 
+  updateRefundAccount,
+
   async cancelBooking(
     bookingCode: string,
     bankInfo?: {
+      bankBin?: string;
       bankName?: string;
       accountNumber?: string;
       accountHolder?: string;
@@ -91,6 +95,7 @@ export const userApi = {
     return cancelBookingTransaction({
       bookingCode,
       reason: bankInfo?.reason || "Người dùng yêu cầu hủy",
+      bankBin: bankInfo?.bankBin,
       bankName: bankInfo?.bankName,
       accountNumber: bankInfo?.accountNumber,
       accountHolder: bankInfo?.accountHolder,

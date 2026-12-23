@@ -7,6 +7,7 @@ export const BOOKING_STATUS = {
   CANCELLED: 3,
   COMPLETED: 4,
   CHECKED_IN: 5,
+  NO_SHOW: 6,
 } as const;
 
 export interface BookingTicketResponse {
@@ -35,6 +36,12 @@ export interface BookingTicketResponse {
     phoneNumber: string | null;
     email: string;
   };
+  owner?: {
+    fullName: string | null;
+    /** Null until contactOpensAt, after checkout, or when the profile has none. */
+    phoneNumber: string | null;
+  } | null;
+  contactOpensAt?: string;
 }
 
 export async function fetchBookingTicket(
@@ -58,7 +65,27 @@ export const PAYMENT_STATUS_CODE = {
   REFUNDED: 6,
 } as const;
 
-export type RefundStatus = "PENDING" | "COMPLETED" | "REJECTED" | "CANCELLED";
+export type RefundStatus =
+  | "PENDING"
+  | "PROCESSING"
+  | "NEEDS_BANK_INFO"
+  | "COMPLETED"
+  | "REJECTED"
+  | "CANCELLED";
+
+export type NoShowState = "WAITING_GUEST" | "DISPUTED" | "CLOSED";
+
+/** What the guest may still have to do, or be told, about a booking. */
+export interface BookingFollowUp {
+  refundBankUpdateReason?: string | null;
+  refundRejectReason?: string | null;
+  supportZalo?: string | null;
+  noShowState?: NoShowState | null;
+  guestDeadline?: string | null;
+  canClaimArrival?: boolean;
+  cancelledByAdmin?: boolean;
+  cancelReason?: string | null;
+}
 
 export interface BookingHistoryLocation {
   id: number;
@@ -77,7 +104,7 @@ export interface BookingHistoryLocation {
   }>;
 }
 
-export interface BookingHistoryItem {
+export interface BookingHistoryItem extends BookingFollowUp {
   id: number;
   bookingCode: string;
   bookingType?: "HOURLY" | "NIGHTLY";
@@ -120,6 +147,7 @@ export interface BookingHistorySummary {
   confirmedCount: number;
   completedCount: number;
   cancelledCount: number;
+  noShowCount?: number;
 }
 
 export interface BookingHistoryResponse {
@@ -131,6 +159,7 @@ export interface BookingHistoryResponse {
 export interface CancelBookingPayload {
   bookingCode: string;
   reason?: string;
+  bankBin?: string;
   bankName?: string;
   accountNumber?: string;
   accountHolder?: string;
@@ -178,6 +207,30 @@ export async function findBookingByExactCode(
   return response.data.find((item) => item.bookingCode === normalized) ?? null;
 }
 
+export interface Bank {
+  bin: string;
+  name: string;
+}
+
+export async function fetchBanks(): Promise<Bank[]> {
+  const { data } = await axiosClient.get<Bank[]>("/banks");
+  return data;
+}
+
+export interface UpdateRefundAccountPayload {
+  bookingCode: string;
+  bankBin: string;
+  accountNumber: string;
+  accountHolder: string;
+}
+
+export async function updateRefundAccount(
+  payload: UpdateRefundAccountPayload,
+): Promise<{ bookingCode: string; refundStatus: RefundStatus }> {
+  const { data } = await axiosClient.put("/transactions/refund-account", payload);
+  return data;
+}
+
 export async function cancelBookingTransaction(
   payload: CancelBookingPayload,
 ): Promise<CancelBookingResult> {
@@ -185,6 +238,7 @@ export async function cancelBookingTransaction(
     bookingCode: payload.bookingCode.trim(),
   };
   if (payload.reason?.trim()) body.reason = payload.reason.trim();
+  if (payload.bankBin) body.bankBin = payload.bankBin;
   if (payload.bankName?.trim()) body.bankName = payload.bankName.trim();
   if (payload.accountNumber?.trim()) body.accountNumber = payload.accountNumber.trim();
   if (payload.accountHolder?.trim()) body.accountHolder = payload.accountHolder.trim();
