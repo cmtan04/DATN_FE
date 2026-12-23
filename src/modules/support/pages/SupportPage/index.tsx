@@ -78,8 +78,8 @@ export const SupportPage = () => {
             Đội ngũ của chúng tôi luôn sẵn sàng giúp đỡ bạn. Hãy liên hệ qua
             một trong các kênh bên dưới.
           </Paragraph>
-          <Row gutter={[20, 20]} className="support-page__contact-channels">
-            <Col xs={24} sm={12}>
+          <Row gutter={[20, 20]} justify="center">
+            <Col xs={24} sm={8}>
               <div className="support-page__channel">
                 <MailOutlined className="support-page__channel-icon" />
                 <Text strong className="support-page__channel-label">
@@ -88,7 +88,7 @@ export const SupportPage = () => {
                 <Text type="secondary">support@StayHub.vn</Text>
               </div>
             </Col>
-            <Col xs={24} sm={12}>
+            <Col xs={24} sm={8}>
               <div className="support-page__channel">
                 <PhoneOutlined className="support-page__channel-icon" />
                 <Text strong className="support-page__channel-label">
