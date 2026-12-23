@@ -151,4 +151,34 @@ describe("NavNotifications (UC-02.1 & UC-02.2)", () => {
     }
     expect(screen.queryByText(/Chung ·/)).not.toBeInTheDocument();
   });
+
+  it("offers older notifications only when the page is full", async () => {
+    const user = userEvent.setup();
+    const itemsOf = (from: number, count: number): NotificationList["items"] =>
+      Array.from({ length: count }, (_, i) => ({
+        id: from - i,
+        userId: 10,
+        type: "PAYMENT_SUCCEEDED",
+        title: `Tin ${from - i}`,
+        message: "Nội dung",
+        isRead: true,
+        createdAt: "2026-12-18T10:05:00.000Z",
+        updatedAt: "2026-12-18T10:05:00.000Z",
+      }));
+    vi.spyOn(userApi, "listNotifications").mockImplementation(async (_signal, page = 1) => ({
+      items: page === 1 ? itemsOf(101, 100) : itemsOf(1, 1),
+      unreadCount: 0,
+    }));
+
+    renderBell(10);
+    await user.click(screen.getByRole("button", { name: "Thông báo" }));
+    expect(await screen.findByText("Tin 2")).toBeInTheDocument();
+    expect(screen.queryByText("Tin 1")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Xem thông báo cũ hơn" }));
+    expect(await screen.findByText("Tin 1")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Xem thông báo cũ hơn" }),
+    ).not.toBeInTheDocument();
+  });
 });

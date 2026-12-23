@@ -25,6 +25,10 @@ export interface NotificationItem {
 export interface NotificationList {
   items: NotificationItem[];
   unreadCount: number;
+  /** Pages of 100 loaded so far; only kept in the cache. */
+  pages?: number;
+  /** The last page came back full, so there may be older ones. */
+  hasOlder?: boolean;
 }
 
 export interface ChangePasswordPayload {

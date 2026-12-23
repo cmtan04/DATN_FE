@@ -7,24 +7,67 @@ export const notificationsQueryKeys = {
   me: (userId?: number) => ["notifications", "me", userId ?? null] as const,
 };
 
-export const useNotifications = (enabled = true, userId?: number) =>
-  useQuery({
-    queryKey: notificationsQueryKeys.me(userId),
+/** The server sends this many per page. */
+const PAGE_SIZE = 100;
+
+export const useNotifications = (enabled = true, userId?: number) => {
+  const client = useQueryClient();
+  const queryKey = notificationsQueryKeys.me(userId);
+
+  const query = useQuery({
+    queryKey,
     enabled: enabled && userId !== undefined,
     retry: false,
-    queryFn: async ({ signal }) => {
-      const data = await userApi.listNotifications(signal);
+    queryFn: async ({ signal }): Promise<NotificationList> => {
+      const pages = client.getQueryData<NotificationList>(queryKey)?.pages ?? 1;
+      const lists = await Promise.all(
+        Array.from({ length: pages }, (_, index) =>
+          userApi.listNotifications(signal, index + 1),
+        ),
+      );
       if (
-        !Array.isArray(data?.items) ||
-        data.items.some((item) => item?.userId !== userId) ||
-        !Number.isSafeInteger(data.unreadCount) ||
-        data.unreadCount < 0
+        lists.some(
+          (list) =>
+            !Array.isArray(list?.items) ||
+            list.items.some((item) => item?.userId !== userId) ||
+            !Number.isSafeInteger(list.unreadCount) ||
+            list.unreadCount < 0,
+        )
       ) {
         throw new Error("Invalid notification list");
       }
-      return data;
+      // A new notification moves others to the next page, so ids can repeat.
+      const byId = new Map(
+        lists.flatMap(({ items }) => items).map((item) => [item.id, item]),
+      );
+      return {
+        items: [...byId.values()],
+        unreadCount: lists[0].unreadCount,
+        pages,
+        hasOlder: lists[pages - 1].items.length >= PAGE_SIZE,
+      };
     },
   });
+
+  const pages = query.data?.pages ?? 1;
+  const setPages = (next: number) =>
+    client.setQueryData<NotificationList>(
+      queryKey,
+      (current) => current && { ...current, pages: next },
+    );
+
+  return {
+    ...query,
+    hasOlder: query.data?.hasOlder ?? false,
+    /** False when they could not be loaded; the list then stays as it was. */
+    loadOlder: async () => {
+      setPages(pages + 1);
+      const { isError } = await query.refetch();
+      if (isError) setPages(pages);
+      return !isError;
+    },
+  };
+};
 
 export const useMarkNotificationRead = (userId?: number) => {
   const client = useQueryClient();
@@ -55,6 +98,7 @@ export const useMarkNotificationRead = (userId?: number) => {
           const existing = current?.items.find((item) => item.id === notificationId);
           if (!current || !existing || existing.isRead) return current;
           return {
+            ...current,
             items: current.items.map((item) =>
               item.id === notificationId ? updated : item,
             ),

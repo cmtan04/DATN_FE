@@ -140,7 +140,22 @@ async function start() {
   }
 
   const admin = await seed("admin", 0);
-  const customers = await Promise.all(["first", "second"].map((label) => seed(label, 2)));
+  const customers = await Promise.all(
+    ["first", "second", "busy"].map((label) => seed(label, 2)),
+  );
+  await connection.query(
+    "INSERT INTO tb_notification (userId, title, message, type, isRead, createdAt) VALUES ?",
+    [
+      Array.from({ length: 130 }, (_, i) => [
+        customers[2].id,
+        "Tin số " + (i + 1),
+        "E2E",
+        "PAYMENT_SUCCEEDED",
+        0,
+        new Date(Date.now() - (130 - i) * 60_000),
+      ]),
+    ],
+  );
   await migrations.destroy();
 
   phase = "start real NestJS server";

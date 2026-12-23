@@ -153,4 +153,71 @@ describe("useNotifications & useMarkNotificationRead (UC-02.1 & UC-02.2)", () =>
 
     expect(client.getQueryData(notificationsQueryKeys.me(7))).toBeUndefined();
   });
+
+  it("loads older notifications and keeps them after a read and a refetch", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const pageOf = (page: number) =>
+      page === 1
+        ? Array.from({ length: 100 }, (_, i) => notice(150 - i))
+        : // The first one repeats page 1: a new notification pushed it down.
+          Array.from({ length: 51 }, (_, i) => notice(51 - i));
+    const listSpy = vi
+      .spyOn(userApi, "listNotifications")
+      .mockImplementation(async (_signal, page = 1) => ({ items: pageOf(page), unreadCount: 150 }));
+    vi.spyOn(userApi, "markNotificationRead").mockResolvedValue(notice(3, 7, true));
+
+    const { result } = renderHook(
+      () => ({ list: useNotifications(true, 7), mark: useMarkNotificationRead(7) }),
+      { wrapper: createWrapper(client) },
+    );
+    await waitFor(() => expect(result.current.list.data?.items).toHaveLength(100));
+    expect(result.current.list.hasOlder).toBe(true);
+
+    await act(async () => {
+      expect(await result.current.list.loadOlder()).toBe(true);
+    });
+    await waitFor(() => expect(result.current.list.data?.items).toHaveLength(150));
+    expect(result.current.list.hasOlder).toBe(false);
+
+    listSpy.mockClear();
+    await act(() => result.current.mark.mutateAsync(3));
+    await waitFor(() => expect(listSpy).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+    expect(result.current.list.data?.items).toHaveLength(150);
+  });
+
+  it("keeps the list and offers older notifications again when loading them fails", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    vi.spyOn(userApi, "listNotifications").mockImplementation(async (_signal, page = 1) => {
+      if (page > 1) throw new Error("Network Error");
+      return { items: Array.from({ length: 100 }, (_, i) => notice(150 - i)), unreadCount: 150 };
+    });
+    const { result } = renderHook(() => useNotifications(true, 7), {
+      wrapper: createWrapper(client),
+    });
+    await waitFor(() => expect(result.current.hasOlder).toBe(true));
+
+    await act(async () => {
+      expect(await result.current.loadOlder()).toBe(false);
+    });
+
+    await waitFor(() => expect(result.current.isError).toBe(false));
+    expect(result.current.data?.items).toHaveLength(100);
+    expect(result.current.hasOlder).toBe(true);
+  });
+
+  it("still offers older ones when a full page repeats an item", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    vi.spyOn(userApi, "listNotifications").mockImplementation(async (_signal, page = 1) => ({
+      items: Array.from({ length: 100 }, (_, i) => notice((page === 1 ? 300 : 201) - i)),
+      unreadCount: 250,
+    }));
+    const { result } = renderHook(() => useNotifications(true, 7), {
+      wrapper: createWrapper(client),
+    });
+    await waitFor(() => expect(result.current.hasOlder).toBe(true));
+    await act(() => result.current.loadOlder());
+    await waitFor(() => expect(result.current.data?.items).toHaveLength(199));
+    expect(result.current.hasOlder).toBe(true);
+  });
 });
