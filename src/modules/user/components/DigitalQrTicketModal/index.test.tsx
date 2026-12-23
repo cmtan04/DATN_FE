@@ -91,4 +91,65 @@ describe("DigitalQrTicketModal", () => {
     expect(await screen.findByText("Đã nhận phòng")).toBeInTheDocument();
     expect(fetchBookingTicketMock).toHaveBeenCalledTimes(2);
   });
+
+  describe("owner contact", () => {
+    const openTicket = async (contact: Record<string, unknown>) => {
+      fetchBookingTicketMock.mockResolvedValueOnce({
+        bookingId: 10,
+        bookingCode: "BK-UC05-FE",
+        qrTicketToken: "STH1.p.s",
+        status: 2,
+        bookingType: "NIGHTLY",
+        startDate: "2030-05-01",
+        endDate: "2030-05-03",
+        startTime: null,
+        endTime: null,
+        roomNumber: 1,
+        totalAmount: 1000000,
+        depositAmount: 150000,
+        checkedInAt: null,
+        checkedOutAt: null,
+        location: { id: 5, name: "StayHub Villa", address: "10 Test St" },
+        guest: { id: 3, fullName: "Nguyen Van A", phoneNumber: null, email: "a@test.local" },
+        ...contact,
+      });
+      render(<DigitalQrTicketModal open bookingCode="BK-UC05-FE" onClose={vi.fn()} />);
+      await screen.findByText("StayHub Villa");
+    };
+
+    it("offers a call once the phone number is open", async () => {
+      await openTicket({
+        owner: { fullName: "Lê Chủ", phoneNumber: "0901234567" },
+        contactOpensAt: "2020-01-01T00:00:00.000Z",
+      });
+      expect(screen.getByText("Lê Chủ")).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "0901234567" })).toHaveAttribute(
+        "href",
+        "tel:0901234567",
+      );
+    });
+
+    it("says when the number opens", async () => {
+      await openTicket({
+        owner: { fullName: "Lê Chủ", phoneNumber: null },
+        contactOpensAt: "2099-04-28T07:00:00.000Z",
+      });
+      expect(screen.getByText(/Số điện thoại mở lúc .*2099/)).toBeInTheDocument();
+    });
+
+    it("does not show an opening time that has passed", async () => {
+      await openTicket({
+        owner: { fullName: "Lê Chủ", phoneNumber: null },
+        contactOpensAt: "2020-01-01T00:00:00.000Z",
+      });
+      expect(screen.getByText("Hiện chưa có số liên hệ")).toBeInTheDocument();
+      expect(screen.queryByText(/2020/)).not.toBeInTheDocument();
+    });
+
+    it("leaves the rows out when the ticket has no owner", async () => {
+      await openTicket({ owner: null });
+      expect(screen.queryByText("Chủ phòng")).not.toBeInTheDocument();
+      expect(screen.queryByText("Liên hệ")).not.toBeInTheDocument();
+    });
+  });
 });
