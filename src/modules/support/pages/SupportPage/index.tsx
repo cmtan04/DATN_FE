@@ -4,6 +4,7 @@ import {
   MailOutlined,
   PhoneOutlined,
 } from "@ant-design/icons";
+import { SUPPORT_HOTLINE } from "@shared/constants/support";
 import { FAQ_DATA } from "../../constants/faqData";
 import "./style.scss";
 
@@ -88,15 +89,17 @@ export const SupportPage = () => {
                 <Text type="secondary">support@StayHub.vn</Text>
               </div>
             </Col>
-            <Col xs={24} sm={8}>
-              <div className="support-page__channel">
-                <PhoneOutlined className="support-page__channel-icon" />
-                <Text strong className="support-page__channel-label">
-                  Hotline
-                </Text>
-                <Text type="secondary">1900 xxxx</Text>
-              </div>
-            </Col>
+            {SUPPORT_HOTLINE && (
+              <Col xs={24} sm={8}>
+                <div className="support-page__channel">
+                  <PhoneOutlined className="support-page__channel-icon" />
+                  <Text strong className="support-page__channel-label">
+                    Hotline
+                  </Text>
+                  <Text type="secondary">{SUPPORT_HOTLINE}</Text>
+                </div>
+              </Col>
+            )}
           </Row>
         </Card>
       </section>

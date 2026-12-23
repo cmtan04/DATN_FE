@@ -7,6 +7,7 @@ import {
   PhoneOutlined,
 } from "@ant-design/icons";
 import type { ReactNode } from "react";
+import { SUPPORT_HOTLINE } from "@shared/constants/support";
 
 export interface FaqItem {
   question: string;
@@ -83,7 +84,7 @@ export const FAQ_DATA: FaqGroup[] = [
       {
         question: "Tôi đã thanh toán nhưng không nhận được xác nhận?",
         answer:
-          "Nếu tiền đã bị trừ nhưng chưa nhận được email xác nhận, vui lòng kiểm tra mục \"Lịch sử đặt phòng\" trong tài khoản. Nếu đơn chưa hiển thị, hãy liên hệ hotline hỗ trợ để được xử lý trong vòng 24 giờ.",
+          `Nếu tiền đã bị trừ nhưng chưa nhận được email xác nhận, vui lòng kiểm tra mục "Lịch sử đặt phòng" trong tài khoản. Nếu đơn chưa hiển thị, hãy liên hệ ${SUPPORT_HOTLINE ? "hotline" : "email"} hỗ trợ để được xử lý trong vòng 24 giờ.`,
       },
     ],
   },
@@ -139,12 +140,12 @@ export const FAQ_DATA: FaqGroup[] = [
       {
         question: "Tôi có thể liên hệ hỗ trợ bằng cách nào?",
         answer:
-          "Bạn có thể liên hệ đội ngũ hỗ trợ qua email: support@StayHub.vn hoặc hotline: 1900 xxxx (8:00 – 22:00 hàng ngày).",
+          `Bạn có thể liên hệ đội ngũ hỗ trợ qua email: support@StayHub.vn${SUPPORT_HOTLINE && ` hoặc hotline: ${SUPPORT_HOTLINE} (8:00 – 22:00 hàng ngày)`}.`,
       },
       {
         question: "Thời gian phản hồi của đội ngũ hỗ trợ là bao lâu?",
         answer:
-          "Chúng tôi cam kết phản hồi trong vòng 2 giờ làm việc qua email và trong 5 phút qua hotline trong khung giờ hoạt động (8:00 – 22:00). Các yêu cầu ngoài giờ sẽ được xử lý vào ngày làm việc tiếp theo.",
+          `Chúng tôi cam kết phản hồi trong vòng 2 giờ làm việc qua email${SUPPORT_HOTLINE && " và trong 5 phút qua hotline"} trong khung giờ hoạt động (8:00 – 22:00). Các yêu cầu ngoài giờ sẽ được xử lý vào ngày làm việc tiếp theo.`,
       },
       {
         question: "Tôi gặp sự cố kỹ thuật trên website, báo cho ai?",
