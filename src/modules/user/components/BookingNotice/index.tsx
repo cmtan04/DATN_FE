@@ -1,4 +1,4 @@
-import { Alert, Button } from "antd";
+import { Alert, Button, Flex } from "antd";
 import { Link } from "react-router-dom";
 import { ROUTER_PATH } from "@app/router/routes";
 import { getRefundStatusLabel, NO_SHOW_STATE_LABELS } from "../../constants";
@@ -35,17 +35,20 @@ export function BookingNotice({
         type="warning"
         showIcon
         title={getRefundStatusLabel(booking.refundStatus)}
-        description={booking.refundBankUpdateReason}
-        action={
-          onUpdateRefundAccount && (
-            <Button
-              type="primary"
-              size="small"
-              onClick={() => onUpdateRefundAccount(booking)}
-            >
-              Cập nhật tài khoản
-            </Button>
-          )
+        description={
+          <Flex vertical align="flex-start" gap={12}>
+            {booking.refundBankUpdateReason && (
+              <span>{booking.refundBankUpdateReason}</span>
+            )}
+            {onUpdateRefundAccount && (
+              <Button
+                type="primary"
+                onClick={() => onUpdateRefundAccount(booking)}
+              >
+                Cập nhật tài khoản
+              </Button>
+            )}
+          </Flex>
         }
       />
     );
@@ -76,27 +79,23 @@ export function BookingNotice({
         showIcon
         title={`Báo không đến: ${NO_SHOW_STATE_LABELS[booking.noShowState]}`}
         description={
-          booking.canClaimArrival &&
-          booking.guestDeadline && (
-            <>
-              Phản hồi trước{" "}
-              <strong className="tabular-nums">
-                {formatDateTime(booking.guestDeadline).trim()}
-              </strong>
-              , nếu không bạn sẽ mất tiền cọc.
-            </>
-          )
-        }
-        action={
-          booking.canClaimArrival &&
-          onClaimArrival && (
-            <Button
-              type="primary"
-              size="small"
-              onClick={() => onClaimArrival(booking)}
-            >
-              Tôi đã đến
-            </Button>
+          booking.canClaimArrival && (
+            <Flex vertical align="flex-start" gap={12}>
+              {booking.guestDeadline && (
+                <span>
+                  Phản hồi trước{" "}
+                  <strong className="tabular-nums">
+                    {formatDateTime(booking.guestDeadline).trim()}
+                  </strong>
+                  , nếu không bạn sẽ mất tiền cọc.
+                </span>
+              )}
+              {onClaimArrival && (
+                <Button type="primary" onClick={() => onClaimArrival(booking)}>
+                  Tôi đã đến
+                </Button>
+              )}
+            </Flex>
           )
         }
       />

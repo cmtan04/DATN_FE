@@ -92,7 +92,7 @@ export function BookingCard({
     <Card hoverable className="booking-card">
       <Row>
         {/* Thumbnail Image */}
-        <Col span={6} className="booking-card__img">
+        <Col xs={24} md={6} className="booking-card__img">
           <Image
             src={imageUrl}
             alt={hotelName}
@@ -103,7 +103,7 @@ export function BookingCard({
         </Col>
 
         {/* Booking Details */}
-        <Col span={14} className="booking-card__info">
+        <Col xs={24} md={14} className="booking-card__info">
           <div >
             <div className="booking-card__top-row">
               <Flex
@@ -194,7 +194,7 @@ export function BookingCard({
         </Col>
 
         {/* Actions & Price Panel */}
-        <Col span={4} className="booking-card__actions">
+        <Col xs={24} md={4} className="booking-card__actions">
           <div className="booking-card__price">
             <Text className="price-total">
               {formatCurrency(booking.totalAmount)}
