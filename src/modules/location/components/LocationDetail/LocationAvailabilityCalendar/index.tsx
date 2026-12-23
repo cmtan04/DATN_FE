@@ -203,6 +203,21 @@ export const LocationAvailabilityCalendar = ({
         : [],
   });
 
+  /** Rooms free in the shortest window from this hour; 0 once it has begun. */
+  const roomsFrom = (startHour: number) =>
+    selectedHourlyDate.hour(startHour).startOf("hour").isBefore(dayjs())
+      ? 0
+      : (hourlyPreviewQueries[startHour - ONE_HOUR_SLOTS[0].startHour]?.data ??
+        0);
+
+  /** Start of the free shortest window over this hour, the latest one first. */
+  const freeWindowStart = (hour: number) => {
+    for (let start = hour; start > hour - windowHours; start -= 1) {
+      if (roomsFrom(start) > 0) return start;
+    }
+    return hour;
+  };
+
   // Authoritative availability + pricing query (deduped with LocationBookingSummary)
   const detailQuery = useQuery({
     queryKey: [
@@ -307,9 +322,10 @@ export const LocationAvailabilityCalendar = ({
 
     if (hourPickStart === null) {
       setHourPickStart(slotStartHour);
-      const endH = Math.min(23, slotStartHour + Math.max(1, minHours));
+      const startH = freeWindowStart(slotStartHour);
+      const endH = Math.min(23, startH + windowHours);
       setHourlyRange(
-        slotStart.toISOString(),
+        selectedHourlyDate.hour(startH).startOf("hour").toISOString(),
         selectedHourlyDate
           .hour(endH)
           .minute(0)
@@ -320,10 +336,11 @@ export const LocationAvailabilityCalendar = ({
       return;
     }
 
-    const rangeStart = Math.min(hourPickStart, slotStartHour);
+    let rangeStart = Math.min(hourPickStart, slotStartHour);
     let rangeEnd = Math.max(hourPickStart + 1, slotEndHour);
     if (rangeEnd - rangeStart < minHours) {
-      rangeEnd = Math.min(23, rangeStart + minHours);
+      rangeStart = freeWindowStart(rangeStart);
+      rangeEnd = Math.min(23, rangeStart + windowHours);
     }
     setHourlyRange(
       selectedHourlyDate
@@ -672,10 +689,7 @@ export const LocationAvailabilityCalendar = ({
                     Math.max(0, index - windowHours + 1),
                     index + 1,
                   );
-                  const available = Math.max(
-                    0,
-                    ...windows.map((q) => q.data ?? 0),
-                  );
+                  const available = roomsFrom(freeWindowStart(slot.startHour));
                   const isLoading =
                     available === 0 &&
                     windows.some((q) => q.isFetching && q.data === undefined);

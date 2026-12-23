@@ -241,7 +241,13 @@ describe("LocationAvailabilityCalendar multi-day & multi-hour selection", () => 
       expect(await slot(/09:00 - 10:00/)).toHaveTextContent("Còn 3 phòng"),
     );
     // The last hour of a free window can be picked as its end.
-    expect(await slot(/10:00 - 11:00/)).toBeEnabled();
+    // Picking it, once or twice, takes that window and not a full one.
+    const user = userEvent.setup();
+    for (let click = 0; click < 2; click += 1) {
+      await user.click(await slot(/10:00 - 11:00/));
+      const { startTime, endTime } = useBookingStore.getState();
+      expect([dayjs(startTime).hour(), dayjs(endTime).hour()]).toEqual([9, 11]);
+    }
     expect(await slot(/11:00 - 12:00/)).toHaveTextContent("Hết phòng");
     expect(await slot(/22:00 - 23:00/)).toHaveTextContent("Hết phòng");
     expect(screen.queryByText(/Không tải được/)).toBeNull();
