@@ -95,7 +95,7 @@ export const FAQ_DATA: FaqGroup[] = [
       {
         question: "Chính sách hoàn tiền khi hủy đặt phòng là gì?",
         answer:
-          "Chính sách hoàn tiền phụ thuộc vào từng chỗ nghỉ. Thông thường, hủy trước 48 giờ so với giờ check-in sẽ được hoàn 100%. Hủy trong vòng 24–48 giờ hoàn 50%. Hủy dưới 24 giờ sẽ không được hoàn tiền. Chi tiết được ghi rõ tại trang đặt phòng.",
+          "Mức hoàn tính trên tiền cọc: hủy trước giờ nhận phòng từ 72 giờ hoàn 100%, từ 24 đến dưới 72 giờ hoàn 50%, dưới 24 giờ không hoàn. Số tiền dự kiến hiện ngay khi bạn hủy đơn.",
       },
       {
         question: "Thông tin cá nhân của tôi có được bảo mật không?",
@@ -127,7 +127,7 @@ export const FAQ_DATA: FaqGroup[] = [
       {
         question: "Nếu tôi đến muộn hơn giờ check-in thì sao?",
         answer:
-          "Nếu bạn đến muộn, vui lòng thông báo trước cho chủ nhà qua tin nhắn trên StayHub. Hầu hết chỗ nghỉ đều linh hoạt về giờ nhận phòng, tuy nhiên việc không thông báo có thể dẫn đến hủy đặt phòng.",
+          "Nếu bạn đến muộn, vui lòng gọi cho chủ phòng theo số trên vé điện tử. Hầu hết chỗ nghỉ đều linh hoạt về giờ nhận phòng, tuy nhiên việc không thông báo có thể dẫn đến hủy đặt phòng.",
       },
     ],
   },
