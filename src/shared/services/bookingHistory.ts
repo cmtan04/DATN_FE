@@ -231,6 +231,20 @@ export async function updateRefundAccount(
   return data;
 }
 
+export async function claimArrival({
+  bookingCode,
+  note,
+}: {
+  bookingCode: string;
+  note: string;
+}): Promise<{ bookingCode: string; status: number; noShowState: NoShowState }> {
+  const { data } = await axiosClient.post(
+    `/booking/${encodeURIComponent(bookingCode)}/arrival-claim`,
+    { note },
+  );
+  return data;
+}
+
 export async function cancelBookingTransaction(
   payload: CancelBookingPayload,
 ): Promise<CancelBookingResult> {

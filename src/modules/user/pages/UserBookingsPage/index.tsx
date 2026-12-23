@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Card, Flex, Pagination, Skeleton } from "antd";
 import { useUserBookings } from "../../hooks/useUserBookings";
+import { ArrivalClaimModal } from "../../components/ArrivalClaimModal";
 import { BookingCard } from "../../components/BookingCard";
 import { BookingDetailModal } from "../../components/BookingDetailModal";
 import { BookingCancelModal } from "../../components/BookingCancelModal";
@@ -31,6 +32,8 @@ export function UserBookingsPage() {
     cancelTarget,
     refundAccountTarget,
     isUpdatingRefundAccount,
+    arrivalClaimTarget,
+    isClaimingArrival,
     contextHolder,
     handleFilterChange,
     handlePageChange,
@@ -45,6 +48,9 @@ export function UserBookingsPage() {
     openRefundAccount,
     closeRefundAccount,
     handleConfirmRefundAccount,
+    openArrivalClaim,
+    closeArrivalClaim,
+    handleConfirmArrivalClaim,
   } = useUserBookings();
 
   const renderLoadingSkeleton = () => (
@@ -110,6 +116,7 @@ export function UserBookingsPage() {
             onReview={setReviewTarget}
             onResumePayment={handleResumePayment}
             onUpdateRefundAccount={openRefundAccount}
+            onClaimArrival={openArrivalClaim}
           />
         ))}
 
@@ -162,6 +169,7 @@ export function UserBookingsPage() {
         onReview={setReviewTarget}
         onResumePayment={handleResumePayment}
         onUpdateRefundAccount={openRefundAccount}
+        onClaimArrival={openArrivalClaim}
       />
 
       {/* Booking Cancel Modal */}
@@ -178,6 +186,14 @@ export function UserBookingsPage() {
         isLoading={isUpdatingRefundAccount}
         onClose={closeRefundAccount}
         onConfirm={handleConfirmRefundAccount}
+      />
+
+      {/* Arrival Claim Modal */}
+      <ArrivalClaimModal
+        booking={arrivalClaimTarget}
+        isLoading={isClaimingArrival}
+        onClose={closeArrivalClaim}
+        onConfirm={handleConfirmArrivalClaim}
       />
 
       {/* Location Review Modal */}

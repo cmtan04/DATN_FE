@@ -46,6 +46,7 @@ interface BookingCardProps {
   readonly onReview?: (booking: UserBookingItem) => void;
   readonly onResumePayment?: (bookingCode: string) => void;
   readonly onUpdateRefundAccount?: (booking: UserBookingItem) => void;
+  readonly onClaimArrival?: (booking: UserBookingItem) => void;
 }
 
 export function BookingCard({
@@ -57,6 +58,7 @@ export function BookingCard({
   onReview,
   onResumePayment,
   onUpdateRefundAccount,
+  onClaimArrival,
 }: BookingCardProps) {
   const statusInfo = statusConfig[booking?.status] || {
     label: "Chờ xử lý",
@@ -187,6 +189,7 @@ export function BookingCard({
           <BookingNotice
             booking={booking}
             onUpdateRefundAccount={onUpdateRefundAccount}
+            onClaimArrival={onClaimArrival}
           />
         </Col>
 

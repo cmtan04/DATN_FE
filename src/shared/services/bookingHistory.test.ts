@@ -4,8 +4,11 @@ import {
   BOOKING_STATUS,
   PAYMENT_STATUS_CODE,
   cancelBookingTransaction,
+  claimArrival,
+  fetchBanks,
   fetchBookingHistory,
   findBookingByExactCode,
+  updateRefundAccount,
 } from "./bookingHistory";
 
 describe("bookingHistory shared service", () => {
@@ -137,5 +140,55 @@ describe("bookingHistory shared service", () => {
     });
     expect(res.refundRequestId).toBeNull();
     expect(res.refundPercentage).toBe(0);
+  });
+
+  it("sends the chosen bank code when cancelling", async () => {
+    const postSpy = vi.spyOn(axiosClient, "post").mockResolvedValueOnce({ data: {} });
+
+    await cancelBookingTransaction({
+      bookingCode: "BK-123",
+      bankBin: "970436",
+      accountNumber: "0123456789",
+      accountHolder: "NGUYEN VAN A",
+    });
+
+    expect(postSpy).toHaveBeenCalledWith("/transactions/cancel-booking", {
+      bookingCode: "BK-123",
+      bankBin: "970436",
+      accountNumber: "0123456789",
+      accountHolder: "NGUYEN VAN A",
+    });
+  });
+
+  it("sends the arrival claim to the booking", async () => {
+    const postSpy = vi.spyOn(axiosClient, "post").mockResolvedValueOnce({
+      data: { bookingCode: "BK-123", status: 6, noShowState: "DISPUTED" },
+    });
+
+    const result = await claimArrival({ bookingCode: "BK-123", note: "Tôi đã đến" });
+
+    expect(postSpy).toHaveBeenCalledWith("/booking/BK-123/arrival-claim", {
+      note: "Tôi đã đến",
+    });
+    expect(result.noShowState).toBe("DISPUTED");
+  });
+
+  it("loads the bank list and updates the refund account", async () => {
+    vi.spyOn(axiosClient, "get").mockResolvedValueOnce({
+      data: [{ bin: "970436", name: "Vietcombank" }],
+    });
+    const putSpy = vi.spyOn(axiosClient, "put").mockResolvedValueOnce({
+      data: { bookingCode: "BK-123", refundStatus: "PENDING" },
+    });
+    const payload = {
+      bookingCode: "BK-123",
+      bankBin: "970436",
+      accountNumber: "0123456789",
+      accountHolder: "NGUYEN VAN A",
+    };
+
+    expect(await fetchBanks()).toEqual([{ bin: "970436", name: "Vietcombank" }]);
+    expect((await updateRefundAccount(payload)).refundStatus).toBe("PENDING");
+    expect(putSpy).toHaveBeenCalledWith("/transactions/refund-account", payload);
   });
 });

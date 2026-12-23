@@ -55,6 +55,8 @@ export const useUserBookings = (options?: UseUserBookingsOptions) => {
   const [cancelTarget, setCancelTarget] = useState<UserBookingItem | null>(null);
   const [refundAccountTarget, setRefundAccountTarget] =
     useState<UserBookingItem | null>(null);
+  const [arrivalClaimTarget, setArrivalClaimTarget] =
+    useState<UserBookingItem | null>(null);
 
   // Sync search input state if URL param changes externally
   if (searchParam !== prevSearchParam) {
@@ -183,6 +185,24 @@ export const useUserBookings = (options?: UseUserBookingsOptions) => {
     },
   });
 
+  // ── Arrival Claim Mutation ──────────────────────────────────────────────────
+  const arrivalClaimMutation = useMutation({
+    mutationFn: userApi.claimArrival,
+    onSuccess: () => {
+      msgApi.success("Đã gửi phản hồi. Quản trị viên đang xem xét.");
+      setArrivalClaimTarget(null);
+      void queryClient.invalidateQueries({ queryKey: ["user-bookings"] });
+    },
+    onError: (err) => {
+      const status = getHttpStatus(err);
+      if (status === 404 || status === 409) {
+        setArrivalClaimTarget(null);
+        void queryClient.invalidateQueries({ queryKey: ["user-bookings"] });
+      }
+      msgApi.error(extractApiErrorMessage(err, "Không thể gửi phản hồi."));
+    },
+  });
+
   // ── Action Handlers ─────────────────────────────────────────────────────────
   const handleFilterChange = useCallback(
     (key: "all" | BookingStatus) => {
@@ -270,6 +290,18 @@ export const useUserBookings = (options?: UseUserBookingsOptions) => {
     });
   };
 
+  const closeArrivalClaim = useCallback(() => {
+    setArrivalClaimTarget(null);
+  }, []);
+
+  const handleConfirmArrivalClaim = (note: string) => {
+    if (!arrivalClaimTarget) return;
+    arrivalClaimMutation.mutate({
+      bookingCode: arrivalClaimTarget.bookingCode,
+      note: note.trim(),
+    });
+  };
+
   return {
     // State
     page,
@@ -286,6 +318,8 @@ export const useUserBookings = (options?: UseUserBookingsOptions) => {
     cancelTarget,
     refundAccountTarget,
     isUpdatingRefundAccount: refundAccountMutation.isPending,
+    arrivalClaimTarget,
+    isClaimingArrival: arrivalClaimMutation.isPending,
     contextHolder,
 
     // Actions
@@ -302,6 +336,9 @@ export const useUserBookings = (options?: UseUserBookingsOptions) => {
     openRefundAccount: setRefundAccountTarget,
     closeRefundAccount,
     handleConfirmRefundAccount,
+    openArrivalClaim: setArrivalClaimTarget,
+    closeArrivalClaim,
+    handleConfirmArrivalClaim,
     refetch,
   };
 };
