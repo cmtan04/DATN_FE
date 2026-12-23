@@ -90,7 +90,7 @@ const LocationDetailView = ({ detail }: LocationDetailViewProps) => {
               <div className="location-detail__highlight-item">
                 <ClockCircleOutlined className="location-detail__highlight-icon" />
                 <div>
-                  <strong>Thuê linh hoạt theo giờ hoặc theo đêm</strong>
+                  <strong>Lịch trống cập nhật trực tiếp</strong>
                   <span>Chọn trực tiếp nhiều ngày hoặc khung giờ liên tiếp ở lịch bên dưới</span>
                 </div>
               </div>

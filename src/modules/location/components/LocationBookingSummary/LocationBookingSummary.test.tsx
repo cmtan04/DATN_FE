@@ -33,7 +33,11 @@ const mockLocation: LocationDetail = {
   services: [],
 } as unknown as LocationDetail;
 
-const renderSummary = (isOwner: boolean, userRole = 1) => {
+const renderSummary = (
+  isOwner: boolean,
+  userRole = 1,
+  location: LocationDetail = mockLocation,
+) => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
@@ -60,7 +64,7 @@ const renderSummary = (isOwner: boolean, userRole = 1) => {
             <Routes>
               <Route
                 path="/locations/:id"
-                element={<LocationBookingSummary isOwner={isOwner} location={mockLocation} />}
+                element={<LocationBookingSummary isOwner={isOwner} location={location} />}
               />
               <Route path="/locations/:id/booking" element={<div>Booking Page</div>} />
             </Routes>
@@ -131,6 +135,31 @@ describe("LocationBookingSummary (UC-04.1 US1)", () => {
     expect(state.totalAmount).toBe(2100000);
     expect(state.deposit).toBe(315000);
     expect(state.holdExpiresAt).toBe("2030-05-01T10:10:00.000Z");
+  });
+
+  it("books an hourly-only place by the hour, never by the night", async () => {
+    const hourlyOnly = {
+      ...mockLocation,
+      id: 43,
+      price: 200000,
+      nightlyPrice: null,
+    };
+    renderSummary(false, 1, hourlyOnly);
+    // The booking page reads the type from the store, so it must match too.
+    await waitFor(() =>
+      expect(useBookingStore.getState().bookingType).toBe("HOURLY"),
+    );
+    expect(screen.getByText("/ giờ")).toBeInTheDocument();
+    expect(screen.queryByText("/ đêm")).toBeNull();
+  });
+
+  it("drops a saved nightly choice for a place that became hourly-only", async () => {
+    useBookingStore.getState().setLocationId(42);
+    useBookingStore.getState().setBookingType("NIGHTLY");
+    renderSummary(false, 1, { ...mockLocation, nightlyPrice: null });
+    await waitFor(() =>
+      expect(useBookingStore.getState().bookingType).toBe("HOURLY"),
+    );
   });
 
   it("keeps Đặt ngay enabled when selecting the same consecutive date range twice", async () => {

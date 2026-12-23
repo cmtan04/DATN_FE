@@ -24,6 +24,7 @@ import type { LocationDetail } from "../../types";
 import { getAvailableRoomsDetail } from "../../api/location.api";
 import { useLocationBooking } from "../../hooks/useLocationBooking";
 import { useBookingStore } from "../../store/useBookingStore";
+import { getRentalModes } from "../../utils/rentalModes";
 import { ROUTER_PATH } from "@/app/router/routes";
 import { useAuth } from "@shared/hooks/useAuth";
 import { extractApiErrorMessage } from "@shared/utils/api-error";
@@ -75,12 +76,8 @@ export const LocationBookingSummary = ({
     setLocationId,
   } = useBookingStore();
 
-  const supportsHourly = Boolean(
-    location.hourlyPrice != null && location.hourlyPrice > 0,
-  );
-  const activeMode =
-    bookingType === "HOURLY" && supportsHourly ? "HOURLY" : "NIGHTLY";
-  const effectiveNightlyPrice = location.nightlyPrice ?? location.price;
+  const rentalModes = getRentalModes(location);
+  const activeMode = rentalModes.resolve(bookingType);
   const maxRooms = Math.max(1, location.quantity ?? 1);
   const minHours = location.minHours ?? 1;
 
@@ -101,6 +98,11 @@ export const LocationBookingSummary = ({
     setLocationId,
     setRooms,
   ]);
+
+  // The booking page reads the mode from the store, so keep it to what is sold.
+  useEffect(() => {
+    if (bookingType !== activeMode) setBookingType(activeMode);
+  }, [activeMode, bookingType, setBookingType]);
 
   const durationHours = useMemo(() => {
     if (!startTime || !endTime) return 0;
@@ -184,7 +186,7 @@ export const LocationBookingSummary = ({
       ? checkedUnitPrice
       : activeMode === "HOURLY"
         ? location.hourlyPrice ?? 0
-        : effectiveNightlyPrice;
+        : rentalModes.nightlyRate;
 
   const displayUnits =
     checkedDurationUnits > 0
