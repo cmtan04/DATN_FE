@@ -31,5 +31,9 @@
   - Removed fabricated `STH-QR.*` token from `BookingCard`, `portalMockAdapter`, and `fixtures`; `DigitalQrTicketModal` loads real `STH1.*` ticket from `GET /booking/:bookingCode/ticket` with retry/error handling; added `BookingStatus.CHECKED_IN = 5`, `"Xem vé QR"` on `BookingCard`, `BookingDetailModal`, and `PaymentCheckoutResult`; unit + mocked + live E2E passed.
 - [x] **UC-06 (`UC-06.1`–`UC-06.3`; `6.4` N/A)** -> `[PASS]` (`2026-12-21`)
   - Required comment in `ReviewModal`, `ratingBreakdown` + star filter + `repliedAt` in `LocationReviewsSection`, `isAuthenticated` guard + `location.api.ts` + `409` warning in `ReportReviewModal`. Unit + mocked + live E2E passed.
+- [x] **Hourly-only places & minimum hours** (`2026-12-23`, branch `fix/hourly-only-pricing`, off `fix/availability-calendar-ux` @ `061671f`)
+  - `getRentalModes` offers only the modes a place has a price for; card and map say "giờ" when `priceUnit` is per hour; hour slots are previewed with windows of `minHours` (the API answers 400 to shorter ones).
+  - Verified: lint/build `0`, unit `94/94`, mocked E2E passed, live `uc05-qr-ticket-live` `2/2`.
+  - Known, not from this change: mocked `UC-04.2` is flaky on `061671f` too (ambiguous "Thanh toán thất bại" locator, slow first load).
 - [ ] **NEXT -> Cleanup (`FE-18`)**
   - Remove dead `TopBar.tsx`, dead `useNotificationStore`, placeholder routes (`Chat`, `My Locations`, `Package`), and add `*` 404 fallback route.
