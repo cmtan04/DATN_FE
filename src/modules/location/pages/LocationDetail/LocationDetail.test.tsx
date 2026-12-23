@@ -3,7 +3,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { App as AntdApp } from "antd";
 import { AxiosError, AxiosHeaders } from "axios";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { LocationDetail as LocationDetailType } from "@shared/types/location";
 import * as locationApi from "../../api/location.api";
@@ -88,6 +88,7 @@ describe("LocationDetail page (UC-03.2)", () => {
       <QueryClientProvider client={queryClient}>
         <AntdApp>
           <MemoryRouter initialEntries={[path]}>
+            <Link to={path}>Mở lại</Link>
             <Routes>
               <Route path="/locations/:id" element={<LocationDetail />} />
               <Route path="/locations" element={<div>Discovery Page</div>} />
@@ -97,6 +98,23 @@ describe("LocationDetail page (UC-03.2)", () => {
       </QueryClientProvider>,
     );
   };
+
+  it("scrolls to the section in the address, and again when opened twice", async () => {
+    vi.spyOn(locationApi, "getLocationDetail").mockResolvedValue(sampleDetail);
+    vi.spyOn(locationApi, "getRelatedLocations").mockResolvedValue({
+      data: [],
+      meta: { page: 1, limit: 4, total: 0, totalPages: 0 },
+    });
+    const scrolled: string[] = [];
+    Element.prototype.scrollIntoView = function () {
+      scrolled.push(this.id);
+    };
+
+    renderDetailPage("/locations/15#questions");
+    await waitFor(() => expect(scrolled).toEqual(["questions"]));
+    await userEvent.click(screen.getByRole("link", { name: "Mở lại" }));
+    expect(scrolled).toEqual(["questions", "questions"]);
+  });
 
   it("normalizes uppercase VIDEO + relative media URLs, renders owner card, room quantity, accented labels, and copies share link", async () => {
     vi.spyOn(locationApi, "getLocationDetail").mockResolvedValue(sampleDetail);

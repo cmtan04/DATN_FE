@@ -7,6 +7,8 @@ interface MockNotice {
   title: string;
   message: string;
   isRead: boolean;
+  bookingCode?: string;
+  locationId?: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -249,4 +251,136 @@ test("receives SSE with audience=client, deduplicates, recovers missed items, an
   await expect(
     page.getByRole("button", { name: /Thanh toán trực tiếp|Hết hạn giữ chỗ/ }),
   ).toHaveCount(0);
+});
+
+test("opens the booking or the answer a notification is about, every time it is clicked", async ({ page }) => {
+  await installMocks(page);
+  const items = [
+    notice(21, customerA.id, "Thanh toán thành công", { isRead: true, bookingCode: "BK-21" }),
+    notice(22, customerA.id, "Chủ phòng đã trả lời", {
+      type: "QUESTION_ANSWERED",
+      isRead: true,
+      locationId: 10,
+    }),
+  ];
+  await page.route("**/notifications/me**", (route) =>
+    route.fulfill({ json: { items, unreadCount: 0 } }),
+  );
+  await page.route("**/booking/me**", (route) =>
+    route.fulfill({
+      json: {
+        data: [
+          {
+            id: 21,
+            bookingCode: "BK-21",
+            bookingType: "NIGHTLY",
+            startDate: "2030-05-01",
+            endDate: "2030-05-03",
+            roomNumber: 1,
+            status: 2,
+            totalAmount: 2000000,
+            depositAmount: 300000,
+            paymentStatus: 1,
+            createdAt: "2026-12-21T01:00:00.000Z",
+            location: { id: 10, name: "Nhà bên hồ", address: "1 Hồ Tây", price: 1000000, priceUnit: "đêm", area: 60, thumbnailUrl: "" },
+          },
+        ],
+        meta: { page: 1, limit: 6, total: 1, totalPages: 1 },
+        summary: { allCount: 1, confirmedCount: 1, completedCount: 0, cancelledCount: 0 },
+      },
+    }),
+  );
+  await page.route("**/locations/10", (route) =>
+    route.fulfill({
+      json: {
+        id: 10,
+        name: "Nhà bên hồ",
+        description: "Yên tĩnh",
+        quantity: 1,
+        price: 1000000,
+        nightlyPrice: 1000000,
+        priceUnit: "VND",
+        area: 60,
+        maxGuestCount: 4,
+        averageRating: 5,
+        reviewCount: 5,
+        isFavourite: false,
+        isActive: true,
+        isLocked: false,
+        createdAt: "2026-12-01T00:00:00.000Z",
+        owner: { id: 7, fullName: "Chủ phòng" },
+        address: { id: 1, fullAddress: "1 Hồ Tây", lat: 21.05, lng: 105.82 },
+        type: { id: 1, name: "Villa", code: "VILLA", typeUnit: "ROOM" },
+        media: [],
+        services: [],
+      },
+    }),
+  );
+  // Arrives after the page, and pushes the questions further down.
+  await page.route("**/location-reviews/location/10**", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    await route.fulfill({
+      json: {
+        items: Array.from({ length: 5 }, (_, i) => ({
+          id: i + 1,
+          userId: 50 + i,
+          locationId: 10,
+          bookingId: 90 + i,
+          rating: 5,
+          comment: `Rất tốt ${i + 1}`,
+          ownerReply: null,
+          repliedAt: null,
+          isHidden: false,
+          createdAt: "2026-12-20T00:00:00.000Z",
+          updatedAt: "2026-12-20T00:00:00.000Z",
+          userFullName: "Khách",
+          userAvatarUrl: null,
+        })),
+        total: 5,
+        page: 1,
+        limit: 5,
+        averageRating: 5,
+        ratingBreakdown: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 5 },
+      },
+    });
+  });
+  await page.route("**/location-questions/location/10**", (route) =>
+    route.fulfill({
+      json: {
+        data: [
+          {
+            id: 1,
+            content: "Có chỗ để xe không?",
+            answer: "Có bạn nhé",
+            createdAt: "2026-12-20T00:00:00.000Z",
+            answeredAt: "2026-12-20T01:00:00.000Z",
+            asker: { id: 101, fullName: "Khách Hàng A", avatarUrl: null },
+          },
+        ],
+        meta: { page: 1, limit: 5, total: 1, totalPages: 1 },
+      },
+    }),
+  );
+  await signIn(page);
+
+  const detail = page.getByRole("dialog", { name: "Chi tiết đặt phòng" });
+  const questions = page.locator("#questions");
+  const top = () => questions.evaluate((el) => Math.round(el.getBoundingClientRect().top));
+  for (let click = 0; click < 2; click += 1) {
+    await bell(page).click();
+    await page.getByRole("button", { name: /Xem đơn đặt phòng/ }).click();
+    await expect(detail).toContainText("BK-21");
+    await detail.getByRole("button", { name: "Close", exact: true }).click();
+    await expect(detail).toBeHidden();
+  }
+  for (let click = 0; click < 2; click += 1) {
+    await bell(page).click();
+    await page.getByRole("button", { name: /Xem câu trả lời/ }).click();
+    await expect(page).toHaveURL(/\/locations\/10#questions$/);
+    await expect(page.getByText("Rất tốt 5")).toBeAttached();
+    // Just under the sticky header, once the smooth scroll has ended.
+    await expect.poll(top).toBeLessThan(200);
+    expect(await top()).toBeGreaterThanOrEqual(0);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  }
 });

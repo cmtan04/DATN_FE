@@ -1,10 +1,12 @@
+import { useEffect, useRef } from "react";
+import { useIsFetching, useQueryClient } from "@tanstack/react-query";
 import {
   ClockCircleOutlined,
   QrcodeOutlined,
   SafetyCertificateOutlined,
 } from "@ant-design/icons";
 import { Breadcrumb, Button, Result, Spin, Typography } from "antd";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { LocationBookingSummary } from "../../components/LocationBookingSummary";
 import { LocationDetailGallery } from "../../components/LocationDetail/LocationDetailGallery";
 import { LocationOwnerCard } from "../../components/LocationDetail/LocationOwnerCard";
@@ -39,6 +41,20 @@ interface LocationDetailViewProps {
 
 const LocationDetailView = ({ detail }: LocationDetailViewProps) => {
   const { location } = detail;
+  const { hash, key } = useLocation();
+
+  const queryClient = useQueryClient();
+  const fetching = useIsFetching();
+  const scrolledKey = useRef<string | null>(null);
+
+  // The router does not follow the hash by itself. Wait for the page's data:
+  // reviews that arrive late push the sections below them down. The key changes
+  // on every visit, so opening the same notification again scrolls again.
+  useEffect(() => {
+    if (!hash || scrolledKey.current === key || queryClient.isFetching()) return;
+    scrolledKey.current = key;
+    document.getElementById(hash.slice(1))?.scrollIntoView();
+  }, [hash, key, fetching, queryClient]);
 
   return (
     <main className="location-detail">

@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { AxiosError, AxiosHeaders } from "axios";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useNavigate } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { userApi } from "../api/user.api";
 import type { GetUserBookingsResponse, UserBookingItem } from "../type";
@@ -124,5 +124,45 @@ describe("useUserBookings follow-up actions", () => {
       expect(hook.result.current.arrivalClaimTarget !== null).toBe(staysOpen),
     );
     expect(list.mock.calls.length > 0).toBe(!staysOpen);
+  });
+});
+
+describe("useUserBookings opened from a notification", () => {
+  it("opens the booking with fresh data, and again when clicked twice", async () => {
+    vi.restoreAllMocks();
+    const target = "/user/bookings?search=BK-1";
+    const state = { openBooking: "BK-1" };
+    const fresh = { ...booking, status: 2 } as unknown as UserBookingItem;
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const list = (data: UserBookingItem[]) =>
+      ({ data, meta: { page: 1, limit: 6, total: 1, totalPages: 1 } }) as GetUserBookingsResponse;
+    // Cached from before the notification.
+    client.setQueryData(
+      ["user-bookings", { page: 1, limit: 6, status: undefined, search: "BK-1" }],
+      list([booking]),
+    );
+    vi.spyOn(userApi, "getUserBookings").mockResolvedValue(list([fresh]));
+
+    const { result } = renderHook(
+      () => ({ page: useUserBookings(), navigate: useNavigate() }),
+      {
+        wrapper: ({ children }) => (
+          <QueryClientProvider client={client}>
+            <MemoryRouter initialEntries={["/user/bookings"]}>{children}</MemoryRouter>
+          </QueryClientProvider>
+        ),
+      },
+    );
+    expect(result.current.page.detailBooking).toBeNull();
+
+    for (let click = 0; click < 2; click += 1) {
+      act(() => {
+        void client.invalidateQueries();
+        result.current.navigate(target, { state });
+      });
+      await waitFor(() => expect(result.current.page.detailBooking).toEqual(fresh));
+      act(() => result.current.page.closeDetail());
+      expect(result.current.page.detailBooking).toBeNull();
+    }
   });
 });
