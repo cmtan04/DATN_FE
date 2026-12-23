@@ -115,4 +115,40 @@ describe("NavNotifications (UC-02.1 & UC-02.2)", () => {
       ).toBeInTheDocument();
     });
   });
+
+  it("names every type the API sends to guests and owners", async () => {
+    const labels = {
+      REFUND_DECIDED: "Kết quả hoàn tiền",
+      REFUND_BANK_INFO_REQUIRED: "Cập nhật tài khoản nhận tiền",
+      BOOKING_NO_SHOW: "Khách không đến",
+      NO_SHOW_DECIDED: "Kết quả xem xét",
+      QUESTION_ANSWERED: "Trả lời câu hỏi",
+      BOOKING_CHECKED_IN: "Nhận phòng",
+      BOOKING_COMPLETED: "Hoàn thành",
+      QUESTION_CREATED: "Câu hỏi mới",
+      REVIEW_CREATED: "Đánh giá mới",
+      OWNER_PAYOUT: "Chi trả",
+      BANK_ACCOUNT_CHANGED: "Tài khoản nhận tiền",
+    };
+    vi.spyOn(userApi, "listNotifications").mockResolvedValue({
+      unreadCount: 0,
+      items: Object.keys(labels).map((type, index) => ({
+        id: index + 1,
+        userId: 10,
+        type,
+        title: type,
+        message: "",
+        isRead: true,
+        createdAt: "2026-12-18T10:05:00.000Z",
+        updatedAt: "2026-12-18T10:05:00.000Z",
+      })),
+    });
+    renderBell(10);
+    await userEvent.click(screen.getByRole("button", { name: "Thông báo" }));
+
+    for (const label of Object.values(labels)) {
+      expect(await screen.findByText(new RegExp(`^${label} ·`))).toBeInTheDocument();
+    }
+    expect(screen.queryByText(/Chung ·/)).not.toBeInTheDocument();
+  });
 });
