@@ -3,16 +3,19 @@ import { AxiosError } from "axios";
 import * as authStorage from "@shared/services/auth.storage";
 import { emitMockSseEvent } from "./mockConfig";
 import {
+  MOCK_BANKS,
   MOCK_BOOKINGS,
   MOCK_LOCATIONS,
   MOCK_LOCATION_TYPES,
   MOCK_NOTIFICATIONS,
   MOCK_OTP,
+  MOCK_QUESTIONS,
   MOCK_REVIEWS,
   MOCK_SERVICES,
   MOCK_USERS,
   type MockBooking,
   type MockNotification,
+  type MockQuestion,
   type MockReview,
   type MockUserProfile,
 } from "./fixtures";
@@ -24,6 +27,8 @@ interface MockState {
   favourites: number[];
   bookings: MockBooking[];
   reviews: MockReview[];
+  /** Absent in states saved before questions existed. */
+  questions?: MockQuestion[];
   reports: Array<{ id: number; reviewId: number; reason: string; note?: string; createdAt: string }>;
   notifications: MockNotification[];
   currentUser: MockUserProfile | null;
@@ -534,10 +539,34 @@ export const portalMockAdapter: AxiosAdapter = async (config) => {
         phoneNumber: "0900000000",
         email: "guest@stayhub.vn",
       },
+      owner: { fullName: "Lê Thu Hà", phoneNumber: null },
+      contactOpensAt: new Date(
+        Date.parse(found.checkInDate) - 72 * 3600000,
+      ).toISOString(),
+    });
+  }
+
+  const arrivalClaimMatch = path.match(/^\/booking\/([^/]+)\/arrival-claim$/);
+  if (arrivalClaimMatch && method === "post") {
+    return makeResponse(config, {
+      bookingCode: decodeURIComponent(arrivalClaimMatch[1]),
+      status: 6,
+      noShowState: "DISPUTED",
     });
   }
 
   // --- TRANSACTIONS ---
+  if (path === "/banks" && method === "get") {
+    return makeResponse(config, MOCK_BANKS);
+  }
+
+  if (path === "/transactions/refund-account" && method === "put") {
+    return makeResponse(config, {
+      bookingCode: String(body.bookingCode || ""),
+      refundStatus: "PENDING",
+    });
+  }
+
   if (path === "/transactions/checkout" && method === "post") {
     const bookingCode = String(body.bookingCode || "");
     const target = state.bookings.find((b) => b.bookingCode === bookingCode);
@@ -570,6 +599,55 @@ export const portalMockAdapter: AxiosAdapter = async (config) => {
       message: "Đã hủy đặt phòng thành công (Mock).",
       bookingCode,
     });
+  }
+
+  // --- QUESTIONS ---
+  const questions = state.questions ?? MOCK_QUESTIONS;
+  const viewerId = state.currentUser?.id;
+  const toQuestion = (question: MockQuestion) => ({
+    id: question.id,
+    content: question.content,
+    answer: question.answer,
+    answeredAt: question.answeredAt,
+    createdAt: question.createdAt,
+    isMine: question.userId === viewerId,
+    asker: { fullName: question.userFullName, avatarUrl: null },
+  });
+
+  const questionsMatch = path.match(/^\/location-questions\/location\/(\d+)$/);
+  if (questionsMatch && method === "get") {
+    const page = Math.max(1, Number(params.get("page") || 1));
+    const limit = Math.max(1, Number(params.get("limit") || 10));
+    const visible = questions.filter(
+      (q) =>
+        q.locationId === Number(questionsMatch[1]) &&
+        (q.answer !== null || q.userId === viewerId),
+    );
+    return makeResponse(config, {
+      data: visible.slice((page - 1) * limit, page * limit).map(toQuestion),
+      meta: {
+        page,
+        limit,
+        total: visible.length,
+        totalPages: Math.ceil(visible.length / limit),
+      },
+    });
+  }
+
+  if (path === "/location-questions" && method === "post") {
+    const created: MockQuestion = {
+      id: Date.now(),
+      locationId: Number(body.locationId),
+      userId: viewerId ?? 101,
+      userFullName: state.currentUser?.fullName ?? "Nguyễn Minh Anh",
+      content: String(body.content || ""),
+      answer: null,
+      answeredAt: null,
+      createdAt: new Date().toISOString(),
+    };
+    state.questions = [created, ...questions];
+    writeState(state);
+    return makeResponse(config, toQuestion(created), 201);
   }
 
   // --- REVIEWS ---

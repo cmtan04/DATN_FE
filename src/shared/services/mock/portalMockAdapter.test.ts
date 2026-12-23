@@ -49,4 +49,20 @@ describe("portalMockAdapter", () => {
     });
     expect(reportRes.status).toBe(201);
   });
+
+  it("answers the refund, no-show and question endpoints", async () => {
+    const banks = await callMock("get", "/banks");
+    expect(banks.data[0]).toEqual({ bin: "970407", name: "Techcombank" });
+
+    const refund = await callMock("put", "/transactions/refund-account", { bookingCode: "BK-1" });
+    expect(refund.data).toEqual({ bookingCode: "BK-1", refundStatus: "PENDING" });
+
+    const claim = await callMock("post", "/booking/BK-1/arrival-claim", { note: "x" });
+    expect(claim.data.noShowState).toBe("DISPUTED");
+
+    await callMock("post", "/location-questions", { locationId: 1, content: "Mấy giờ nhận phòng?" });
+    const list = await callMock("get", "/location-questions/location/1", undefined, { page: 1, limit: 5 });
+    expect(list.data.meta.total).toBe(2);
+    expect(list.data.data[0]).toMatchObject({ content: "Mấy giờ nhận phòng?", isMine: true, answer: null });
+  });
 });
