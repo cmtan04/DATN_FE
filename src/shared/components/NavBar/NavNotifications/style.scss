@@ -59,6 +59,16 @@
   }
 }
 
+.navbarNotificationAction {
+  color: $primary;
+  font-size: 13px;
+  font-weight: 600;
+
+  .anticon {
+    font-size: 10px;
+  }
+}
+
 .navbarNotificationUnread {
   border-radius: 10px;
   background: rgba($primary, 0.1);

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { message } from "antd";
 import { isAxiosError } from "axios";
@@ -35,6 +35,7 @@ const getHttpStatus = (error: unknown): number | undefined =>
 export const useUserBookings = (options?: UseUserBookingsOptions) => {
   const limit = options?.limit ?? 6;
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const [msgApi, contextHolder] = message.useMessage();
@@ -104,6 +105,15 @@ export const useUserBookings = (options?: UseUserBookingsOptions) => {
   const bookings = (serverData?.data ?? []) as UserBookingItem[];
   const totalBookings = serverData?.meta?.total ?? 0;
   const summary = serverData?.summary;
+
+  // A notification asks for one booking. Every click has its own key, so the
+  // same one opens again. Wait for the reload: the cached booking may be old.
+  const openCode = (location.state as { openBooking?: string } | null)?.openBooking;
+  const [openedKey, setOpenedKey] = useState<string | null>(null);
+  if (openCode && openedKey !== location.key && !isFetching) {
+    setOpenedKey(location.key);
+    setDetailBooking(bookings.find((b) => b.bookingCode === openCode) ?? null);
+  }
 
   // ── Cancel Mutation ─────────────────────────────────────────────────────────
   const cancelMutation = useMutation({

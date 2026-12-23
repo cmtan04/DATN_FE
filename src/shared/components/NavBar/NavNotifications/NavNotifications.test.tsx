@@ -9,8 +9,13 @@ import type { NotificationItem, NotificationList } from "@/modules/user/type";
 import { NavNotifications } from "./index";
 
 const CurrentAddress = () => {
-  const { pathname, search } = useLocation();
-  return <output aria-label="Địa chỉ">{pathname + search}</output>;
+  const { pathname, search, hash, state } = useLocation();
+  return (
+    <>
+      <output aria-label="Địa chỉ">{pathname + search + hash}</output>
+      <output aria-label="Đơn cần mở">{state?.openBooking}</output>
+    </>
+  );
 };
 
 const renderBell = (userId = 10) => {
@@ -201,11 +206,13 @@ describe("NavNotifications (UC-02.1 & UC-02.2)", () => {
   });
 
   it.each([
-    ["PAYMENT_SUCCEEDED", { bookingCode: "AB12CD34EF" }, "/user/bookings?search=AB12CD34EF"],
-    ["REFUND_BANK_INFO_REQUIRED", { bookingCode: "AB12CD34EF" }, "/user/bookings?search=AB12CD34EF"],
-    ["QUESTION_ANSWERED", { locationId: 42 }, "/locations/42"],
-    ["OWNER_APPLICATION_DECIDED", { bookingCode: null, locationId: null }, "/user/profile"],
-  ])("opens the page of %s, unread or read, and closes the list", async (type, extra, address) => {
+    ["PAYMENT_SUCCEEDED", { bookingCode: "AB12CD34EF" }, "/user/bookings?search=AB12CD34EF", "Xem đơn đặt phòng"],
+    ["REFUND_BANK_INFO_REQUIRED", { bookingCode: "AB12CD34EF" }, "/user/bookings?search=AB12CD34EF", "Xem đơn đặt phòng"],
+    ["QUESTION_ANSWERED", { locationId: 42 }, "/locations/42#questions", "Xem câu trả lời"],
+    ["REVIEW_REPLIED", { locationId: 42 }, "/locations/42#reviews", "Xem phản hồi"],
+    ["GENERAL", { locationId: 42 }, "/locations/42", "Xem địa điểm"],
+    ["OWNER_APPLICATION_DECIDED", { bookingCode: null, locationId: null }, "/user/profile", "Xem hồ sơ"],
+  ])("opens the page of %s, unread or read, and closes the list", async (type, extra, address, action) => {
     const user = userEvent.setup();
     const markRead = vi
       .spyOn(userApi, "markNotificationRead")
@@ -218,8 +225,13 @@ describe("NavNotifications (UC-02.1 & UC-02.2)", () => {
       const { unmount } = renderBell(10);
       const bell = screen.getByRole("button", { name: "Thông báo" });
       await user.click(bell);
-      await user.click(await screen.findByRole("button", { name: /Tin mới/ }));
+      const row = await screen.findByRole("button", { name: /Tin mới/ });
+      expect(row).toHaveTextContent(action);
+      await user.click(row);
       expect(screen.getByLabelText("Địa chỉ").textContent).toBe(address);
+      expect(screen.getByLabelText("Đơn cần mở").textContent).toBe(
+        "bookingCode" in extra ? (extra.bookingCode ?? "") : "",
+      );
       await waitFor(() => expect(bell).not.toHaveClass("ant-popover-open"));
       unmount();
     }

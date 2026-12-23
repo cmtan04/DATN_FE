@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { Alert, App, Badge, Button, Empty, Popover, Space, Typography } from "antd";
-import { BellOutlined } from "@ant-design/icons";
+import { BellOutlined, RightOutlined } from "@ant-design/icons";
 import { ROUTER_PATH } from "@app/router/routes";
 import { useMarkNotificationRead, useNotifications } from "@/modules/user/hooks/useNotifications";
 import type { NotificationItem } from "@/modules/user/type";
@@ -30,12 +30,24 @@ const typeLabels = new Map<string, string>([
   ["OWNER_APPLICATION_DECIDED", "Kết quả hồ sơ"],
 ]);
 
-/** The page a notification is about, if it has one. */
+/** The page a notification is about, if it has one, and what the reader finds there. */
 const targetOf = ({ type, bookingCode, locationId }: NotificationItem) => {
   if (bookingCode)
-    return `${ROUTER_PATH.USER_BOOKINGS}?search=${encodeURIComponent(bookingCode)}`;
-  if (locationId) return `${ROUTER_PATH.LOCATIONS}/${locationId}`;
-  if (type === "OWNER_APPLICATION_DECIDED") return ROUTER_PATH.USER_PROFILE;
+    return {
+      to: `${ROUTER_PATH.USER_BOOKINGS}?search=${encodeURIComponent(bookingCode)}`,
+      state: { openBooking: bookingCode },
+      action: "Xem đơn đặt phòng",
+    };
+  if (locationId) {
+    const to = `${ROUTER_PATH.LOCATIONS}/${locationId}`;
+    if (type === "QUESTION_ANSWERED")
+      return { to: `${to}#questions`, action: "Xem câu trả lời" };
+    if (type === "REVIEW_REPLIED")
+      return { to: `${to}#reviews`, action: "Xem phản hồi" };
+    return { to, action: "Xem địa điểm" };
+  }
+  if (type === "OWNER_APPLICATION_DECIDED")
+    return { to: ROUTER_PATH.USER_PROFILE, action: "Xem hồ sơ" };
 };
 
 interface NavNotificationsProps {
@@ -62,7 +74,7 @@ export function NavNotifications({ isAuthenticated, userId }: NavNotificationsPr
       void client.invalidateQueries({
         predicate: ({ queryKey }) => queryKey[0] !== "notifications",
       });
-      navigate(target);
+      navigate(target.to, { state: target.state });
     }
 
     if (item.isRead) {
@@ -106,6 +118,7 @@ export function NavNotifications({ isAuthenticated, userId }: NavNotificationsPr
       {items.length > 0 && (
         <ul className="navbarNotificationList" aria-label="Danh sách thông báo">
           {items.map((item) => {
+            const target = targetOf(item);
             const label = typeLabels.get(item.type) ?? "Chung";
             const details = (
               <Space orientation="vertical" size={2}>
@@ -114,6 +127,11 @@ export function NavNotifications({ isAuthenticated, userId }: NavNotificationsPr
                 <Typography.Text type="secondary">
                   {label} · {new Date(item.createdAt).toLocaleString("vi-VN")}
                 </Typography.Text>
+                {target && (
+                  <span className="navbarNotificationAction">
+                    {target.action} <RightOutlined aria-hidden />
+                  </span>
+                )}
               </Space>
             );
 
@@ -122,7 +140,7 @@ export function NavNotifications({ isAuthenticated, userId }: NavNotificationsPr
                 key={item.id}
                 className={item.isRead ? undefined : "navbarNotificationUnread"}
               >
-                {item.isRead && !targetOf(item) ? (
+                {item.isRead && !target ? (
                   <div className="navbarNotificationItem">{details}</div>
                 ) : (
                   <button
