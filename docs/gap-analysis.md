@@ -146,3 +146,9 @@
 - **Spec Ref**: `UC-02.3` (Alt 3a), Constitution I & IV
 - **Code Evidence**: SSE `onopen`/`onerror` resync is resolved. Remaining: dead `src/shared/stores/notification.store.ts`, dead `src/shared/components/TopBar/TopBar.tsx`, placeholder routes (`Route.tsx:58-63`: `Chat`, `My Locations`, `Package`), and missing `*` 404 route.
 - **Required Action**: Remove dead store/`TopBar`/placeholder routes and add `*` 404 fallback route.
+
+## Update `2026-12-23` — new `be-datn` APIs
+
+- **Status**: `[RESOLVED on 007-portal-api-sync]`
+- Banks and refund account, public Q&A, ticket contact, no-show claim, `reviewCount`, `isActive`, notification labels. See `specs/007-portal-api-sync/spec.md`.
+- Still open from this area: links to a stub "Tin nhắn" / chat page in the Footer and Support page (part of `FE-18`).
