@@ -193,4 +193,44 @@ describe("PaymentQRCode & PaymentCheckoutResult (UC-04.2 US2)", () => {
       expect(screen.getByText("Thanh toán cọc thành công!")).toBeInTheDocument();
     });
   });
+
+  const { CANCELLED } = bookingHistory.BOOKING_STATUS;
+  const { PAID, FAILED, EXPIRED } = bookingHistory.PAYMENT_STATUS_CODE;
+  const closedBooking = (paymentStatus: number) =>
+    vi.spyOn(bookingHistory, "findBookingByExactCode").mockResolvedValue({
+      id: 3,
+      bookingCode: "BK-CLOSED",
+      roomNumber: 1,
+      status: CANCELLED,
+      totalAmount: 1000000,
+      createdAt: new Date().toISOString(),
+      holdExpiresAt: null,
+      paymentStatus,
+      depositAmount: 150000,
+      paidAt: null,
+      refundStatus: null,
+      refundAmount: null,
+    });
+
+  it.each([
+    ["cancelled with its deposit kept", PAID, "Đơn đặt phòng đã bị hủy"],
+    ["closed by a failed payment", FAILED, "Thanh toán thất bại hoặc đã hết hạn"],
+    ["closed when the hold ran out", EXPIRED, "Thanh toán thất bại hoặc đã hết hạn"],
+  ])("PaymentCheckoutResult never shows success for a booking %s", async (_, status, title) => {
+    closedBooking(status);
+    renderPaymentRoute("/payment/checkout/success?bookingCode=BK-CLOSED");
+    expect(await screen.findByText(title)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Xem vé QR/ })).not.toBeInTheDocument();
+  });
+
+  it("the QR page does not report success for a cancelled booking whose deposit was kept", async () => {
+    closedBooking(PAID);
+    const checkout = vi.spyOn(paymentApi, "createCheckout");
+    renderPaymentRoute("/payment/qr-code?bookingCode=BK-CLOSED");
+    expect(
+      await screen.findByText("Đơn đặt phòng này đã đóng và không thể tiếp tục thanh toán."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Thanh toán thành công!")).not.toBeInTheDocument();
+    expect(checkout).not.toHaveBeenCalled();
+  });
 });

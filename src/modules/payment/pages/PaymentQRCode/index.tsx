@@ -29,7 +29,7 @@ import {
   PAYMENT_STATUS_CODE,
   cancelBookingTransaction,
   findBookingByExactCode,
-  type BookingHistoryItem,
+  paymentOutcome,
 } from "@shared/services/bookingHistory";
 import { extractApiErrorMessage } from "@shared/utils/api-error";
 import { getAccessToken } from "@shared/services/auth.storage";
@@ -56,12 +56,11 @@ const toAbsolutePath = (path: string) =>
 
 type TerminalReason = "failed" | "cancelled" | "expired" | null;
 
-const isClosedBooking = (booking: BookingHistoryItem) =>
-  booking.status === BOOKING_STATUS.CANCELLED ||
-  booking.status === BOOKING_STATUS.COMPLETED ||
-  booking.paymentStatus === PAYMENT_STATUS_CODE.FAILED ||
-  booking.paymentStatus === PAYMENT_STATUS_CODE.CANCELLED ||
-  booking.paymentStatus === PAYMENT_STATUS_CODE.EXPIRED;
+const CLOSED_NOTICE = {
+  failed: "Thanh toán thất bại.",
+  expired: "Đã hết thời gian giữ chỗ thanh toán.",
+  cancelled: "Đơn đặt phòng đã bị hủy.",
+};
 
 export const PaymentQRCode = () => {
   const location = useLocation();
@@ -127,26 +126,11 @@ export const PaymentQRCode = () => {
         const booking = await findBookingByExactCode(bookingCode, signal);
         if (signal?.aborted || isClosedRef.current || !booking) return;
 
-        if (
-          booking.status === BOOKING_STATUS.CONFIRMED ||
-          booking.paymentStatus === PAYMENT_STATUS_CODE.PAID
-        ) {
+        const outcome = paymentOutcome(booking);
+        if (outcome === "paid") {
           redirectToSuccess(bookingCode, orderCodeRef.current);
-          return;
-        }
-        if (booking.paymentStatus === PAYMENT_STATUS_CODE.FAILED) {
-          closeAs("failed", "Thanh toán thất bại.");
-          return;
-        }
-        if (booking.paymentStatus === PAYMENT_STATUS_CODE.EXPIRED) {
-          closeAs("expired", "Đã hết thời gian giữ chỗ thanh toán.");
-          return;
-        }
-        if (
-          booking.status === BOOKING_STATUS.CANCELLED ||
-          booking.paymentStatus === PAYMENT_STATUS_CODE.CANCELLED
-        ) {
-          closeAs("cancelled", "Đơn đặt phòng đã bị hủy.");
+        } else if (outcome) {
+          closeAs(outcome, CLOSED_NOTICE[outcome]);
         }
       } catch {
         // Ignore transient poll errors; next cycle or user retry handles it.
@@ -172,21 +156,13 @@ export const PaymentQRCode = () => {
         if (controller.signal.aborted) return;
 
         if (booking) {
-          if (
-            booking.status === BOOKING_STATUS.CONFIRMED ||
-            booking.paymentStatus === PAYMENT_STATUS_CODE.PAID
-          ) {
+          const outcome = paymentOutcome(booking);
+          if (outcome === "paid") {
             redirectToSuccess(bookingCode);
             return;
           }
-          if (isClosedBooking(booking)) {
-            const reason: TerminalReason =
-              booking.paymentStatus === PAYMENT_STATUS_CODE.FAILED
-                ? "failed"
-                : booking.paymentStatus === PAYMENT_STATUS_CODE.EXPIRED
-                  ? "expired"
-                  : "cancelled";
-            closeAs(reason);
+          if (outcome) {
+            closeAs(outcome);
             return;
           }
         }
@@ -362,11 +338,7 @@ export const PaymentQRCode = () => {
               });
               return;
             }
-            if (
-              reloaded &&
-              (reloaded.status === BOOKING_STATUS.CONFIRMED ||
-                reloaded.paymentStatus === PAYMENT_STATUS_CODE.PAID)
-            ) {
+            if (reloaded && paymentOutcome(reloaded) === "paid") {
               redirectToSuccess(bookingCode, orderCodeRef.current);
               return;
             }
