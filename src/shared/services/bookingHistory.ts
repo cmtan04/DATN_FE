@@ -213,7 +213,8 @@ export interface Bank {
 }
 
 export async function fetchBanks(): Promise<Bank[]> {
-  const { data } = await axiosClient.get<Bank[]>("/banks");
+  // Short: cancelling falls back to typing, and the refund rate drops with time.
+  const { data } = await axiosClient.get<Bank[]>("/banks", { timeout: 5000 });
   return data;
 }
 

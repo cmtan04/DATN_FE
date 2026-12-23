@@ -27,13 +27,16 @@ const paidBooking = {
   location: { id: 5, name: "StayHub Villa" },
 } as UserBookingItem;
 
-const renderModal = (onConfirm = vi.fn()) => {
+const renderModal = (
+  onConfirm = vi.fn(),
+  { isLoading = false, onClose = vi.fn() } = {},
+) => {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <BookingCancelModal
         booking={paidBooking}
-        isLoading={false}
-        onClose={vi.fn()}
+        isLoading={isLoading}
+        onClose={onClose}
         onConfirm={onConfirm}
       />
     </QueryClientProvider>,
@@ -56,6 +59,14 @@ const submit = () =>
 describe("BookingCancelModal refund account", () => {
   beforeEach(() => {
     fetchBanksMock.mockReset();
+  });
+
+  it("cannot be closed while sending", () => {
+    fetchBanksMock.mockResolvedValue([]);
+    const onClose = vi.fn();
+    renderModal(vi.fn(), { isLoading: true, onClose });
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it("submits the bank picked from the list", async () => {
