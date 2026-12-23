@@ -211,6 +211,10 @@ test("UC-04.3–UC-04.5: /user/bookings shows status 0/1 filters, summary stats,
     });
   });
 
+  await page.route("**/banks", (route) =>
+    route.fulfill({ json: [{ bin: "970436", name: "Vietcombank" }] }),
+  );
+
   await page.goto("/home");
   await page.evaluate(() => {
     localStorage.setItem("accessToken", "e2e-acc");
@@ -229,7 +233,7 @@ test("UC-04.3–UC-04.5: /user/bookings shows status 0/1 filters, summary stats,
   const unpaidCard = page.locator(".booking-card").filter({ hasText: "BK-UNPAID" });
   await unpaidCard.getByRole("button", { name: "Hủy đặt phòng" }).click();
   await expect(page.getByText("Chưa thanh toán (hủy không mất phí)")).toBeVisible();
-  await expect(page.getByLabel("Tên ngân hàng")).toHaveCount(0);
+  await expect(page.getByLabel("Số tài khoản")).toHaveCount(0);
   await page.getByRole("button", { name: "Xác nhận hủy phòng" }).click();
   await expect.poll(() => capturedCancels.length).toBe(1);
   expect(capturedCancels[0].bankName).toBeUndefined();
@@ -238,10 +242,11 @@ test("UC-04.3–UC-04.5: /user/bookings shows status 0/1 filters, summary stats,
   const paidCard = page.locator(".booking-card").filter({ hasText: "BK-PAID-100" });
   await paidCard.getByRole("button", { name: "Hủy đặt phòng" }).click();
   await expect(page.getByText("Số tiền hoàn dự kiến (100%):")).toBeVisible();
-  await page.getByLabel("Tên ngân hàng").fill("Vietcombank");
+  await page.getByLabel("Ngân hàng").click();
+  await page.getByTitle("Vietcombank").click();
   await page.getByLabel("Số tài khoản").fill("123456789");
   await page.getByLabel("Tên chủ tài khoản").fill("Nguyen Van A");
   await page.getByRole("button", { name: "Xác nhận hủy phòng" }).click();
   await expect.poll(() => capturedCancels.length).toBe(2);
-  expect(capturedCancels[1].bankName).toBe("Vietcombank");
+  expect(capturedCancels[1].bankBin).toBe("970436");
 });
