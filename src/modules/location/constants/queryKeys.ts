@@ -65,4 +65,8 @@ export const LOCATION_QUERY_KEYS = {
     rating?: number,
   ) =>
     ["locations", "reviews", id, page ?? 1, limit ?? 10, rating ?? "all"] as const,
+  locationQuestions: (id: number) => ["locations", "questions", id] as const,
+  // The viewer is part of the key: the answer includes their own waiting questions.
+  questions: (id: number, viewerId: number | null, page: number) =>
+    ["locations", "questions", id, viewerId, page] as const,
 };

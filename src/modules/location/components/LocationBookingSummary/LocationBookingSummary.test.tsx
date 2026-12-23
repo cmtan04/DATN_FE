@@ -26,7 +26,7 @@ const mockLocation: LocationDetail = {
   isActive: true,
   isLocked: false,
   isFavourite: false,
-  owner: { id: 99, fullName: "Owner 99", phoneNumber: "0912345678" },
+  owner: { id: 99, fullName: "Owner 99" },
   address: { fullAddress: "123 Test St", province: "Hà Nội", district: "Tây Hồ" },
   type: { id: 1, name: "Villa", typeUnit: "phòng" },
   media: [],

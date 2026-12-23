@@ -11,7 +11,7 @@ import { LocationAvailabilityCalendar } from "./index";
 const sampleLocation: LocationDetail = {
   id: 33,
   name: "Test Suite",
-  owner: { id: 1, fullName: "Owner", phoneNumber: "0900000000" },
+  owner: { id: 1, fullName: "Owner" },
   quantity: 4,
   price: 800000,
   hourlyPrice: 200000,

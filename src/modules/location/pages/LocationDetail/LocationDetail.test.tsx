@@ -21,6 +21,10 @@ vi.mock("../../components/LocationDetail/LocationReviewsSection", () => ({
   LocationReviewsSection: () => <div data-testid="reviews-section">Reviews</div>,
 }));
 
+vi.mock("../../components/LocationDetail/LocationQuestionsSection", () => ({
+  LocationQuestionsSection: () => <div data-testid="questions-section">Questions</div>,
+}));
+
 vi.mock("../../components/LocationBookingSummary", () => ({
   LocationBookingSummary: ({ location }: { location: LocationDetailType }) => (
     <div data-testid="booking-summary">
@@ -44,7 +48,6 @@ const sampleDetail: LocationDetailType = {
   owner: {
     id: 7,
     fullName: "Nguyễn Văn Chủ",
-    phoneNumber: "0901234567",
     avatarUrl: "/uploads/owners/host.jpg",
   },
   quantity: 4,
@@ -116,9 +119,19 @@ describe("LocationDetail page (UC-03.2)", () => {
     expect(screen.getByText("4 phòng")).toBeInTheDocument();
     expect(screen.getByText("Chủ sở hữu")).toBeInTheDocument();
     expect(screen.getByText("Nguyễn Văn Chủ")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Gọi điện/i })).toHaveAttribute(
+    expect(screen.queryByRole("link", { name: /Gọi điện/i })).not.toBeInTheDocument();
+    expect(container.querySelector('a[href^="tel:"]')).toBeNull();
+    expect(screen.getByRole("link", { name: /Hỏi chủ phòng/ })).toHaveAttribute(
       "href",
-      "tel:0901234567",
+      "#questions",
+    );
+    expect(screen.getByText(/dưới 72 giờ/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Hỏi đáp" })).toHaveAttribute(
+      "href",
+      "#questions",
+    );
+    expect(container.querySelector("#questions")).toContainElement(
+      screen.getByTestId("questions-section"),
     );
     expect(screen.getByText("Chưa có tiện ích")).toBeInTheDocument();
 

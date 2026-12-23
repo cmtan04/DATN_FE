@@ -17,6 +17,7 @@ import { LocationAmenitiesCard } from "../../components/LocationDetail/LocationA
 import { LocationDetailTags } from "../../components/LocationDetail/Tags";
 import { LocationDetailHeader } from "../../components/LocationDetail/Header";
 import { LocationAvailabilityCalendar } from "../../components/LocationDetail/LocationAvailabilityCalendar";
+import { LocationQuestionsSection } from "../../components/LocationDetail/LocationQuestionsSection";
 import { LocationReviewsSection } from "../../components/LocationDetail/LocationReviewsSection";
 
 const { Paragraph } = Typography;
@@ -26,6 +27,7 @@ const ANCHOR_ITEMS = [
   { href: "#amenities", label: "Tiện nghi" },
   { href: "#availability", label: "Lịch phòng trống" },
   { href: "#reviews", label: "Đánh giá" },
+  { href: "#questions", label: "Hỏi đáp" },
   { href: "#map", label: "Vị trí" },
 ] as const;
 
@@ -132,6 +134,13 @@ const LocationDetailView = ({ detail }: LocationDetailViewProps) => {
 
           <section id="reviews" className="location-detail__section">
             <LocationReviewsSection location={location} />
+          </section>
+
+          <section id="questions" className="location-detail__section">
+            <LocationQuestionsSection
+              locationId={location.id}
+              isOwner={detail.isOwner}
+            />
           </section>
 
           <section id="map" className="location-detail__section">

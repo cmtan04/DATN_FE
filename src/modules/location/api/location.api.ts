@@ -16,6 +16,9 @@ import type {
   GetLocationReviewsResponse,
   CreateLocationReviewRequest,
   LocationReviewItem,
+  CreateLocationQuestionRequest,
+  GetLocationQuestionsResponse,
+  LocationQuestion,
 } from "../types";
 import { LocationEndpoint } from "./location.endpoints";
 import type { CreateBookingResponse } from "@/shared/types";
@@ -111,6 +114,27 @@ export const createLocationReview = async (
 ): Promise<LocationReviewItem> => {
   const response = await axiosClient.post<LocationReviewItem>(
     LocationEndpoint.CREATE_LOCATION_REVIEW,
+    payload,
+  );
+  return response.data;
+};
+
+export const getLocationQuestions = async (
+  locationId: number,
+  params: { page: number; limit: number },
+): Promise<GetLocationQuestionsResponse> => {
+  const response = await axiosClient.get<GetLocationQuestionsResponse>(
+    LocationEndpoint.GET_LOCATION_QUESTIONS(locationId),
+    { params },
+  );
+  return response.data;
+};
+
+export const createLocationQuestion = async (
+  payload: CreateLocationQuestionRequest,
+): Promise<LocationQuestion> => {
+  const response = await axiosClient.post<LocationQuestion>(
+    LocationEndpoint.CREATE_LOCATION_QUESTION,
     payload,
   );
   return response.data;

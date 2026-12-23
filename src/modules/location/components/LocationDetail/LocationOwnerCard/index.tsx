@@ -1,4 +1,4 @@
-import { PhoneOutlined } from "@ant-design/icons";
+import { MessageOutlined } from "@ant-design/icons";
 import { Avatar, Button, Typography } from "antd";
 import { resolveMediaUrl } from "@shared/utils/media";
 import type { LocationOwner } from "../../../types";
@@ -38,14 +38,20 @@ export const LocationOwnerCard = ({
       </div>
     </div>
 
-    {!isOwner && owner?.phoneNumber && (
-      <Button
-        icon={<PhoneOutlined />}
-        href={`tel:${owner.phoneNumber}`}
-        style={{ borderRadius: 10, fontWeight: 600 }}
-      >
-        Gọi điện
-      </Button>
+    {!isOwner && (
+      <>
+        <Button
+          icon={<MessageOutlined />}
+          href="#questions"
+          style={{ borderRadius: 10, fontWeight: 600 }}
+        >
+          Hỏi chủ phòng
+        </Button>
+        <Typography.Text type="secondary" style={{ flexBasis: "100%", fontSize: 13 }}>
+          Số điện thoại chủ phòng hiện trên vé khi bạn đã cọc và còn dưới 72 giờ
+          tới giờ nhận phòng.
+        </Typography.Text>
+      </>
     )}
   </div>
 );
