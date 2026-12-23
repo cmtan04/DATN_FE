@@ -41,3 +41,7 @@
   - Verified: lint/build `0`, unit `161/161`, mocked E2E `24/24`, live `uc07` `5/5`, `uc04` `1/1`, `uc05` `2/2`, `uc06` `1/1`. Independent spec review: `0` blockers.
 - [x] **Cleanup (`FE-18`)**
   - Remove dead `TopBar.tsx`, dead `useNotificationStore`, placeholder routes (`Chat`, `My Locations`, `Package`), and add `*` 404 fallback route. Done on `chore/remove-placeholder-routes` (`2026-12-23`): lint/build `0`, unit `94/94`, mocked E2E `23/23`.
+- [x] **Payment result status** (`2026-12-23`, branch `fix/payment-result-status`)
+  - A booking cancelled within 24h, or whose refund was rejected, keeps its payment as `PAID`; the result and QR pages called that a success and offered the ticket. Failed and expired payments were shown as cancelled. Both pages now use `paymentOutcome`.
+  - An open booking whose last payment link was given up can be paid again instead of being shown as cancelled.
+  - Verified: lint/build `0`, unit `183/183`, mocked E2E (UC-02, UC-04, UC-05, UC-07, smoke), live `uc07` `6/6` and `uc04` `1/1`, independent review `0` blockers.

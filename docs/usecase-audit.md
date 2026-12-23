@@ -91,6 +91,7 @@ Counts unchanged (`24 PASS`). Covered by mocked `e2e/uc07-portal-api-sync.spec.t
 - **`UC-03`**: review counts on card, map list and detail; disabled location types hidden; public Q&A replaces the call button.
 - **`UC-04.3`, `UC-04.4`**: guest picks a listed bank (typed name if the list fails) and can fix the refund account.
 - **`UC-04.5`**: status `6` "Khách không đến" with filter, deadline and arrival claim; admin cancellations show who and why.
+- **`UC-04.2`** (branch `fix/payment-result-status`): the result and QR pages read booking and payment status together (`paymentOutcome`): a cancelled booking whose deposit was kept is no longer shown as a successful payment.
 - **`UC-05.1`**: ticket shows the host name, and the phone or the time it opens (72h before check-in).
 
 ---
