@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { AxiosError, AxiosHeaders } from "axios";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { AUTH_TOKEN_REFRESHED_EVENT } from "@shared/services/axiosClient";
 import { useAuthModalStore } from "@shared/stores/authModal.store";
 import { LocationQuestionsSection } from "./index";
 
@@ -151,6 +152,31 @@ describe("LocationQuestionsSection", () => {
     expect(screen.queryByText("Câu riêng của tôi")).not.toBeInTheDocument();
     expect(await screen.findByText("Phòng có bếp không?")).toBeInTheDocument();
     expect(getMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("loads the next page from the server", async () => {
+    getMock.mockResolvedValue(page([question()], 6));
+    setup();
+    fireEvent.click(await screen.findByTitle("2"));
+    await waitFor(() => expect(getMock).toHaveBeenLastCalledWith(10, { page: 2, limit: 5 }));
+  });
+
+  it("locks the form while a question is being sent", async () => {
+    createMock.mockReturnValue(new Promise(() => {}));
+    setup();
+    typeQuestion("Mấy giờ nhận phòng?");
+    const send = screen.getByRole("button", { name: "Gửi câu hỏi" });
+    fireEvent.click(send);
+    await waitFor(() => expect(screen.getByLabelText("Câu hỏi của bạn")).toBeDisabled());
+    fireEvent.click(send);
+    expect(createMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("reloads after the token is refreshed, since an expired one reads as a guest", async () => {
+    setup();
+    await screen.findByText("Phòng có bếp không?");
+    window.dispatchEvent(new CustomEvent(AUTH_TOKEN_REFRESHED_EVENT));
+    await waitFor(() => expect(getMock).toHaveBeenCalledTimes(2));
   });
 
   it("waits until the session is known before loading", () => {
