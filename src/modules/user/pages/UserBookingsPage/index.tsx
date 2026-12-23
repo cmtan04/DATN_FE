@@ -4,6 +4,7 @@ import { useUserBookings } from "../../hooks/useUserBookings";
 import { BookingCard } from "../../components/BookingCard";
 import { BookingDetailModal } from "../../components/BookingDetailModal";
 import { BookingCancelModal } from "../../components/BookingCancelModal";
+import { RefundAccountModal } from "../../components/RefundAccountModal";
 import { BookingsHeader } from "../../components/BookingsHeader";
 import { BookingsToolbar } from "../../components/BookingsToolbar";
 import { BookingsEmpty } from "../../components/BookingsEmpty";
@@ -28,6 +29,8 @@ export function UserBookingsPage() {
     isCancelling,
     detailBooking,
     cancelTarget,
+    refundAccountTarget,
+    isUpdatingRefundAccount,
     contextHolder,
     handleFilterChange,
     handlePageChange,
@@ -39,6 +42,9 @@ export function UserBookingsPage() {
     openCancel,
     closeCancel,
     handleConfirmCancel,
+    openRefundAccount,
+    closeRefundAccount,
+    handleConfirmRefundAccount,
   } = useUserBookings();
 
   const renderLoadingSkeleton = () => (
@@ -103,6 +109,7 @@ export function UserBookingsPage() {
             onRebook={handleRebook}
             onReview={setReviewTarget}
             onResumePayment={handleResumePayment}
+            onUpdateRefundAccount={openRefundAccount}
           />
         ))}
 
@@ -154,6 +161,7 @@ export function UserBookingsPage() {
         onRebook={handleRebook}
         onReview={setReviewTarget}
         onResumePayment={handleResumePayment}
+        onUpdateRefundAccount={openRefundAccount}
       />
 
       {/* Booking Cancel Modal */}
@@ -162,6 +170,14 @@ export function UserBookingsPage() {
         isLoading={isCancelling}
         onClose={closeCancel}
         onConfirm={handleConfirmCancel}
+      />
+
+      {/* Refund Account Modal */}
+      <RefundAccountModal
+        booking={refundAccountTarget}
+        isLoading={isUpdatingRefundAccount}
+        onClose={closeRefundAccount}
+        onConfirm={handleConfirmRefundAccount}
       />
 
       {/* Location Review Modal */}

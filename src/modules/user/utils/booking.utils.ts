@@ -150,6 +150,21 @@ export const computeRefundPreview = (
   };
 };
 
+/** Only digits or a zalo.me address may become a link; the value is free-form config. */
+export const getZaloLink = (value: string): string | null => {
+  const contact = value.trim();
+  if (/^\d+$/.test(contact)) return `https://zalo.me/${contact}`;
+  return contact.startsWith("https://zalo.me/") ? contact : null;
+};
+
+export const normalizeRefundAccount = (account: {
+  accountNumber: string;
+  accountHolder: string;
+}) => ({
+  accountNumber: account.accountNumber.replace(/\s/g, ""),
+  accountHolder: account.accountHolder.trim().toUpperCase(),
+});
+
 export const isHoldActive = (holdExpiresAt?: string | null): boolean =>
   !holdExpiresAt || Date.parse(holdExpiresAt) > Date.now();
 

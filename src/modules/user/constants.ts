@@ -1,3 +1,4 @@
+import type { NoShowState, RefundStatus } from "@shared/services/bookingHistory";
 import { BookingStatus } from "./type";
 
 export const statusConfig: Record<
@@ -34,6 +35,11 @@ export const statusConfig: Record<
     color: "red",
     class: "cancelled",
   },
+  [BookingStatus.NO_SHOW]: {
+    label: "Khách không đến",
+    color: "volcano",
+    class: "no-show",
+  },
 };
 
 export const PAYMENT_STATUS_LABELS: Record<number, string> = {
@@ -44,6 +50,25 @@ export const PAYMENT_STATUS_LABELS: Record<number, string> = {
   4: "Hết hạn thanh toán",
   5: "Đang xử lý hoàn tiền",
   6: "Đã hoàn tiền",
+};
+
+const REFUND_STATUS_LABELS: Record<RefundStatus, string> = {
+  PENDING: "Chờ duyệt hoàn tiền",
+  PROCESSING: "Đang chuyển tiền hoàn",
+  NEEDS_BANK_INFO: "Cần cập nhật tài khoản",
+  COMPLETED: "Đã hoàn tiền",
+  REJECTED: "Đã từ chối hoàn tiền",
+  CANCELLED: "Đã hủy yêu cầu hoàn tiền",
+};
+
+/** Falls back for a status added to the API later, never shows a raw code. */
+export const getRefundStatusLabel = (status: string): string =>
+  REFUND_STATUS_LABELS[status as RefundStatus] ?? "Đang cập nhật";
+
+export const NO_SHOW_STATE_LABELS: Record<NoShowState, string> = {
+  WAITING_GUEST: "Chờ bạn phản hồi",
+  DISPUTED: "Đang xem xét",
+  CLOSED: "Đã đóng",
 };
 
 export type BookingFilterKey = "all" | BookingStatus;

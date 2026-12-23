@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Modal, Form, Input, Select, Button, Row, Col, Alert } from "antd";
+import { Modal, Form, Input, Select, Button, Alert } from "antd";
 import { ExclamationCircleOutlined } from "@ant-design/icons";
 import type { UserBookingItem } from "../../type";
 import { CANCELLATION_REASONS } from "../../constants";
@@ -7,7 +7,9 @@ import {
   computeRefundPreview,
   formatCurrency,
 } from "../../utils/booking.utils";
+import { useBanks } from "../../hooks/useBanks";
 import type { CancelBookingFormValues } from "../../hooks/useUserBookings";
+import { RefundAccountFields } from "../RefundAccountFields";
 import "./styles.scss";
 
 interface BookingCancelModalProps {
@@ -32,9 +34,10 @@ export function BookingCancelModal({
     }
   }, [booking, form]);
 
-  if (!booking) return null;
+  const preview = booking && computeRefundPreview(booking);
+  const banks = useBanks(Boolean(preview?.requiresBankInfo));
 
-  const preview = computeRefundPreview(booking);
+  if (!booking || !preview) return null;
 
   const handleSubmit = async () => {
     try {
@@ -154,46 +157,7 @@ export function BookingCancelModal({
             <div className="booking-cancel-modal__bank-group">
               <p className="bank-group-title">Thông tin tài khoản nhận hoàn cọc</p>
 
-              <Form.Item
-                name="bankName"
-                label="Tên ngân hàng"
-                rules={[
-                  { required: true, message: "Vui lòng nhập tên ngân hàng" },
-                ]}
-              >
-                <Input placeholder="Ví dụ: Vietcombank, Techcombank, MB Bank..." />
-              </Form.Item>
-
-              <Row gutter={12}>
-                <Col span={12}>
-                  <Form.Item
-                    name="accountNumber"
-                    label="Số tài khoản"
-                    rules={[
-                      {
-                        required: true,
-                        message: "Vui lòng nhập số tài khoản",
-                      },
-                    ]}
-                  >
-                    <Input placeholder="Nhập số tài khoản" />
-                  </Form.Item>
-                </Col>
-                <Col span={12}>
-                  <Form.Item
-                    name="accountHolder"
-                    label="Tên chủ tài khoản"
-                    rules={[
-                      {
-                        required: true,
-                        message: "Vui lòng nhập tên chủ tài khoản",
-                      },
-                    ]}
-                  >
-                    <Input placeholder="NGUYEN VAN A" style={{ textTransform: "uppercase" }} />
-                  </Form.Item>
-                </Col>
-              </Row>
+              <RefundAccountFields banks={banks} allowTypedBank />
             </div>
           )}
         </Form>

@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { computeRefundPreview } from "./booking.utils";
+import {
+  computeRefundPreview,
+  getZaloLink,
+  normalizeRefundAccount,
+} from "./booking.utils";
 
 describe("computeRefundPreview (UC-04.4 US3)", () => {
   it("returns unpaid free cancel with no bank info required for CREATED/PENDING_PAYMENT", () => {
@@ -71,5 +75,23 @@ describe("computeRefundPreview (UC-04.4 US3)", () => {
     expect(res.refundAmount).toBe(0);
     expect(res.cancellationFee).toBe(150000);
     expect(res.requiresBankInfo).toBe(false);
+  });
+});
+
+describe("getZaloLink", () => {
+  it("links digits and zalo.me addresses, and nothing else", () => {
+    expect(getZaloLink("0901234567")).toBe("https://zalo.me/0901234567");
+    expect(getZaloLink("https://zalo.me/stayhub")).toBe("https://zalo.me/stayhub");
+    expect(getZaloLink("javascript:alert(1)")).toBeNull();
+    expect(getZaloLink("https://zalo.me.evil.test/x")).toBeNull();
+    expect(getZaloLink("StayHub hotline")).toBeNull();
+  });
+});
+
+describe("normalizeRefundAccount", () => {
+  it("drops spaces from the number and upper-cases the holder", () => {
+    expect(
+      normalizeRefundAccount({ accountNumber: " 0123 456 789 ", accountHolder: " nguyen van a " }),
+    ).toEqual({ accountNumber: "0123456789", accountHolder: "NGUYEN VAN A" });
   });
 });
