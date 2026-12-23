@@ -1,9 +1,14 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { App as AntdApp, ConfigProvider } from "antd";
 import type { ThemeConfig } from "antd";
+import viVN from "antd/es/locale/vi_VN";
+import dayjs from "dayjs";
+import "dayjs/locale/vi";
 import { AuthProvider } from "./AuthProvider";
 import { NotificationStream } from "./NotificationStream";
 import type { ReactNode } from "react";
+
+dayjs.locale("vi");
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -51,7 +56,7 @@ export const AppProvider = ({ children }: AppProviderProps) => (
   <QueryClientProvider client={queryClient}>
     <AuthProvider>
       <NotificationStream />
-      <ConfigProvider theme={appTheme}>
+      <ConfigProvider theme={appTheme} locale={viVN}>
         <AntdApp>{children}</AntdApp>
       </ConfigProvider>
     </AuthProvider>

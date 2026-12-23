@@ -127,7 +127,7 @@ const LocationDetailView = ({ detail }: LocationDetailViewProps) => {
           </section>
 
           <section id="availability" className="location-detail__section">
-            <LocationAvailabilityCalendar location={location} />
+            <LocationAvailabilityCalendar key={location.id} location={location} />
           </section>
 
           <section id="reviews" className="location-detail__section">
