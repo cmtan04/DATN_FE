@@ -37,7 +37,7 @@ export const statusConfig: Record<
   },
   [BookingStatus.NO_SHOW]: {
     label: "Khách không đến",
-    color: "volcano",
+    color: "red",
     class: "no-show",
   },
 };

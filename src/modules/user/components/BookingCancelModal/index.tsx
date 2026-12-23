@@ -58,7 +58,8 @@ export function BookingCancelModal({
   return (
     <Modal
       open={!!booking}
-      onCancel={onClose}
+      // The answer closes the form: it must still be this booking's.
+      onCancel={isLoading ? undefined : onClose}
       className="booking-cancel-modal"
       title="Xác nhận hủy đặt phòng"
       width={560}

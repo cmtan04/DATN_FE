@@ -17,13 +17,16 @@ const booking = {
   refundBankUpdateReason: "Số tài khoản không tồn tại",
 } as UserBookingItem;
 
-const renderModal = (onConfirm = vi.fn()) => {
+const renderModal = (
+  onConfirm = vi.fn(),
+  { isLoading = false, onClose = vi.fn() } = {},
+) => {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <RefundAccountModal
         booking={booking}
-        isLoading={false}
-        onClose={vi.fn()}
+        isLoading={isLoading}
+        onClose={onClose}
         onConfirm={onConfirm}
       />
     </QueryClientProvider>,
@@ -60,6 +63,15 @@ describe("RefundAccountModal", () => {
         accountHolder: "Nguyen Van A",
       }),
     );
+  });
+
+  it("cannot be closed while sending", () => {
+    fetchBanksMock.mockResolvedValue([]);
+    const onClose = vi.fn();
+    renderModal(vi.fn(), { isLoading: true, onClose });
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.click(screen.getByRole("button", { name: "Đóng" }));
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it("blocks submit and offers a reload when the bank list fails, keeping what was typed", async () => {

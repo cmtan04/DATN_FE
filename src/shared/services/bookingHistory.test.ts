@@ -187,7 +187,10 @@ describe("bookingHistory shared service", () => {
       accountHolder: "NGUYEN VAN A",
     };
 
+    const getSpy = vi.mocked(axiosClient.get);
     expect(await fetchBanks()).toEqual([{ bin: "970436", name: "Vietcombank" }]);
+    // A hanging list must give way to typing before the refund rate drops.
+    expect(getSpy).toHaveBeenCalledWith("/banks", { timeout: 5000 });
     expect((await updateRefundAccount(payload)).refundStatus).toBe("PENDING");
     expect(putSpy).toHaveBeenCalledWith("/transactions/refund-account", payload);
   });
