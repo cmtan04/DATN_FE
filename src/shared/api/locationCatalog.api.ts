@@ -101,7 +101,7 @@ export const getAllLocationType = async (): Promise<LocationType[]> => {
 
   return [
     { id: 0, name: "Tất cả", code: "ALL", typeUnit: "" },
-    ...response.data,
+    ...response.data.filter((type) => type.isActive !== false),
   ];
 };
 

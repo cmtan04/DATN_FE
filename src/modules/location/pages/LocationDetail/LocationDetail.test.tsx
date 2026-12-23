@@ -60,6 +60,7 @@ const sampleDetail: LocationDetailType = {
   area: 120,
   maxGuestCount: 8,
   averageRating: 4.9,
+  reviewCount: 12,
   isFavourite: false,
   isActive: true,
   isLocked: false,
@@ -116,6 +117,7 @@ describe("LocationDetail page (UC-03.2)", () => {
     const { container } = renderDetailPage();
 
     expect(await screen.findByRole("heading", { name: "Villa Ven Biển" })).toBeInTheDocument();
+    expect(screen.getByText("(12 đánh giá)")).toBeInTheDocument();
     expect(screen.getByText("4 phòng")).toBeInTheDocument();
     expect(screen.getByText("Chủ sở hữu")).toBeInTheDocument();
     expect(screen.getByText("Nguyễn Văn Chủ")).toBeInTheDocument();

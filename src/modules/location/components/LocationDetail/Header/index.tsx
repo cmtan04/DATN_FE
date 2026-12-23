@@ -90,6 +90,9 @@ export const LocationDetailHeader = ({
           <span className="score tabular-nums">
             {Number(location.averageRating).toFixed(1)}
           </span>
+          {(location.reviewCount ?? 0) > 0 && (
+            <span className="tabular-nums">({location.reviewCount} đánh giá)</span>
+          )}
         </div>
         <div className="divider" />
         <span className="locationText">
