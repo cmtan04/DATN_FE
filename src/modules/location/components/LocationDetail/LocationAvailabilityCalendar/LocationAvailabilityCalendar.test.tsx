@@ -30,13 +30,13 @@ const sampleLocation: LocationDetail = {
   services: [],
 };
 
-const renderCalendar = () => {
+const renderCalendar = (location = sampleLocation) => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   return render(
     <QueryClientProvider client={queryClient}>
-      <LocationAvailabilityCalendar location={sampleLocation} />
+      <LocationAvailabilityCalendar location={location} />
     </QueryClientProvider>,
   );
 };
@@ -216,6 +216,46 @@ describe("LocationAvailabilityCalendar multi-day & multi-hour selection", () => 
     await user.click(await row(dayjs().add(5, "day")));
     expect(await row(dayjs().add(2, "day"))).toBeDisabled();
     expect(await row(dayjs().add(4, "day"))).toBeEnabled();
+  });
+
+  it("previews hours with windows as long as the shortest stay", async () => {
+    // As the API does: refuse short windows. Only 09:00-11:00 is free.
+    vi.spyOn(locationApi, "getAvailableRooms").mockImplementation(
+      async ({ startTime, endTime }) => {
+        if (dayjs(endTime).diff(dayjs(startTime), "hour") < 2)
+          throw new Error("400");
+        return dayjs(startTime).hour() === 9 ? 3 : 0;
+      },
+    );
+    useBookingStore.getState().setBookingType("HOURLY");
+    const tomorrow = dayjs().add(1, "day").hour(9).startOf("hour");
+    useBookingStore
+      .getState()
+      .setHourlyRange(
+        tomorrow.toISOString(),
+        tomorrow.add(2, "hour").toISOString(),
+      );
+    renderCalendar();
+    const slot = (label: RegExp) => screen.findByRole("button", { name: label });
+    await waitFor(async () =>
+      expect(await slot(/09:00 - 10:00/)).toHaveTextContent("Còn 3 phòng"),
+    );
+    // The last hour of a free window can be picked as its end.
+    expect(await slot(/10:00 - 11:00/)).toBeEnabled();
+    expect(await slot(/11:00 - 12:00/)).toHaveTextContent("Hết phòng");
+    expect(await slot(/22:00 - 23:00/)).toHaveTextContent("Hết phòng");
+    expect(screen.queryByText(/Không tải được/)).toBeNull();
+  });
+
+  it("offers hours only for an hourly-only place", () => {
+    renderCalendar({ ...sampleLocation, price: 200000, nightlyPrice: null });
+    expect(screen.getByText("Ngày thuê")).toBeInTheDocument();
+    expect(screen.queryByText("Thuê theo đêm")).toBeNull();
+    expect(
+      vi
+        .mocked(locationApi.getAvailableRooms)
+        .mock.calls.some(([params]) => params.bookingType === "NIGHTLY"),
+    ).toBe(false);
   });
 
   it("leaves the room count to the booking summary", () => {
