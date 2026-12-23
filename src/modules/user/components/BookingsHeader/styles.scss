@@ -43,4 +43,26 @@
       margin: 0;
     }
   }
+
+  &__stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+    color: #fff;
+  }
+
+  &__stat-item {
+    display: flex;
+    flex-direction: column;
+  }
+
+  &__stat-value {
+    font-family: $font-display;
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+
+  &__stat-label {
+    font-size: 0.8rem;
+  }
 }
