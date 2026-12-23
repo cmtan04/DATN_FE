@@ -161,4 +161,16 @@ test("reaches and reads the notifications after the first 100", async ({ page })
   await items.last().getByRole("button").click();
   await expect(bell.locator(".ant-badge-count")).toHaveAttribute("title", "129");
   await expect(items).toHaveCount(130);
+
+  // Reload first: only 100 are on the page when all 129 are marked.
+  await page.reload();
+  await bell.click();
+  await expect(items).toHaveCount(100);
+  await page.getByRole("button", { name: "Đánh dấu tất cả là đã đọc" }).click();
+  await expect(bell.locator(".ant-badge-count")).toHaveCount(0);
+  await page.reload();
+  await bell.click();
+  await expect(items).toHaveCount(100);
+  await expect(bell.locator(".ant-badge-count")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Đánh dấu tất cả là đã đọc" })).toHaveCount(0);
 });

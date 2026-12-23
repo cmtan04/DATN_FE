@@ -313,6 +313,13 @@ export const portalMockAdapter: AxiosAdapter = async (config) => {
     return makeResponse(config, { items, unreadCount });
   }
 
+  if (path === "/notifications/read-all" && method === "patch") {
+    const updated = state.notifications.filter((n) => !n.isRead).length;
+    state.notifications = state.notifications.map((n) => ({ ...n, isRead: true }));
+    writeState(state);
+    return makeResponse(config, { updated });
+  }
+
   const readNotifMatch = path.match(/^\/notifications\/(\d+)\/read$/);
   if (readNotifMatch && method === "patch") {
     const id = Number(readNotifMatch[1]);

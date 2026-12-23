@@ -18,6 +18,14 @@ describe("portalMockAdapter", () => {
     resetPortalMockData();
   });
 
+  it("marks every notification as read", async () => {
+    const { unreadCount } = (await callMock("get", "/notifications/me")).data;
+    expect(unreadCount).toBeGreaterThan(0);
+    const { data } = await callMock("patch", "/notifications/read-all");
+    expect(data).toEqual({ updated: unreadCount });
+    expect((await callMock("get", "/notifications/me")).data.unreadCount).toBe(0);
+  });
+
   it("returns filtered locations and toggles favourite", async () => {
     const res = await callMock("get", "/locations", undefined, { keyword: "Hà Nội" });
     expect(res.status).toBe(200);

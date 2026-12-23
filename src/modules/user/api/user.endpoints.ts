@@ -9,4 +9,5 @@ export const USER_ENDPOINTS = {
   CANCEL_BOOKING: "/transactions/cancel-booking",
   NOTIFICATION_READ: (notificationId: number) =>
     `/notifications/${notificationId}/read`,
+  NOTIFICATIONS_READ_ALL: "/notifications/read-all",
 };

@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { AxiosError, AxiosHeaders } from "axios";
 import type { ReactNode } from "react";
@@ -7,6 +7,7 @@ import { userApi } from "../api/user.api";
 import type { NotificationItem, NotificationList } from "../type";
 import {
   notificationsQueryKeys,
+  useMarkAllNotificationsRead,
   useMarkNotificationRead,
   useNotifications,
 } from "./useNotifications";
@@ -34,6 +35,7 @@ const createWrapper = (client: QueryClient) =>
 describe("useNotifications & useMarkNotificationRead (UC-02.1 & UC-02.2)", () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    onlineManager.setOnline(true);
   });
 
   it("scopes cache keys by userId without accessToken", () => {
@@ -220,4 +222,91 @@ describe("useNotifications & useMarkNotificationRead (UC-02.1 & UC-02.2)", () =>
     await waitFor(() => expect(result.current.data?.items).toHaveLength(199));
     expect(result.current.hasOlder).toBe(true);
   });
+
+  const setupMarkAll = () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const key = notificationsQueryKeys.me(7);
+    client.setQueryData<NotificationList>(key, {
+      items: [notice(1)],
+      unreadCount: 130,
+      pages: 1,
+      hasOlder: true,
+    });
+    const { result } = renderHook(() => useMarkAllNotificationsRead(7), {
+      wrapper: createWrapper(client),
+    });
+    let resolve!: () => void;
+    let reject!: () => void;
+    const request = vi.spyOn(userApi, "markAllNotificationsRead").mockImplementation(
+      () =>
+        new Promise((yes, no) => {
+          resolve = () => yes({ updated: 130 });
+          reject = () => no(new AxiosError());
+        }),
+    );
+    return { client, key, result, request, resolve: () => resolve(), reject: () => reject() };
+  };
+
+  it("marks all once confirmed and leaves later arrivals unread", async () => {
+    const { client, key, result, request, resolve } = setupMarkAll();
+    const before = client.getQueryData<NotificationList>(key)!;
+
+    await act(async () => {
+      const pending = result.current.mutateAsync();
+      await Promise.resolve();
+      expect(client.getQueryData(key)).toEqual(before);
+      client.setQueryData(key, { ...before, items: [notice(2), notice(1)], unreadCount: 131 });
+      resolve();
+      await expect(pending).resolves.toBe(true);
+    });
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(client.getQueryData(key)).toEqual({
+      ...before,
+      items: [notice(2), notice(1, 7, true)],
+      unreadCount: 1,
+    });
+    expect(client.getQueryState(key)?.isInvalidated).toBe(true);
+  });
+
+  it.each([undefined, {}, { updated: -1 }, { updated: "3" }])(
+    "keeps everything unread when marking all answers %j",
+    async (answer) => {
+      const { client, key, result, request } = setupMarkAll();
+      const before = client.getQueryData(key);
+      request.mockResolvedValue(answer as { updated: number });
+      await act(async () => {
+        await expect(result.current.mutateAsync()).rejects.toThrow();
+      });
+      expect(client.getQueryData(key)).toEqual(before);
+    },
+  );
+
+  it("fails at once when marking all offline, instead of waiting for the network", async () => {
+    const { client, key, result, request } = setupMarkAll();
+    const before = client.getQueryData(key);
+    const error = new AxiosError("Network Error");
+    request.mockRejectedValue(error);
+    onlineManager.setOnline(false);
+    await act(async () => {
+      await expect(result.current.mutateAsync()).rejects.toBe(error);
+    });
+    expect(client.getQueryData(key)).toEqual(before);
+  });
+
+  it.each(["resolve", "reject"] as const)(
+    "ignores a prior session's mark all that ends in %s, for the same account too",
+    async (end) => {
+      const { client, key, result, ...request } = setupMarkAll();
+      const before = client.getQueryData(key);
+      await act(async () => {
+        const pending = result.current.mutateAsync();
+        await Promise.resolve();
+        client.clear();
+        client.setQueryData(key, before);
+        request[end]();
+        await expect(pending).resolves.toBe(false);
+      });
+      expect(client.getQueryData(key)).toEqual(before);
+    },
+  );
 });
