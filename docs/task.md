@@ -39,5 +39,5 @@
   - Refunds: bank list (`GET /banks`), `bankBin`, refund account form (`PUT /transactions/refund-account`), all refund states and reasons. Public Q&A (`/location-questions`) replaces the call button; host contact is on the ticket. No-show state, filter and arrival claim. Review counts, disabled location types hidden, notification labels, FAQ refund windows.
   - Also fixed: booking cards were unreadable on phones; header counts were dark on dark.
   - Verified: lint/build `0`, unit `161/161`, mocked E2E `24/24`, live `uc07` `5/5`, `uc04` `1/1`, `uc05` `2/2`, `uc06` `1/1`. Independent spec review: `0` blockers.
-- [ ] **NEXT -> Cleanup (`FE-18`)**
+- [x] **Cleanup (`FE-18`)**
   - Remove dead `TopBar.tsx`, dead `useNotificationStore`, placeholder routes (`Chat`, `My Locations`, `Package`), and add `*` 404 fallback route. Done on `chore/remove-placeholder-routes` (`2026-12-23`): lint/build `0`, unit `94/94`, mocked E2E `23/23`.
