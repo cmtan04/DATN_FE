@@ -27,6 +27,7 @@ import {
 } from "../../../api/location.api";
 import { LOCATION_QUERY_KEYS } from "../../../constants/queryKeys";
 import { useBookingStore } from "../../../store/useBookingStore";
+import { getRentalModes } from "../../../utils/rentalModes";
 import { extractApiErrorMessage } from "@shared/utils/api-error";
 import "./style.scss";
 
@@ -72,11 +73,8 @@ export const LocationAvailabilityCalendar = ({
     setBookingParams,
   } = useBookingStore();
 
-  const supportsHourly = Boolean(
-    location.hourlyPrice != null && location.hourlyPrice > 0,
-  );
-  const activeMode: BookingType =
-    bookingType === "HOURLY" && supportsHourly ? "HOURLY" : "NIGHTLY";
+  const rentalModes = getRentalModes(location);
+  const activeMode = rentalModes.resolve(bookingType);
   const minHours = location.minHours ?? 1;
   const bufferMinutes = location.bufferMinutes ?? 0;
 
@@ -402,7 +400,7 @@ export const LocationAvailabilityCalendar = ({
           </Text>
         </div>
 
-        {supportsHourly && (
+        {rentalModes.hourly && rentalModes.nightly && (
           <Segmented
             value={activeMode}
             onChange={(val) => {
