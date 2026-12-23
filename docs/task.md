@@ -36,4 +36,4 @@
   - Verified: lint/build `0`, unit `94/94`, mocked E2E passed, live `uc05-qr-ticket-live` `2/2`.
   - Known, not from this change: mocked `UC-04.2` is flaky on `061671f` too (ambiguous "Thanh toán thất bại" locator, slow first load).
 - [ ] **NEXT -> Cleanup (`FE-18`)**
-  - Remove dead `TopBar.tsx`, dead `useNotificationStore`, placeholder routes (`Chat`, `My Locations`, `Package`), and add `*` 404 fallback route.
+  - Remove dead `TopBar.tsx`, dead `useNotificationStore`, placeholder routes (`Chat`, `My Locations`, `Package`), and add `*` 404 fallback route. Done on `chore/remove-placeholder-routes` (`2026-12-23`): lint/build `0`, unit `94/94`, mocked E2E `23/23`.

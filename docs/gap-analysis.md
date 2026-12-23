@@ -142,7 +142,7 @@
 - **Required Action**: Add star-rating filter + distribution summary and validate required review comment.
 
 ### 18. FE-18: Notification SSE Resync; Unused Store, Dead `TopBar`, & Placeholder Routes
-- **Status**: `[PARTIAL — SSE resync RESOLVED on 002; dead code & routes remain]`
+- **Status**: `[RESOLVED on chore/remove-placeholder-routes]` (`2026-12-23`)
 - **Spec Ref**: `UC-02.3` (Alt 3a), Constitution I & IV
 - **Code Evidence**: SSE `onopen`/`onerror` resync is resolved. Remaining: dead `src/shared/stores/notification.store.ts`, dead `src/shared/components/TopBar/TopBar.tsx`, placeholder routes (`Route.tsx:58-63`: `Chat`, `My Locations`, `Package`), and missing `*` 404 route.
 - **Required Action**: Remove dead store/`TopBar`/placeholder routes and add `*` 404 fallback route.
