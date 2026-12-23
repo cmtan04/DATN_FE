@@ -39,8 +39,11 @@ export const LocationCard = ({
     ? resolveMediaUrl(location.thumbnailMedia.url)
     : undefined;
   const rating = location.averageRating ?? 0;
+  const reviewCount = location.reviewCount ?? 0;
   const ratingLabel =
-    rating > 0 ? `${Number(rating).toFixed(1)}` : "Chưa có đánh giá";
+    rating > 0
+      ? `${Number(rating).toFixed(1)}${reviewCount > 0 ? ` (${reviewCount} đánh giá)` : ""}`
+      : "Chưa có đánh giá";
   const maxGuestCount = Number(location.maxGuestCount);
   const shouldShowMaxGuestCount =
     Number.isFinite(maxGuestCount) && maxGuestCount > 0;

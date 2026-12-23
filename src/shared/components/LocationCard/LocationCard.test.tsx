@@ -104,6 +104,15 @@ describe("LocationCard & useToggleLocationFavourite (UC-03.4 & UC-03.5)", () => 
     );
   });
 
+  it("shows how many reviews stand behind the rating, only when there are some", () => {
+    const { unmount } = renderCard({ ...activeLocation, reviewCount: 12 });
+    expect(screen.getByText("4.7 (12 đánh giá)")).toBeInTheDocument();
+    unmount();
+    renderCard({ ...activeLocation, averageRating: 0, reviewCount: 0 });
+    expect(screen.getByText("Chưa có đánh giá")).toBeInTheDocument();
+    expect(screen.queryByText(/\(0/)).not.toBeInTheDocument();
+  });
+
   it("names the unit the listed price is for", () => {
     renderCard({ ...activeLocation, priceUnit: "VND/giờ" });
     expect(screen.getByText(/Giá mỗi giờ/)).toBeInTheDocument();

@@ -147,6 +147,8 @@ export const LocationResultPanel = ({
                     className="location-result-panel__item-rating"
                   >
                     {Number(rating).toFixed(1)}
+                    {(location.reviewCount ?? 0) > 0 &&
+                      ` (${location.reviewCount} đánh giá)`}
                   </Tag>
                 )}
                 {location.type?.name && (
