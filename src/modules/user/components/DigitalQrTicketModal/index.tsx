@@ -16,6 +16,12 @@ import { formatDate, formatDateTime } from "../../utils/booking.utils";
 
 const { Text, Title } = Typography;
 
+/** The API does not say why a number is missing, so only a future opening time is shown. */
+const getContactFallback = (contactOpensAt?: string): string =>
+  contactOpensAt && Date.parse(contactOpensAt) > Date.now()
+    ? `Số điện thoại mở lúc ${formatDateTime(contactOpensAt).trim()}`
+    : "Hiện chưa có số liên hệ";
+
 interface DigitalQrTicketModalProps {
   open: boolean;
   bookingCode: string | null;
@@ -203,6 +209,24 @@ export const DigitalQrTicketModal = ({
             <Descriptions.Item label="Khách đặt phòng">
               {ticket.guest.fullName}
             </Descriptions.Item>
+            {ticket.owner ? (
+              <Descriptions.Item label="Chủ phòng">
+                {ticket.owner.fullName || "Chưa cập nhật"}
+              </Descriptions.Item>
+            ) : null}
+            {ticket.owner ? (
+              <Descriptions.Item label="Liên hệ">
+                {ticket.owner.phoneNumber ? (
+                  <a href={`tel:${ticket.owner.phoneNumber}`} className="tabular-nums">
+                    {ticket.owner.phoneNumber}
+                  </a>
+                ) : (
+                  <Text className="tabular-nums">
+                    {getContactFallback(ticket.contactOpensAt)}
+                  </Text>
+                )}
+              </Descriptions.Item>
+            ) : null}
             {checkInText ? (
               <Descriptions.Item label="Nhận phòng">
                 <Text className="tabular-nums">{checkInText}</Text>
