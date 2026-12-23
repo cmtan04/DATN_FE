@@ -17,9 +17,6 @@ export const ROUTER_NAME = {
   USER_PROFILE: "user/profile",
   USER_BOOKINGS: "user/bookings",
   USER_FAVORITES: "user/favorites",
-  CHAT: "chat",
-  MY_LOCATIONS: "profile/locations",
-  PACKAGE: "profile/package",
   SUPPORT: "support",
 };
 
@@ -40,9 +37,6 @@ export const ROUTER_PATH = {
   USER_PROFILE: `${ROUTER}/${ROUTER_NAME.USER_PROFILE}`,
   USER_BOOKINGS: `${ROUTER}/${ROUTER_NAME.USER_BOOKINGS}`,
   USER_FAVORITES: `${ROUTER}/${ROUTER_NAME.USER_FAVORITES}`,
-  CHAT: `${ROUTER}/${ROUTER_NAME.CHAT}`,
-  MY_LOCATIONS: `${ROUTER}/${ROUTER_NAME.MY_LOCATIONS}`,
-  PACKAGE: `${ROUTER}/${ROUTER_NAME.PACKAGE}`,
   SUPPORT: `${ROUTER}/${ROUTER_NAME.SUPPORT}`,
 };
 

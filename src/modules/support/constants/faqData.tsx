@@ -139,7 +139,7 @@ export const FAQ_DATA: FaqGroup[] = [
       {
         question: "Tôi có thể liên hệ hỗ trợ bằng cách nào?",
         answer:
-          "Bạn có thể liên hệ đội ngũ hỗ trợ qua email: support@StayHub.vn hoặc hotline: 1900 xxxx (8:00 – 22:00 hàng ngày). Ngoài ra, bạn cũng có thể gửi tin nhắn qua mục \"Tin nhắn\" trên ứng dụng.",
+          "Bạn có thể liên hệ đội ngũ hỗ trợ qua email: support@StayHub.vn hoặc hotline: 1900 xxxx (8:00 – 22:00 hàng ngày).",
       },
       {
         question: "Thời gian phản hồi của đội ngũ hỗ trợ là bao lâu?",

@@ -3,11 +3,8 @@ import {
   QuestionCircleOutlined,
   MailOutlined,
   PhoneOutlined,
-  MessageOutlined,
 } from "@ant-design/icons";
 import { FAQ_DATA } from "../../constants/faqData";
-import { ROUTER_PATH } from "@/app/router/routes";
-import { Link } from "react-router-dom";
 import "./style.scss";
 
 const { Title, Paragraph, Text } = Typography;
@@ -82,7 +79,7 @@ export const SupportPage = () => {
             một trong các kênh bên dưới.
           </Paragraph>
           <Row gutter={[20, 20]} className="support-page__contact-channels">
-            <Col xs={24} sm={8}>
+            <Col xs={24} sm={12}>
               <div className="support-page__channel">
                 <MailOutlined className="support-page__channel-icon" />
                 <Text strong className="support-page__channel-label">
@@ -91,7 +88,7 @@ export const SupportPage = () => {
                 <Text type="secondary">support@StayHub.vn</Text>
               </div>
             </Col>
-            <Col xs={24} sm={8}>
+            <Col xs={24} sm={12}>
               <div className="support-page__channel">
                 <PhoneOutlined className="support-page__channel-icon" />
                 <Text strong className="support-page__channel-label">
@@ -99,18 +96,6 @@ export const SupportPage = () => {
                 </Text>
                 <Text type="secondary">1900 xxxx</Text>
               </div>
-            </Col>
-            <Col xs={24} sm={8}>
-              <Link
-                to={ROUTER_PATH.CHAT}
-                className="support-page__channel support-page__channel--link"
-              >
-                <MessageOutlined className="support-page__channel-icon" />
-                <Text strong className="support-page__channel-label">
-                  Tin nhắn
-                </Text>
-                <Text type="secondary">Gửi qua ứng dụng</Text>
-              </Link>
             </Col>
           </Row>
         </Card>
