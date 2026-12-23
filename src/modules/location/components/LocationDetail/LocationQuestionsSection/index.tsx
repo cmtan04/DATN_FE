@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Alert,
   App as AntdApp,
@@ -16,6 +16,7 @@ import { UserOutlined } from "@ant-design/icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import dayjs from "dayjs";
 import { useAuth } from "@shared/hooks/useAuth";
+import { AUTH_TOKEN_REFRESHED_EVENT } from "@shared/services/axiosClient";
 import { useAuthModalStore } from "@shared/stores/authModal.store";
 import { extractApiErrorMessage } from "@shared/utils/api-error";
 import { resolveMediaUrl } from "@shared/utils/media";
@@ -75,6 +76,17 @@ const LocationQuestions = ({
     queryFn: () => getLocationQuestions(locationId, { page, limit: PAGE_SIZE }),
     enabled: isViewerKnown,
   });
+
+  // An expired token is answered as a guest, without my waiting questions.
+  useEffect(() => {
+    const reload = () => {
+      void queryClient.invalidateQueries({
+        queryKey: LOCATION_QUERY_KEYS.locationQuestions(locationId),
+      });
+    };
+    window.addEventListener(AUTH_TOKEN_REFRESHED_EVENT, reload);
+    return () => window.removeEventListener(AUTH_TOKEN_REFRESHED_EVENT, reload);
+  }, [queryClient, locationId]);
 
   const askMutation = useMutation({
     mutationFn: createLocationQuestion,
