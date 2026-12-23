@@ -367,7 +367,7 @@ export const MOCK_LOCATIONS: LocationDetail[] = [
     nightlyPrice: 450000,
     minHours: 1,
     bufferMinutes: 15,
-    priceUnit: "giờ",
+    priceUnit: "đêm",
     area: 22,
     maxGuestCount: 4,
     averageRating: 4.85,
