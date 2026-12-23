@@ -20,10 +20,6 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
-
-    &--rooms {
-      max-width: 140px;
-    }
   }
 
   &__label {
@@ -49,17 +45,54 @@
     background: $card;
   }
 
-  &__cal-in-range {
-    background: #ffe4e6 !important;
-    color: $accent-dark !important;
-    border-radius: 6px;
+  &__hint {
+    min-height: 36px;
+    padding: 8px 12px;
+    border-radius: $radius-sm;
+    background: $muted;
+    color: $foreground;
+    font-size: 13px;
+    font-weight: 500;
   }
 
-  &__cal-edge {
-    background: $accent !important;
-    color: #ffffff !important;
+  &__cal-header {
+    padding: 4px 4px 8px;
+  }
+
+  // antd paints the cell matching Calendar's `value`, which here is only the visible month
+  :where(.ant-picker-cell-selected:not(.ant-picker-cell-disabled)) &__cal-cell {
+    color: $foreground !important;
+  }
+
+  &__calendar-box .ant-picker-cell &__cal-cell {
+    background: transparent !important;
     border-radius: 6px;
-    font-weight: 700;
+
+    .ant-picker-calendar-date-value {
+      color: inherit !important;
+    }
+
+    &.is-full {
+      color: $muted-fg !important;
+      text-decoration: line-through;
+    }
+
+    &.is-in-range {
+      background: #ffe4e6 !important;
+      color: $accent-dark !important;
+    }
+
+    &.is-start {
+      background: $accent !important;
+      color: #ffffff !important;
+      font-weight: 700;
+    }
+
+    &.is-end {
+      background: $card !important;
+      box-shadow: inset 0 0 0 1.5px $accent;
+      font-weight: 700;
+    }
   }
 
   &__slots-box {
@@ -124,8 +157,9 @@
       }
     }
 
-    &.is-full {
-      opacity: 0.65;
+    &.is-checkout {
+      background: $card;
+      border-style: dashed;
     }
 
     &:disabled {
@@ -138,6 +172,12 @@
     font-size: 13px;
     font-weight: 600;
     color: $foreground;
+  }
+
+  &__slot-role {
+    margin-left: 8px;
+    font-size: 12px;
+    font-weight: 500;
   }
 
   &__status {

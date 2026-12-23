@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import dayjs from "dayjs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -71,7 +71,9 @@ describe("LocationAvailabilityCalendar multi-day & multi-hour selection", () => 
     });
 
     await user.click(btn1);
-    expect(await screen.findByText(/Đang chọn từ/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Chọn ngày trả phòng \(mặc định 1 đêm\)/),
+    ).toBeInTheDocument();
 
     await user.click(btn2);
     await waitFor(() => {
@@ -108,5 +110,116 @@ describe("LocationAvailabilityCalendar multi-day & multi-hour selection", () => 
       expect(dayjs(state.startTime).hour()).toBe(9);
       expect(dayjs(state.endTime).hour()).toBe(13);
     });
+  });
+
+  const iso = (d: dayjs.Dayjs) => d.format("YYYY-MM-DD");
+  const row = (d: dayjs.Dayjs) =>
+    screen.findByRole("button", { name: new RegExp(`^${d.format("DD/MM")}`) });
+  const cell = (container: HTMLElement, d: dayjs.Dayjs) =>
+    container.querySelector(`td[title="${iso(d)}"] .availability-card__cal-cell`);
+  const mockFullNights = (...days: dayjs.Dayjs[]) =>
+    vi
+      .spyOn(locationApi, "getAvailableRooms")
+      .mockImplementation(async ({ startDate }) =>
+        days.some((d) => iso(d) === startDate) ? 0 : 3,
+      );
+
+  it("starts the list today and only marks the saved range", async () => {
+    const start = dayjs().add(2, "day");
+    useBookingStore.getState().setLocationId(33);
+    useBookingStore.getState().setDates(iso(start), iso(start.add(1, "day")));
+    const { container } = renderCalendar();
+
+    expect(
+      screen.getByText(new RegExp(`14 ngày từ ${dayjs().format("DD/MM/YYYY")}`)),
+    ).toBeInTheDocument();
+    expect(within(await row(start)).getByText("Nhận phòng")).toBeInTheDocument();
+    expect(
+      within(await row(start.add(1, "day"))).getByText("Trả phòng"),
+    ).toBeInTheDocument();
+    expect(container.querySelectorAll(".is-start")).toHaveLength(1);
+  });
+
+  it("anchors the list on a saved date beyond the first 14 days", () => {
+    const start = dayjs().add(20, "day");
+    useBookingStore.getState().setLocationId(33);
+    useBookingStore.getState().setDates(iso(start), iso(start.add(1, "day")));
+    renderCalendar();
+    expect(
+      screen.getByText(new RegExp(`14 ngày từ ${start.format("DD/MM/YYYY")}`)),
+    ).toBeInTheDocument();
+  });
+
+  it("ignores saved dates that belong to another location", () => {
+    const start = dayjs().add(20, "day");
+    useBookingStore.getState().setLocationId(99);
+    useBookingStore.getState().setDates(iso(start), iso(start.add(1, "day")));
+    renderCalendar();
+    expect(
+      screen.getByText(new RegExp(`14 ngày từ ${dayjs().format("DD/MM/YYYY")}`)),
+    ).toBeInTheDocument();
+  });
+
+  it("navigates months and never goes before the current month", async () => {
+    renderCalendar();
+    const user = userEvent.setup();
+    const title = (d: dayjs.Dayjs) => `Tháng ${d.month() + 1}, ${d.year()}`;
+
+    expect(screen.getByText(title(dayjs()))).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tháng trước" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Tháng sau" }));
+    expect(screen.getByText(title(dayjs().add(1, "month")))).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Tháng trước" }));
+    expect(screen.getByText(title(dayjs()))).toBeInTheDocument();
+  });
+
+  it("shows a retry state instead of sold out when loading fails", async () => {
+    const day = dayjs().add(1, "day");
+    const spy = vi
+      .spyOn(locationApi, "getAvailableRooms")
+      .mockRejectedValue(new Error("network"));
+    renderCalendar();
+    const user = userEvent.setup();
+
+    expect(within(await row(day)).queryByText("Hết phòng")).toBeNull();
+    expect(await within(await row(day)).findByText(/Thử lại/)).toBeInTheDocument();
+    spy.mockResolvedValue(3);
+    await user.click(await row(day));
+    expect(await within(await row(day)).findByText("Còn 3 phòng")).toBeInTheDocument();
+    expect(useBookingStore.getState().startDate).toBeNull();
+  });
+
+  it("allows a sold-out day as check-out only, and not beyond it", async () => {
+    const start = dayjs().add(1, "day");
+    const full = dayjs().add(3, "day");
+    mockFullNights(full);
+    const { container } = renderCalendar();
+    const user = userEvent.setup();
+
+    expect(await within(await row(full)).findByText("Hết phòng")).toBeInTheDocument();
+    expect(await row(full)).toBeDisabled();
+    expect(cell(container, full)).toHaveClass("is-full");
+
+    await user.click(await row(start));
+    expect(await row(full)).toBeEnabled();
+    expect(await row(full.add(1, "day"))).toBeDisabled();
+    await user.click(await row(full));
+    expect(useBookingStore.getState().startDate).toBe(iso(start));
+    expect(useBookingStore.getState().endDate).toBe(iso(full));
+  });
+
+  it("blocks an earlier second day when a sold-out night lies in between", async () => {
+    mockFullNights(dayjs().add(3, "day"));
+    renderCalendar();
+    const user = userEvent.setup();
+    await screen.findByText("Hết phòng");
+    await user.click(await row(dayjs().add(5, "day")));
+    expect(await row(dayjs().add(2, "day"))).toBeDisabled();
+    expect(await row(dayjs().add(4, "day"))).toBeEnabled();
+  });
+
+  it("leaves the room count to the booking summary", () => {
+    renderCalendar();
+    expect(screen.queryByLabelText("Số phòng muốn đặt")).toBeNull();
   });
 });

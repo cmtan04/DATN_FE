@@ -5,7 +5,6 @@ import {
   Calendar,
   DatePicker,
   Flex,
-  InputNumber,
   Segmented,
   Spin,
   Tag,
@@ -16,6 +15,8 @@ import {
   CalendarOutlined,
   CheckCircleFilled,
   ClockCircleOutlined,
+  LeftOutlined,
+  RightOutlined,
 } from "@ant-design/icons";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import dayjs, { type Dayjs } from "dayjs";
@@ -46,10 +47,19 @@ const ONE_HOUR_SLOTS: ReadonlyArray<{ startHour: number; endHour: number }> =
     endHour: 8 + idx,
   }));
 
+// The list starts today unless the date falls outside the default window
+const getStripAnchor = (date: string | null): Dayjs => {
+  const today = dayjs().startOf("day");
+  if (!date) return today;
+  const day = dayjs(date).startOf("day");
+  return day.isBefore(today.add(DEFAULT_VISIBLE_DAYS, "day")) ? today : day;
+};
+
 export const LocationAvailabilityCalendar = ({
   location,
 }: LocationAvailabilityCalendarProps) => {
   const {
+    locationId,
     bookingType,
     startDate,
     endDate,
@@ -59,7 +69,6 @@ export const LocationAvailabilityCalendar = ({
     setBookingType,
     setDates,
     setHourlyRange,
-    setRooms,
     setBookingParams,
   } = useBookingStore();
 
@@ -69,14 +78,19 @@ export const LocationAvailabilityCalendar = ({
   const activeMode: BookingType =
     bookingType === "HOURLY" && supportsHourly ? "HOURLY" : "NIGHTLY";
   const minHours = location.minHours ?? 1;
-  const maxRooms = Math.max(1, location.quantity ?? 1);
   const bufferMinutes = location.bufferMinutes ?? 0;
 
   const [selectedHourlyDate, setSelectedHourlyDate] = useState<Dayjs>(() =>
     startTime ? dayjs(startTime).startOf("day") : dayjs().startOf("day"),
   );
+  // Saved dates of another location are cleared by LocationBookingSummary after mount
   const [stripAnchor, setStripAnchor] = useState<Dayjs>(() =>
-    startDate ? dayjs(startDate).startOf("day") : dayjs().startOf("day"),
+    getStripAnchor(
+      locationId === null || locationId === location.id ? startDate : null,
+    ),
+  );
+  const [panelMonth, setPanelMonth] = useState<Dayjs>(() =>
+    (activeMode === "HOURLY" ? selectedHourlyDate : stripAnchor).startOf("month"),
   );
   const [visibleDayCount, setVisibleDayCount] = useState(DEFAULT_VISIBLE_DAYS);
   const [nightlyPickStart, setNightlyPickStart] = useState<string | null>(null);
@@ -236,9 +250,37 @@ export const LocationAvailabilityCalendar = ({
     });
   }, [detailQuery.data, isRangeReady, setBookingParams]);
 
+  const fullNights = new Set(
+    nightlyDays
+      .filter((_, index) => nightlyPreviewQueries[index]?.data === 0)
+      .map((day) => day.format("YYYY-MM-DD")),
+  );
+
+  const isFullNight = (day: Dayjs) => fullNights.has(day.format("YYYY-MM-DD"));
+
+  // While picking the second day only the nights in between matter,
+  // so a sold-out day is still a valid check-out
+  const isBlockedNight = (day: Dayjs) => {
+    if (!nightlyPickStart) return isFullNight(day);
+    const [from, to] = [nightlyPickStart, day.format("YYYY-MM-DD")].sort();
+    return [...fullNights].some((night) => night >= from && night < to);
+  };
+
+  const showDay = (day: Dayjs) => {
+    setPanelMonth(day.startOf("month"));
+    if (
+      day.isBefore(stripAnchor, "day") ||
+      day.isAfter(stripAnchor.add(visibleDayCount - 1, "day"), "day")
+    ) {
+      setStripAnchor(getStripAnchor(day.format("YYYY-MM-DD")));
+    }
+  };
+
   const handleSelectNightlyDay = (day: Dayjs) => {
     const normalized = day.startOf("day");
     if (normalized.isBefore(dayjs().startOf("day"))) return;
+    if (isBlockedNight(normalized)) return;
+    showDay(normalized);
     const picked = normalized.format("YYYY-MM-DD");
 
     if (nightlyPickStart === null) {
@@ -330,6 +372,17 @@ export const LocationAvailabilityCalendar = ({
     );
   };
 
+  const selectionHint =
+    activeMode === "HOURLY"
+      ? hourPickStart !== null
+        ? `Đang chọn từ ${String(hourPickStart).padStart(2, "0")}:00 — nhấn thêm 1 khung giờ để chọn giờ kết thúc`
+        : "Chọn ngày, sau đó chọn khung giờ bắt đầu."
+      : nightlyPickStart
+        ? `Nhận phòng ${dayjs(nightlyPickStart).format("DD/MM")}. Chọn ngày trả phòng (mặc định 1 đêm).`
+        : hasValidNightly
+          ? `Nhận phòng ${dayjs(startDate).format("DD/MM")}, trả phòng ${dayjs(endDate).format("DD/MM")} (${dayjs(endDate).diff(dayjs(startDate), "day")} đêm). Nhấn một ngày để chọn lại.`
+          : "Chọn ngày nhận phòng.";
+
   return (
     <div className="availability-card">
       <Flex
@@ -355,6 +408,14 @@ export const LocationAvailabilityCalendar = ({
             onChange={(val) => {
               setNightlyPickStart(null);
               setHourPickStart(null);
+              setPanelMonth(
+                (val === "HOURLY"
+                  ? selectedHourlyDate
+                  : startDate
+                    ? dayjs(startDate)
+                    : stripAnchor
+                ).startOf("month"),
+              );
               setBookingType(val as BookingType);
             }}
             options={[
@@ -388,7 +449,7 @@ export const LocationAvailabilityCalendar = ({
                     values[0].format("YYYY-MM-DD"),
                     values[1].format("YYYY-MM-DD"),
                   );
-                  setStripAnchor(values[0].startOf("day"));
+                  showDay(values[0].startOf("day"));
                 } else {
                   setDates(null, null);
                 }
@@ -413,6 +474,7 @@ export const LocationAvailabilityCalendar = ({
                   if (!nextDate) return;
                   const normalized = nextDate.startOf("day");
                   setSelectedHourlyDate(normalized);
+                  setPanelMonth(normalized.startOf("month"));
                   setHourPickStart(null);
                   setHourlyRange(null, null);
                 }}
@@ -451,21 +513,10 @@ export const LocationAvailabilityCalendar = ({
             </div>
           </>
         )}
+      </div>
 
-        <div className="availability-card__field availability-card__field--rooms">
-          <Text strong className="availability-card__label">
-            Số phòng
-          </Text>
-          <InputNumber
-            size="large"
-            min={1}
-            max={maxRooms}
-            value={rooms}
-            aria-label="Số phòng muốn đặt"
-            style={{ width: "100%" }}
-            onChange={(val) => setRooms(Math.max(1, Number(val) || 1))}
-          />
-        </div>
+      <div className="availability-card__hint" aria-live="polite">
+        {selectionHint}
       </div>
 
       {/* 2-Column Scrollable Calendar & Slots Layout */}
@@ -473,54 +524,74 @@ export const LocationAvailabilityCalendar = ({
         <div className="availability-card__calendar-box">
           <Calendar
             fullscreen={false}
-            value={activeMode === "HOURLY" ? selectedHourlyDate : stripAnchor}
+            value={panelMonth}
+            headerRender={() => (
+              <Flex
+                align="center"
+                justify="space-between"
+                className="availability-card__cal-header"
+              >
+                <Button
+                  type="text"
+                  icon={<LeftOutlined />}
+                  aria-label="Tháng trước"
+                  disabled={!panelMonth.isAfter(dayjs(), "month")}
+                  onClick={() => setPanelMonth(panelMonth.subtract(1, "month"))}
+                />
+                <Text strong aria-live="polite" className="tabular-nums">
+                  Tháng {panelMonth.month() + 1}, {panelMonth.year()}
+                </Text>
+                <Button
+                  type="text"
+                  icon={<RightOutlined />}
+                  aria-label="Tháng sau"
+                  onClick={() => setPanelMonth(panelMonth.add(1, "month"))}
+                />
+              </Flex>
+            )}
             disabledDate={(current) =>
-              Boolean(current && current < dayjs().startOf("day"))
+              current.isBefore(dayjs().startOf("day")) ||
+              (activeMode === "NIGHTLY" && isBlockedNight(current))
             }
-            fullCellRender={
-              activeMode === "NIGHTLY"
-                ? (current, info) => {
-                    if (info.type !== "date") return info.originNode;
-                    const selected = isDayInSelectedRange(current);
-                    const isStart =
-                      Boolean(startDate) &&
-                      current.isSame(dayjs(startDate), "day");
-                    const isEnd =
-                      Boolean(endDate) &&
-                      current.isSame(dayjs(endDate), "day");
-                    const isDisabled = current.isBefore(dayjs().startOf("day"));
-                    return (
-                      <div
-                        className={`ant-picker-cell-inner ant-picker-calendar-date${
-                          selected ? " availability-card__cal-in-range" : ""
-                        }${isStart || isEnd ? " availability-card__cal-edge" : ""}${
-                          isDisabled ? " is-disabled" : ""
-                        }`}
-                      >
-                        <div className="ant-picker-calendar-date-value">
-                          {current.date()}
-                        </div>
-                      </div>
-                    );
-                  }
-                : undefined
-            }
+            fullCellRender={(current, info) => {
+              if (info.type !== "date") return info.originNode;
+              const nightly = activeMode === "NIGHTLY";
+              const isStart = nightly
+                ? Boolean(startDate) && current.isSame(dayjs(startDate), "day")
+                : current.isSame(selectedHourlyDate, "day");
+              const isEnd =
+                nightly &&
+                Boolean(endDate) &&
+                current.isSame(dayjs(endDate), "day");
+              const isFull = nightly && isFullNight(current);
+              const className = [
+                "ant-picker-cell-inner ant-picker-calendar-date",
+                "availability-card__cal-cell",
+                nightly && isDayInSelectedRange(current) && "is-in-range",
+                isStart && "is-start",
+                isEnd && !isStart && "is-end",
+                isFull && "is-full",
+              ]
+                .filter(Boolean)
+                .join(" ");
+              return (
+                <div className={className} title={isFull ? "Hết phòng" : undefined}>
+                  <div className="ant-picker-calendar-date-value">
+                    {current.date()}
+                  </div>
+                </div>
+              );
+            }}
             onSelect={(date, info) => {
               if (info.source !== "date") return;
               const normalized = date.startOf("day");
               if (normalized.isBefore(dayjs().startOf("day"))) return;
               if (activeMode === "HOURLY") {
                 setSelectedHourlyDate(normalized);
+                setPanelMonth(normalized.startOf("month"));
                 setHourPickStart(null);
                 setHourlyRange(null, null);
               } else {
-                const stripEnd = stripAnchor.add(visibleDayCount - 1, "day");
-                const isInsideStrip =
-                  !normalized.isBefore(stripAnchor, "day") &&
-                  !normalized.isAfter(stripEnd, "day");
-                if (!isInsideStrip) {
-                  setStripAnchor(normalized);
-                }
                 handleSelectNightlyDay(normalized);
               }
             }}
@@ -550,24 +621,42 @@ export const LocationAvailabilityCalendar = ({
               ? nightlyDays.map((day, index) => {
                   const q = nightlyPreviewQueries[index];
                   const available = q?.data ?? 0;
-                  const isLoading = q?.isLoading;
+                  const isLoading = q?.isFetching && q.data === undefined;
+                  const isError = !isLoading && q?.isError;
                   const isSelected = isDayInSelectedRange(day);
                   const isAvailable = available > 0;
+                  const isCheckIn =
+                    Boolean(startDate) && day.isSame(dayjs(startDate), "day");
+                  const isCheckOut =
+                    !isCheckIn &&
+                    Boolean(endDate) &&
+                    day.isSame(dayjs(endDate), "day");
                   return (
                     <button
                       key={day.format("YYYY-MM-DD")}
                       type="button"
                       className={`availability-card__slot-row${
                         isSelected ? " is-selected" : ""
-                      }${!isLoading && !isAvailable ? " is-full" : ""}`}
-                      disabled={isLoading || !isAvailable}
-                      onClick={() => handleSelectNightlyDay(day)}
+                      }${isCheckOut ? " is-checkout" : ""}`}
+                      disabled={isLoading || (!isError && isBlockedNight(day))}
+                      onClick={() =>
+                        isError ? void q.refetch() : handleSelectNightlyDay(day)
+                      }
                     >
                       <span className="availability-card__slot-label tabular-nums">
                         {day.format("DD/MM")} ({day.format("ddd")})
+                        {(isCheckIn || isCheckOut) && (
+                          <span className="availability-card__slot-role">
+                            {isCheckIn ? "Nhận phòng" : "Trả phòng"}
+                          </span>
+                        )}
                       </span>
                       {isLoading ? (
                         <Spin size="small" />
+                      ) : isError ? (
+                        <Tag color="warning" bordered={false} style={{ margin: 0 }}>
+                          Không tải được · Thử lại
+                        </Tag>
                       ) : (
                         <Tag
                           color={isAvailable ? "success" : "error"}
@@ -583,13 +672,14 @@ export const LocationAvailabilityCalendar = ({
               : ONE_HOUR_SLOTS.map((slot, index) => {
                   const q = hourlyPreviewQueries[index];
                   const available = q?.data ?? 0;
-                  const isLoading = q?.isLoading;
+                  const isLoading = q?.isFetching && q.data === undefined;
                   const slotStart = selectedHourlyDate
                     .hour(slot.startHour)
                     .minute(0)
                     .second(0)
                     .millisecond(0);
                   const isPastSlot = slotStart.isBefore(dayjs());
+                  const isError = !isPastSlot && !isLoading && q?.isError;
                   const isSelected = isHourSlotInRange(
                     slot.startHour,
                     slot.endHour,
@@ -603,10 +693,14 @@ export const LocationAvailabilityCalendar = ({
                       type="button"
                       className={`availability-card__slot-row${
                         isSelected || isAnchor ? " is-selected" : ""
-                      }${!isPastSlot && !isLoading && !isAvailable ? " is-full" : ""}`}
-                      disabled={isPastSlot || isLoading || !isAvailable}
+                      }`}
+                      disabled={
+                        isPastSlot || isLoading || (!isError && !isAvailable)
+                      }
                       onClick={() =>
-                        handleSelectHourSlot(slot.startHour, slot.endHour)
+                        isError
+                          ? void q.refetch()
+                          : handleSelectHourSlot(slot.startHour, slot.endHour)
                       }
                     >
                       <span className="availability-card__slot-label tabular-nums">
@@ -619,6 +713,10 @@ export const LocationAvailabilityCalendar = ({
                         </Tag>
                       ) : isLoading ? (
                         <Spin size="small" />
+                      ) : isError ? (
+                        <Tag color="warning" bordered={false} style={{ margin: 0 }}>
+                          Không tải được · Thử lại
+                        </Tag>
                       ) : (
                         <Tag
                           color={isAvailable ? "success" : "error"}
@@ -650,17 +748,9 @@ export const LocationAvailabilityCalendar = ({
         </div>
       </div>
 
-      {/* Live availability feedback & inline selection hint (zero UI shift) */}
+      {/* Live availability feedback */}
       <div className="availability-card__status">
-        {activeMode === "NIGHTLY" && nightlyPickStart ? (
-          <Tag color="processing" style={{ margin: 0 }}>
-            Đang chọn từ {dayjs(nightlyPickStart).format("DD/MM")} — nhấn thêm 1 ngày để chọn ngày trả phòng
-          </Tag>
-        ) : activeMode === "HOURLY" && hourPickStart !== null ? (
-          <Tag color="processing" style={{ margin: 0 }}>
-            Đang chọn từ {String(hourPickStart).padStart(2, "0")}:00 — nhấn thêm 1 khung giờ để chọn giờ kết thúc
-          </Tag>
-        ) : !isRangeReady ? (
+        {!isRangeReady ? (
           <Text type="secondary">
             {activeMode === "HOURLY"
               ? `Hãy chọn ngày và khung giờ hợp lệ (tối thiểu ${minHours} giờ) để kiểm tra phòng trống.`

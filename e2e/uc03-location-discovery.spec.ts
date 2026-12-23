@@ -363,6 +363,15 @@ test("UC-03.2 & UC-03.3: renders uppercase video/owner/quantity/404, hourly & ni
 
   const slotButtons = page.locator("button.availability-card__slot-row:not(:disabled)");
   await expect(slotButtons.nth(4)).toBeVisible();
+  // Browsing months must not paint a day the guest did not pick
+  await page.getByRole("button", { name: "Tháng sau" }).click();
+  const monthAnchor = page.locator(
+    ".ant-picker-cell-selected .availability-card__cal-cell",
+  );
+  await expect(monthAnchor).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(monthAnchor).toHaveCSS("color", "rgb(9, 9, 11)");
+  await page.getByRole("button", { name: "Tháng trước" }).click();
+
   await slotButtons.nth(2).click();
   await slotButtons.nth(4).click();
 
