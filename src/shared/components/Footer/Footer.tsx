@@ -3,7 +3,6 @@ import { Col, Row } from "antd";
 import {
   EnvironmentOutlined,
   MailOutlined,
-  MessageOutlined,
   PhoneOutlined,
 } from "@ant-design/icons";
 import { NavLink } from "react-router-dom";
@@ -52,11 +51,6 @@ const footerColumns: FooterColumn[] = [
         label: "1900 6868",
         href: "tel:19006868",
         icon: <PhoneOutlined />,
-      },
-      {
-        label: "Chat trực tuyến",
-        to: ROUTER_PATH.CHAT,
-        icon: <MessageOutlined />,
       },
       {
         label: "Hà Nội, Việt Nam",
