@@ -281,8 +281,7 @@ export const PaymentQRCode = () => {
     handleCancelLeave,
   } = usePaymentLeaveGuard({
     enabled: isActiveQr,
-    bookingCode,
-    locationId: state?.locationId,
+    isClosedRef,
   });
 
   const holdDeadlineMs = checkout?.holdExpiresAt

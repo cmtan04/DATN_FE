@@ -57,3 +57,7 @@
   - Booking notices open the booking list filtered by code, an answered question its place, an owner application result the profile. The page is refreshed even when it is open already.
   - "Đánh giá có phản hồi" has no page: `be-datn` sends neither `bookingCode` nor `locationId` with it. Once it sends `locationId`, the link works with no change here.
   - Verified: lint/build `0`, unit `196/196`, mocked E2E (UC-01 to UC-07, smoke, not-found), live `uc02` `2/2` and `uc07` `6/6`, independent review `0` blockers.
+- [x] **Leaving the QR page from a notification** (`2026-12-24`, branch `fix/payment-leave-guard`)
+  - The leave warning only caught clicks on links, so a notification or the account menu left an open payment without asking. It now uses `useBlocker`, which covers every in-app navigation; the app moved to `createBrowserRouter` for it.
+  - Verified: lint/build `0`, unit `221/221`, mocked E2E `31/31`, live `uc04` `1/1` and `uc07` `5/6`, independent review `0` blockers. The failing `uc07` test ("keeps a waiting question private") fails on `develop` too: it expects an address without `#questions`.
+  - Known: Back out of a QR page opened directly by its address is not caught. A notification is marked as read even if the reader then stays.
