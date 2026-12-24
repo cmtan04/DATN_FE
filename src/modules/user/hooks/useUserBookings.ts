@@ -96,10 +96,11 @@ export const useUserBookings = (options?: UseUserBookingsOptions) => {
     data: serverData,
     isLoading,
     isFetching,
-    refetch,
   } = useQuery({
     queryKey: ["user-bookings", queryParams],
     queryFn: () => userApi.getUserBookings(queryParams),
+    // Bookings change on other pages, so opening this one never trusts the cache.
+    refetchOnMount: "always",
   });
 
   const bookings = (serverData?.data ?? []) as UserBookingItem[];
@@ -151,7 +152,6 @@ export const useUserBookings = (options?: UseUserBookingsOptions) => {
       }
       setCancelTarget(null);
       void queryClient.invalidateQueries({ queryKey: ["user-bookings"] });
-      void refetch();
     },
     onError: async (err: unknown, variables) => {
       const status = getHttpStatus(err);
@@ -160,7 +160,6 @@ export const useUserBookings = (options?: UseUserBookingsOptions) => {
           () => null,
         );
         void queryClient.invalidateQueries({ queryKey: ["user-bookings"] });
-        void refetch();
         if (reloaded?.status === BookingStatus.CANCELLED) {
           msgApi.warning(
             "Đơn đặt phòng đã được hủy. Hệ thống đang tự động đóng liên kết thanh toán PayOS.",
@@ -349,6 +348,5 @@ export const useUserBookings = (options?: UseUserBookingsOptions) => {
     openArrivalClaim: setArrivalClaimTarget,
     closeArrivalClaim,
     handleConfirmArrivalClaim,
-    refetch,
   };
 };

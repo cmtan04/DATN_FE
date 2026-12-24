@@ -14,6 +14,8 @@ const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       refetchOnWindowFocus: false,
+      // Going back to a page or filter seen a moment ago shows it as it was.
+      staleTime: 30_000,
     },
   },
 });

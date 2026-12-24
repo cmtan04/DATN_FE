@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { getAccessToken } from "@shared/services/auth.storage";
 import { AUTH_TOKEN_REFRESHED_EVENT } from "@shared/services/axiosClient";
@@ -9,6 +9,12 @@ import {
 } from "@shared/services/mock/mockConfig";
 import type { NotificationItem, NotificationList } from "../type";
 import { notificationsQueryKeys } from "./useNotifications";
+
+/**
+ * ponytail: a notice sent between the list and the stream of a page load shows
+ * up with the next load, notice or reconnect. Have the API replay it if needed.
+ */
+const JUST_LOADED_MS = 1_000;
 
 interface UseNotificationStreamParams {
   enabled: boolean;
@@ -21,6 +27,7 @@ export const useNotificationStream = ({
 }: UseNotificationStreamParams) => {
   const client = useQueryClient();
   const [tokenRevision, setTokenRevision] = useState(0);
+  const openedForRef = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     const handleTokenRefreshed = () => {
@@ -83,6 +90,15 @@ export const useNotificationStream = ({
     };
 
     eventSource.onopen = () => {
+      const isFirst = openedForRef.current !== userId;
+      openedForRef.current = userId;
+      const list = client.getQueryState(queryKey);
+      const hasJustLoaded =
+        list?.fetchStatus === "fetching" ||
+        (list?.status === "success" &&
+          Date.now() - list.dataUpdatedAt < JUST_LOADED_MS);
+      // A page load asks for the list and the stream together: once is enough.
+      if (isFirst && hasJustLoaded) return;
       void reconcile();
     };
 
@@ -103,6 +119,15 @@ export const useNotificationStream = ({
       const cached = client.getQueryData<NotificationList>(queryKey);
       if (cached?.items.some((item) => item.id === notification.id)) {
         return;
+      }
+
+      // What the notice is about changed, so other pages load again when opened.
+      void client.invalidateQueries({
+        predicate: ({ queryKey: [root] }) => root !== "notifications",
+        refetchType: "none",
+      });
+      if (notification.bookingCode) {
+        void client.invalidateQueries({ queryKey: ["user-bookings"] });
       }
 
       await client.cancelQueries(scope);

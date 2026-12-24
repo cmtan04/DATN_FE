@@ -6,6 +6,7 @@ export const LocationEndpoint = {
   GET_SERVICES: "/services",
   GET_RELATED_LOCATIONS: "/locations/:id/related",
   GET_AVAILABLE_ROOMS: "/booking/available-rooms",
+  GET_AVAILABLE_ROOMS_PREVIEW: "/booking/available-rooms/preview",
   CREATE_BOOKING: "/booking",
   CANCEL_BOOKING: "/booking/:id",
   GET_LOCATION_REVIEWS: (locationId: string | number) =>
