@@ -22,7 +22,11 @@ export const useBlockedSignIn = ({ form, onSignedIn, onFailed }: Options) => {
   const { signIn, isSigningIn } = useAuth();
   const [error, setError] = useState("");
   // In memory only: asking for unlocking needs the password again.
-  const [blocked, setBlocked] = useState<{ credentials: LoginRequest; lock: AccountLock }>();
+  const [blocked, setBlocked] = useState<{
+    credentials: LoginRequest;
+    lock: AccountLock;
+    isStillLocked: boolean;
+  }>();
   const wasBlocked = useRef(false);
 
   useEffect(() => {
@@ -42,9 +46,8 @@ export const useBlockedSignIn = ({ form, onSignedIn, onFailed }: Options) => {
     } catch (failure) {
       const lock = getAccountLock(failure);
       if (lock) {
-        if (blocked) message.info("Tài khoản vẫn đang bị khóa.");
         form.setFieldValue("password", undefined);
-        setBlocked({ credentials, lock });
+        setBlocked({ credentials, lock, isStillLocked: Boolean(blocked) });
         return;
       }
       if (!isUnanswered(failure)) setBlocked(undefined);
@@ -60,9 +63,16 @@ export const useBlockedSignIn = ({ form, onSignedIn, onFailed }: Options) => {
   const blockedProps: BlockedAccountProps | undefined = blocked && {
     ...blocked,
     isChecking: isSigningIn,
-    onAsk: () => setError(""),
+    onAsk: () => {
+      setError("");
+      setBlocked({ ...blocked, isStillLocked: false });
+    },
     onAsked: (unlockRequest) =>
-      setBlocked({ ...blocked, lock: { ...blocked.lock, unlockRequest } }),
+      setBlocked({
+        ...blocked,
+        lock: { ...blocked.lock, unlockRequest },
+        isStillLocked: false,
+      }),
     onCheck: () => void submit(blocked.credentials),
     onLeave: () => {
       setError("");
