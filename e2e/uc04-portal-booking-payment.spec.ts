@@ -132,6 +132,108 @@ test("UC-04.2: reload recovery on /payment/qr-code?bookingCode= uses paymentId S
   await expect(page.getByText("Chưa xác minh được thanh toán")).toBeVisible();
 });
 
+test("UC-04.2: a notification clicked on the QR page asks before leaving the payment", async ({
+  page,
+}) => {
+  const holdExpiresAt = new Date(Date.now() + 9 * 60 * 1000).toISOString();
+
+  await page.route("**/users/me", (r) => r.fulfill({ json: mockUser }));
+  await page.route("**/notifications/me**", (r) =>
+    r.fulfill({
+      json: {
+        items: [
+          {
+            id: 1,
+            userId: mockUser.id,
+            type: "BOOKING_CREATED",
+            title: "Đơn khác đã tạo",
+            message: "Đơn BK-OTHER",
+            bookingCode: "BK-OTHER",
+            isRead: true,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          },
+        ],
+        unreadCount: 0,
+      },
+    }),
+  );
+  await page.route("**/booking/me**", (r) =>
+    r.fulfill({
+      json: {
+        data: [
+          {
+            id: 11,
+            bookingCode: "BK-E2E-2",
+            bookingType: "NIGHTLY",
+            startDate: futureDate(5),
+            endDate: futureDate(7),
+            roomNumber: 1,
+            status: 0,
+            totalAmount: 2000000,
+            currency: "VND",
+            createdAt: new Date().toISOString(),
+            holdExpiresAt,
+            paymentStatus: 0,
+            depositAmount: 300000,
+            paidAt: null,
+            refundStatus: null,
+            refundAmount: null,
+            location: { id: 101, name: "Villa Test", price: 1000000, priceUnit: "đêm", area: 50, address: "HN", thumbnailUrl: "" },
+          },
+        ],
+        meta: { page: 1, limit: 20, total: 1, totalPages: 1 },
+        summary: { allCount: 1, pendingCount: 1, confirmedCount: 0, completedCount: 0, cancelledCount: 0 },
+      },
+    }),
+  );
+  await page.route("**/transactions/checkout", (r) =>
+    r.fulfill({
+      status: 201,
+      json: {
+        paymentId: 506,
+        orderCode: 909091,
+        depositAmount: 300000,
+        holdExpiresAt,
+        qrCode: "000201010212",
+        bankName: "VCB",
+        accountName: "STAYHUB",
+        accountNumber: "9988776655",
+        ammount: 300000,
+        description: "BK-E2E-2",
+      },
+    }),
+  );
+
+  await page.goto("/home");
+  await page.evaluate(() => {
+    localStorage.setItem("accessToken", "e2e-acc");
+    localStorage.setItem("refreshToken", "e2e-ref");
+  });
+  await page.goto("/user/bookings");
+  await page.getByRole("button", { name: "Thanh toán tiếp" }).click();
+  await expect(page.getByText("909091")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("909091")).toBeVisible();
+
+  const warning = page.getByRole("dialog", { name: "Rời khỏi trang thanh toán?" });
+
+  // Browser Back
+  await page.goBack();
+  await expect(warning).toBeVisible();
+  await warning.getByRole("button", { name: "Ở lại thanh toán" }).click();
+  await expect(warning).toBeHidden();
+  await expect(page).toHaveURL(/\/payment\/qr-code\?bookingCode=BK-E2E-2$/);
+
+  // Notification
+  await page.getByRole("button", { name: "Thông báo" }).click();
+  await page.getByRole("button", { name: /Đơn khác đã tạo/ }).click();
+  await expect(warning).toBeVisible();
+  await expect(page).toHaveURL(/\/payment\/qr-code/);
+  await warning.getByRole("button", { name: "Rời trang (giữ đơn)" }).click();
+  await expect(page).toHaveURL(/\/user\/bookings\?search=BK-OTHER$/);
+});
+
 test("UC-04.3–UC-04.5: /user/bookings shows status 0/1 filters, summary stats, resume payment CTA, unpaid cancel without bank fields, and paid refund tiers", async ({
   page,
 }) => {

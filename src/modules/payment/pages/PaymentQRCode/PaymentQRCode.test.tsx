@@ -1,7 +1,16 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import {
+  createMemoryRouter,
+  createRoutesFromElements,
+  Link,
+  Outlet,
+  Route,
+  RouterProvider,
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
 import { App as AntdApp } from "antd";
 import * as bookingHistory from "@shared/services/bookingHistory";
 import * as authStorage from "@shared/services/auth.storage";
@@ -22,20 +31,50 @@ vi.mock("../../hooks/usePaymentStream", () => ({
   },
 }));
 
-const renderPaymentRoute = (initialEntry: string) =>
+// Stands for the navigation bar: a notification navigates from a button, not from a link.
+const Layout = () => {
+  const navigate = useNavigate();
+  return (
+    <>
+      <button
+        onClick={() =>
+          navigate("/user/bookings?search=BK-2", { state: { openBooking: "BK-2" } })
+        }
+      >
+        Mở thông báo
+      </button>
+      <Link to="/locations">Địa điểm</Link>
+      <Outlet />
+    </>
+  );
+};
+
+const BookingsPage = () => {
+  const { search, state } = useLocation();
+  return <div>Bookings Page {search} {state?.openBooking}</div>;
+};
+
+const renderPaymentRoute = (...initialEntries: string[]) => {
+  const router = createMemoryRouter(
+    createRoutesFromElements(
+      <Route element={<Layout />}>
+        <Route path="/payment/qr-code" element={<PaymentQRCode />} />
+        <Route path="/checkout/:token" element={<PaymentCheckoutResult />} />
+        <Route path="/payment/checkout/:token" element={<PaymentCheckoutResult />} />
+        <Route path="/payment/cancelled" element={<div>Cancelled Page</div>} />
+        <Route path="/user/bookings" element={<BookingsPage />} />
+        <Route path="/locations" element={<div>Locations Page</div>} />
+      </Route>,
+    ),
+    { initialEntries },
+  );
   render(
     <AntdApp>
-      <MemoryRouter initialEntries={[initialEntry]}>
-        <Routes>
-          <Route path="/payment/qr-code" element={<PaymentQRCode />} />
-          <Route path="/payment/checkout/:token" element={<PaymentCheckoutResult />} />
-          <Route path="/payment/cancelled" element={<div>Cancelled Page</div>} />
-          <Route path="/user/bookings" element={<div>Bookings Page</div>} />
-          <Route path="/locations" element={<div>Locations Page</div>} />
-        </Routes>
-      </MemoryRouter>
+      <RouterProvider router={router} />
     </AntdApp>,
   );
+  return router;
+};
 
 describe("PaymentQRCode & PaymentCheckoutResult (UC-04.2 US2)", () => {
   beforeEach(() => {
@@ -232,5 +271,92 @@ describe("PaymentQRCode & PaymentCheckoutResult (UC-04.2 US2)", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText("Thanh toán thành công!")).not.toBeInTheDocument();
     expect(checkout).not.toHaveBeenCalled();
+  });
+});
+
+describe("Leaving the QR page while a payment is open", () => {
+  const WARNING = "Rời khỏi trang thanh toán?";
+
+  const openQr = async (...entries: string[]) => {
+    const holdExpiresAt = new Date(Date.now() + 8 * 60 * 1000).toISOString();
+    vi.spyOn(bookingHistory, "findBookingByExactCode").mockResolvedValue(null);
+    vi.spyOn(paymentApi, "createCheckout").mockResolvedValue({
+      paymentId: 555,
+      orderCode: 999888,
+      depositAmount: 150000,
+      holdExpiresAt,
+      qrCode: "000201010212",
+      bankName: "VCB",
+      accountName: "STAYHUB",
+      accountNumber: "1234567890",
+      ammount: 150000,
+      description: "BK-1",
+    });
+    const router = renderPaymentRoute(...entries, "/payment/qr-code?bookingCode=BK-1");
+    await screen.findByText("999888");
+    return router;
+  };
+
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    vi.spyOn(authStorage, "getAccessToken").mockReturnValue("valid-jwt");
+  });
+
+  it("warns when a notification navigates away, stays on request, then leaves to its booking", async () => {
+    const user = userEvent.setup();
+    await openQr();
+
+    await user.click(screen.getByRole("button", { name: "Mở thông báo" }));
+    expect(await screen.findByText(WARNING)).toBeInTheDocument();
+    expect(screen.queryByText(/Bookings Page/)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Ở lại thanh toán" }));
+    expect(screen.getByText("999888")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Mở thông báo" }));
+    await user.click(await screen.findByRole("button", { name: "Rời trang (giữ đơn)" }));
+    expect(await screen.findByText("Bookings Page ?search=BK-2 BK-2")).toBeInTheDocument();
+  });
+
+  it("warns on a link", async () => {
+    const user = userEvent.setup();
+    await openQr();
+
+    await user.click(screen.getByRole("link", { name: "Địa điểm" }));
+    await user.click(await screen.findByRole("button", { name: "Rời trang (giữ đơn)" }));
+    expect(await screen.findByText("Locations Page")).toBeInTheDocument();
+  });
+
+  it("warns on Back and leaves to the booking list, not to the booking form", async () => {
+    const user = userEvent.setup();
+    const router = await openQr("/locations");
+
+    await act(() => router.navigate(-1));
+    await user.click(await screen.findByRole("button", { name: "Rời trang (giữ đơn)" }));
+    expect(await screen.findByText(/Bookings Page/)).toBeInTheDocument();
+  });
+
+  it("does not warn when the payment succeeds", async () => {
+    const router = await openQr();
+
+    act(() =>
+      lastStreamProps?.onStatusChange?.({
+        paymentId: 555,
+        bookingId: 1,
+        paymentStatus: bookingHistory.PAYMENT_STATUS_CODE.PAID,
+        bookingStatus: 2,
+      }),
+    );
+    await waitFor(() => expect(router.state.location.pathname).toMatch(/checkout\/success$/));
+    expect(screen.queryByText(WARNING)).not.toBeInTheDocument();
+  });
+
+  it("does not warn once the session is gone", async () => {
+    const user = userEvent.setup();
+    await openQr();
+    vi.mocked(authStorage.getAccessToken).mockReturnValue(null);
+
+    await user.click(screen.getByRole("button", { name: "Mở thông báo" }));
+    expect(await screen.findByText(/Bookings Page/)).toBeInTheDocument();
   });
 });

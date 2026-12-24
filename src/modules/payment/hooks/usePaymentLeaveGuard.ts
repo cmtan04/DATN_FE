@@ -1,101 +1,55 @@
-import { useEffect, useState, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useCallback, useRef, type RefObject } from "react";
+import { useBlocker, useNavigate } from "react-router-dom";
 import { ROUTER_PATH } from "@app/router/routes";
-
-const toAbsolutePath = (path: string) =>
-  path.startsWith("/") ? path : `/${path}`;
+import { getAccessToken } from "@shared/services/auth.storage";
 
 interface UsePaymentLeaveGuardProps {
   enabled: boolean;
-  bookingCode?: string;
-  locationId?: string | number;
+  /** Set right before the page itself navigates away, when the payment is over. */
+  isClosedRef: RefObject<boolean>;
 }
 
+/** Asks before any in-app navigation (link, button, Back) leaves an open payment. */
 export const usePaymentLeaveGuard = ({
   enabled,
+  isClosedRef,
 }: UsePaymentLeaveGuardProps) => {
   const navigate = useNavigate();
+  const isBackRef = useRef(false);
+  const isLeavingRef = useRef(false);
 
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [pendingTarget, setPendingTarget] = useState<string | null>(null);
-
-  // 1. Browser Back / Forward guard using popstate (preserves hold on leave)
-  useEffect(() => {
-    if (!enabled) return;
-
-    window.history.pushState({ isPaymentGuard: true }, "", window.location.href);
-
-    const handlePopState = () => {
-      window.history.pushState({ isPaymentGuard: true }, "", window.location.href);
-      setPendingTarget("BACK");
-      setIsModalOpen(true);
-    };
-
-    window.addEventListener("popstate", handlePopState);
-    return () => {
-      window.removeEventListener("popstate", handlePopState);
-    };
-  }, [enabled]);
-
-  // 2. Document link click interception for in-app navigation
-  useEffect(() => {
-    if (!enabled) return;
-
-    const handleDocumentClick = (event: MouseEvent) => {
-      const target = (event.target as HTMLElement).closest("a");
-      if (!target) return;
-
-      const targetAttr = target.getAttribute("target");
-      if (targetAttr === "_blank") return;
-
-      const href = target.getAttribute("href");
-      if (!href || href.startsWith("#") || href.startsWith("javascript:")) return;
-
-      try {
-        const url = new URL(href, window.location.origin);
-        if (
-          url.origin === window.location.origin &&
-          (url.pathname !== window.location.pathname ||
-            url.search !== window.location.search)
-        ) {
-          event.preventDefault();
-          event.stopPropagation();
-          const targetPath = `${url.pathname}${url.search}${url.hash}`;
-          setPendingTarget(targetPath);
-          setIsModalOpen(true);
-        }
-      } catch {
-        // Ignored
-      }
-    };
-
-    document.addEventListener("click", handleDocumentClick, true);
-    return () => {
-      document.removeEventListener("click", handleDocumentClick, true);
-    };
-  }, [enabled]);
+  const blocker = useBlocker(({ currentLocation, nextLocation, historyAction }) => {
+    const shouldBlock =
+      enabled &&
+      !isClosedRef.current &&
+      !isLeavingRef.current &&
+      // Signing out or an expired session must be able to leave.
+      Boolean(getAccessToken()) &&
+      (currentLocation.pathname !== nextLocation.pathname ||
+        currentLocation.search !== nextLocation.search);
+    if (shouldBlock) isBackRef.current = historyAction === "POP";
+    return shouldBlock;
+  });
 
   // Leave page while keeping booking hold alive until holdExpiresAt
   const handleConfirmLeave = useCallback(() => {
-    const target = pendingTarget;
-    setIsModalOpen(false);
-    setPendingTarget(null);
-
-    if (target === "BACK" || !target) {
-      navigate(toAbsolutePath(ROUTER_PATH.USER_BOOKINGS));
-    } else {
-      navigate(target);
+    if (blocker.state !== "blocked") return;
+    if (!isBackRef.current) {
+      blocker.proceed();
+      return;
     }
-  }, [navigate, pendingTarget]);
+    // Back would reopen the booking form of a room that is already held.
+    isLeavingRef.current = true;
+    blocker.reset();
+    navigate(ROUTER_PATH.USER_BOOKINGS);
+  }, [blocker, navigate]);
 
   const handleCancelLeave = useCallback(() => {
-    setIsModalOpen(false);
-    setPendingTarget(null);
-  }, []);
+    if (blocker.state === "blocked") blocker.reset();
+  }, [blocker]);
 
   return {
-    isModalOpen,
-    isCancellingLeave: false,
+    isModalOpen: blocker.state === "blocked",
     handleConfirmLeave,
     handleCancelLeave,
   };
