@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import dayjs from "dayjs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -30,6 +30,21 @@ const sampleLocation: LocationDetail = {
   services: [],
 };
 
+type PreviewParams = Parameters<typeof locationApi.getAvailableRoomsPreview>[0];
+
+/** Answers the preview with the rooms free in each window, by its start. */
+const mockPreview = (roomsAt: (start: dayjs.Dayjs, params: PreviewParams) => number) =>
+  vi
+    .spyOn(locationApi, "getAvailableRoomsPreview")
+    .mockImplementation(async (params) =>
+      Array.from({ length: params.count }, (_, index) =>
+        roomsAt(
+          dayjs(params.from).add(index, params.bookingType === "HOURLY" ? "hour" : "day"),
+          params,
+        ),
+      ),
+    );
+
 const renderCalendar = (location = sampleLocation) => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -45,7 +60,7 @@ describe("LocationAvailabilityCalendar multi-day & multi-hour selection", () => 
   beforeEach(() => {
     vi.restoreAllMocks();
     useBookingStore.getState().resetBooking();
-    vi.spyOn(locationApi, "getAvailableRooms").mockResolvedValue(3);
+    mockPreview(() => 3);
     vi.spyOn(locationApi, "getAvailableRoomsDetail").mockResolvedValue({
       availableRooms: 3,
       bookingType: "NIGHTLY",
@@ -118,11 +133,35 @@ describe("LocationAvailabilityCalendar multi-day & multi-hour selection", () => 
   const cell = (container: HTMLElement, d: dayjs.Dayjs) =>
     container.querySelector(`td[title="${iso(d)}"] .availability-card__cal-cell`);
   const mockFullNights = (...days: dayjs.Dayjs[]) =>
-    vi
-      .spyOn(locationApi, "getAvailableRooms")
-      .mockImplementation(async ({ startDate }) =>
-        days.some((d) => iso(d) === startDate) ? 0 : 3,
-      );
+    mockPreview((start) => (days.some((d) => iso(d) === iso(start)) ? 0 : 3));
+
+  it("asks for all nights at once, and for all hours at once", async () => {
+    const preview = mockPreview(() => 3);
+    renderCalendar();
+    await within(await row(dayjs().add(1, "day"))).findByText("Còn 3 phòng");
+    expect(preview).toHaveBeenCalledTimes(1);
+    expect(preview).toHaveBeenCalledWith({
+      locationId: 33,
+      bookingType: "NIGHTLY",
+      from: iso(dayjs()),
+      count: 14,
+    });
+
+    const tomorrow = dayjs().add(1, "day").hour(9).startOf("hour");
+    act(() => {
+      useBookingStore.getState().setBookingType("HOURLY");
+      useBookingStore
+        .getState()
+        .setHourlyRange(tomorrow.toISOString(), tomorrow.add(2, "hour").toISOString());
+    });
+    await screen.findByRole("button", { name: /22:00 - 23:00/ });
+    await waitFor(() => expect(preview).toHaveBeenCalledTimes(2));
+    expect(preview.mock.calls[1][0]).toMatchObject({
+      bookingType: "HOURLY",
+      count: 15,
+      hours: 2,
+    });
+  });
 
   it("starts the list today and only marks the saved range", async () => {
     const start = dayjs().add(2, "day");
@@ -176,14 +215,14 @@ describe("LocationAvailabilityCalendar multi-day & multi-hour selection", () => 
   it("shows a retry state instead of sold out when loading fails", async () => {
     const day = dayjs().add(1, "day");
     const spy = vi
-      .spyOn(locationApi, "getAvailableRooms")
+      .spyOn(locationApi, "getAvailableRoomsPreview")
       .mockRejectedValue(new Error("network"));
     renderCalendar();
     const user = userEvent.setup();
 
     expect(within(await row(day)).queryByText("Hết phòng")).toBeNull();
     expect(await within(await row(day)).findByText(/Thử lại/)).toBeInTheDocument();
-    spy.mockResolvedValue(3);
+    spy.mockResolvedValue(Array(14).fill(3));
     await user.click(await row(day));
     expect(await within(await row(day)).findByText("Còn 3 phòng")).toBeInTheDocument();
     expect(useBookingStore.getState().startDate).toBeNull();
@@ -220,13 +259,10 @@ describe("LocationAvailabilityCalendar multi-day & multi-hour selection", () => 
 
   it("previews hours with windows as long as the shortest stay", async () => {
     // As the API does: refuse short windows. Only 09:00-11:00 is free.
-    vi.spyOn(locationApi, "getAvailableRooms").mockImplementation(
-      async ({ startTime, endTime }) => {
-        if (dayjs(endTime).diff(dayjs(startTime), "hour") < 2)
-          throw new Error("400");
-        return dayjs(startTime).hour() === 9 ? 3 : 0;
-      },
-    );
+    mockPreview((start, { hours = 1 }) => {
+      if (hours < 2) throw new Error("400");
+      return start.hour() === 9 ? 3 : 0;
+    });
     useBookingStore.getState().setBookingType("HOURLY");
     const tomorrow = dayjs().add(1, "day").hour(9).startOf("hour");
     useBookingStore
@@ -253,13 +289,31 @@ describe("LocationAvailabilityCalendar multi-day & multi-hour selection", () => 
     expect(screen.queryByText(/Không tải được/)).toBeNull();
   });
 
+  it("loads only the new days, and keeps the first ones when that fails", async () => {
+    const full = dayjs().add(3, "day");
+    const preview = mockFullNights(full);
+    renderCalendar();
+    const user = userEvent.setup();
+    expect(await within(await row(full)).findByText("Hết phòng")).toBeInTheDocument();
+
+    preview.mockRejectedValue(new Error("network"));
+    await user.click(screen.getByRole("button", { name: "Xem thêm 14 ngày" }));
+    const later = dayjs().add(15, "day");
+    expect(await within(await row(later)).findByText(/Thử lại/)).toBeInTheDocument();
+    expect(preview.mock.lastCall?.[0]).toMatchObject({
+      from: iso(dayjs().add(14, "day")),
+      count: 14,
+    });
+    expect(within(await row(full)).getByText("Hết phòng")).toBeInTheDocument();
+  });
+
   it("offers hours only for an hourly-only place", () => {
     renderCalendar({ ...sampleLocation, price: 200000, nightlyPrice: null });
     expect(screen.getByText("Ngày thuê")).toBeInTheDocument();
     expect(screen.queryByText("Thuê theo đêm")).toBeNull();
     expect(
       vi
-        .mocked(locationApi.getAvailableRooms)
+        .mocked(locationApi.getAvailableRoomsPreview)
         .mock.calls.some(([params]) => params.bookingType === "NIGHTLY"),
     ).toBe(false);
   });

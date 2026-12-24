@@ -49,6 +49,10 @@ test("renders breakdown, filters by star, shows repliedAt, and reports review", 
   await page.route("**/booking/available-rooms**", async (route) => {
     await route.fulfill({ json: { availableRooms: 2 } });
   });
+  await page.route("**/booking/available-rooms/preview**", (route) => {
+    const count = Number(new URL(route.request().url()).searchParams.get("count"));
+    return route.fulfill({ json: { availableRooms: Array(count).fill(2) } });
+  });
   await page.route("**/booking/me**", async (route) => {
     await route.fulfill({ json: { data: [], meta: { total: 0, page: 1, limit: 50, totalPages: 0 }, summary: { allCount: 0, confirmedCount: 0, completedCount: 0, cancelledCount: 0 } } });
   });

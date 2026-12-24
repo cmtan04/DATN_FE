@@ -61,3 +61,8 @@
   - The leave warning only caught clicks on links, so a notification or the account menu left an open payment without asking. It now uses `useBlocker`, which covers every in-app navigation; the app moved to `createBrowserRouter` for it.
   - Verified: lint/build `0`, unit `221/221`, mocked E2E `31/31`, live `uc04` `1/1` and `uc07` `5/6`, independent review `0` blockers. The failing `uc07` test ("keeps a waiting question private") fails on `develop` too: it expects an address without `#questions`.
   - Known: Back out of a QR page opened directly by its address is not caught. A notification is marked as read even if the reader then stays.
+- [x] **Fewer API calls** (`2026-12-24`, branch `fix/fewer-api-calls`; needs `be-datn` branch `fix/availability-preview`, release that first)
+  - A place asked for free rooms 14 times (once per night); it now asks once through `GET /booking/available-rooms/preview`.
+  - Every page loaded the notifications twice; now once. Cancelling a booking loaded the list twice; now once. Filters and pages seen in the last 30 seconds are not loaded again.
+  - Verified: lint/build `0`, unit `228/228`, mocked E2E `31/31`, live `uc02` `2/2`, `uc03` `1/1`, `uc04` `1/1`, `uc05` `2/2`, `uc07` `5/6` (same test as above, it fails on `develop` too), `uc06` `0/1` (it expects the old message without accents). Independent review: 2 blockers (old hearts, a missed notice); hearts fixed, the notice gap cut from 5 seconds to 1 and only on a page load. The fixes were not reviewed again.
+  - Known: a notice sent in the moment between loading the list and opening the stream shows up with the next notice, reconnect or page load.

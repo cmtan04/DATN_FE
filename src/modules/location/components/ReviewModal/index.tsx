@@ -60,6 +60,12 @@ export const ReviewModal = ({
     mutationFn: createLocationReview,
     onSuccess: async (_data, variables) => {
       message.success("Gửi đánh giá địa điểm thành công");
+      // Cards elsewhere show the average rating; they load when opened.
+      void queryClient.invalidateQueries({
+        predicate: ({ queryKey: [root] }) =>
+          ["locations", "home", "map"].includes(String(root)),
+        refetchType: "none",
+      });
       await Promise.all([
         queryClient.invalidateQueries({
           queryKey: ["locations", "reviews", locationId],

@@ -34,24 +34,37 @@ const typeLabels = new Map<string, string>([
   ["OWNER_APPLICATION_DECIDED", "Kết quả hồ sơ"],
 ]);
 
-/** The page a notification is about, if it has one, and what the reader finds there. */
+/** The page a notification is about, if it has one, the data it changed, and what the reader finds there. */
 const targetOf = ({ type, bookingCode, locationId }: NotificationItem) => {
   if (bookingCode)
     return {
       to: `${ROUTER_PATH.USER_BOOKINGS}?search=${encodeURIComponent(bookingCode)}`,
       state: { openBooking: bookingCode },
+      queryKey: ["user-bookings"],
       action: "Xem đơn đặt phòng",
     };
   if (locationId) {
     const to = `${ROUTER_PATH.LOCATIONS}/${locationId}`;
     if (type === "QUESTION_ANSWERED")
-      return { to: `${to}#questions`, action: "Xem câu trả lời" };
+      return {
+        to: `${to}#questions`,
+        queryKey: ["locations", "questions"],
+        action: "Xem câu trả lời",
+      };
     if (type === "REVIEW_REPLIED")
-      return { to: `${to}#reviews`, action: "Xem phản hồi" };
-    return { to, action: "Xem địa điểm" };
+      return {
+        to: `${to}#reviews`,
+        queryKey: ["locations", "reviews"],
+        action: "Xem phản hồi",
+      };
+    return { to, queryKey: ["locations", "detail"], action: "Xem địa điểm" };
   }
   if (type === "OWNER_APPLICATION_DECIDED")
-    return { to: ROUTER_PATH.USER_PROFILE, action: "Xem hồ sơ" };
+    return {
+      to: ROUTER_PATH.USER_PROFILE,
+      queryKey: ["auth", "current-user"],
+      action: "Xem hồ sơ",
+    };
 };
 
 interface NavNotificationsProps {
@@ -79,9 +92,7 @@ export function NavNotifications({ isAuthenticated, userId }: NavNotificationsPr
     if (target) {
       setIsOpen(false);
       // The page may be open already, or cached from before the notification.
-      void client.invalidateQueries({
-        predicate: ({ queryKey }) => queryKey[0] !== "notifications",
-      });
+      void client.invalidateQueries({ queryKey: target.queryKey });
       navigate(target.to, { state: target.state });
     }
 

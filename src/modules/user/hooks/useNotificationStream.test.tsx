@@ -60,10 +60,12 @@ describe("useNotificationStream (UC-02.3)", () => {
     vi.spyOn(authStorage, "getAccessToken").mockReturnValue("tok-1");
     const client = new QueryClient();
     const key = notificationsQueryKeys.me(10);
-    client.setQueryData<NotificationList>(key, {
-      items: [notice(1, 10, "2026-12-18T09:00:00.000Z")],
-      unreadCount: 1,
-    });
+    // Loaded a while ago, so opening the stream has to catch up.
+    client.setQueryData<NotificationList>(
+      key,
+      { items: [notice(1, 10, "2026-12-18T09:00:00.000Z")], unreadCount: 1 },
+      { updatedAt: Date.now() - 2_000 },
+    );
     const cancelSpy = vi.spyOn(client, "cancelQueries");
     const invalidateSpy = vi.spyOn(client, "invalidateQueries");
 
@@ -98,6 +100,73 @@ describe("useNotificationStream (UC-02.3)", () => {
     const data = client.getQueryData<NotificationList>(key);
     expect(data?.items.map((item) => item.id)).toEqual([2, 1]);
     expect(data?.unreadCount).toBe(2);
+  });
+
+  it("skips the first catch-up when the list has just loaded", async () => {
+    vi.spyOn(authStorage, "getAccessToken").mockReturnValue("tok-1");
+    const client = new QueryClient();
+    client.setQueryData<NotificationList>(notificationsQueryKeys.me(10), {
+      items: [],
+      unreadCount: 0,
+    });
+    const invalidateSpy = vi.spyOn(client, "invalidateQueries");
+    renderHook(() => useNotificationStream({ enabled: true, userId: 10 }), {
+      wrapper: createWrapper(client),
+    });
+    await act(async () => MockEventSource.instances[0].onopen?.());
+    expect(invalidateSpy).not.toHaveBeenCalled();
+  });
+
+  it("catches up after a reconnect and after a new token, however fresh the list", async () => {
+    vi.spyOn(authStorage, "getAccessToken").mockReturnValue("tok-1");
+    const client = new QueryClient();
+    const key = notificationsQueryKeys.me(10);
+    let finish: (list: NotificationList) => void = () => {};
+    const loading = client.fetchQuery<NotificationList>({
+      queryKey: key,
+      queryFn: () => new Promise((resolve) => (finish = resolve)),
+    });
+    const invalidateSpy = vi.spyOn(client, "invalidateQueries");
+    renderHook(() => useNotificationStream({ enabled: true, userId: 10 }), {
+      wrapper: createWrapper(client),
+    });
+    await act(async () => MockEventSource.instances[0].onopen?.());
+    expect(invalidateSpy).not.toHaveBeenCalled();
+    await act(async () => {
+      finish({ items: [], unreadCount: 0 });
+      await loading;
+    });
+
+    await act(async () => MockEventSource.instances[0].onopen?.());
+    expect(invalidateSpy).toHaveBeenCalledTimes(1);
+
+    // A new token means a new stream; the gap between the two has to be read.
+    act(() => {
+      window.dispatchEvent(new Event(AUTH_TOKEN_REFRESHED_EVENT));
+    });
+    await act(async () => MockEventSource.instances[1].onopen?.());
+    expect(invalidateSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it("marks other pages as old when a notice arrives, and reloads the notices", async () => {
+    vi.spyOn(authStorage, "getAccessToken").mockReturnValue("tok-1");
+    const client = new QueryClient();
+    const key = notificationsQueryKeys.me(10);
+    const others = [["user-bookings", { page: 1 }], ["locations", "questions", 1]];
+    for (const other of others) client.setQueryData(other, {});
+    client.setQueryData<NotificationList>(key, { items: [], unreadCount: 0 });
+    renderHook(() => useNotificationStream({ enabled: true, userId: 10 }), {
+      wrapper: createWrapper(client),
+    });
+    await act(async () => {
+      await MockEventSource.instances[0].onmessage?.({
+        data: JSON.stringify({ ...notice(5), bookingCode: "BK-5" }),
+      } as MessageEvent<string>);
+    });
+    for (const queryKey of [...others, key]) {
+      expect(client.getQueryState(queryKey)?.isInvalidated).toBe(true);
+    }
+    expect(client.getQueryData<NotificationList>(key)?.unreadCount).toBe(1);
   });
 
   it("resyncs once on terminal CLOSED error, reconnects on token refresh, and closes on cleanup", async () => {

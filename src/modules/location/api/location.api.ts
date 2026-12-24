@@ -6,6 +6,7 @@ import {
   toLocationQueryParams,
 } from "@shared/api/locationCatalog.api";
 import type {
+  BookingType,
   GetLocationsResponse,
   LocationDetail,
   LocationQueryFilter,
@@ -81,11 +82,20 @@ export const getAvailableRoomsDetail = async (
   return response.data;
 };
 
-export const getAvailableRooms = async (
-  params: GetAvailableRoomsRequest,
-): Promise<number> => {
-  const detail = await getAvailableRoomsDetail(params);
-  return detail.availableRooms;
+/** Rooms free on each of `count` nights or hours from `from`, in order. */
+export const getAvailableRoomsPreview = async (params: {
+  locationId: number;
+  bookingType: BookingType;
+  from: string;
+  count: number;
+  /** HOURLY only: length of each window, at least the shortest stay. */
+  hours?: number;
+}): Promise<number[]> => {
+  const response = await axiosClient.get<{ availableRooms: number[] }>(
+    LocationEndpoint.GET_AVAILABLE_ROOMS_PREVIEW,
+    { params },
+  );
+  return response.data.availableRooms;
 };
 
 export const createBooking = async (

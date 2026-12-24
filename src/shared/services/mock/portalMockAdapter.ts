@@ -408,6 +408,17 @@ export const portalMockAdapter: AxiosAdapter = async (config) => {
   }
 
   // --- AVAILABILITY & BOOKING ---
+  if (path === "/booking/available-rooms/preview" && method === "get") {
+    const loc = MOCK_LOCATIONS.find(
+      (l) => l.id === Number(params.get("locationId")),
+    );
+    return makeResponse(config, {
+      availableRooms: Array(Number(params.get("count"))).fill(
+        Math.max(1, (loc?.quantity ?? 4) - 1),
+      ),
+    });
+  }
+
   if (path === "/booking/available-rooms" && method === "get") {
     const locId = Number(params.get("locationId") || 1);
     const loc = MOCK_LOCATIONS.find((l) => l.id === locId);

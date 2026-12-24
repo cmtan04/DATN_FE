@@ -96,6 +96,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     void queryClient.invalidateQueries({
       queryKey: LOCATION_QUERY_KEYS.all,
     });
+    void queryClient.invalidateQueries({ queryKey: ["map"] });
   }, [queryClient]);
 
   const clearSessionState = useCallback(() => {
