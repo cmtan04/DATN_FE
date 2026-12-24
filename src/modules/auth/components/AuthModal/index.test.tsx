@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
@@ -110,5 +110,49 @@ describe("AuthModal parity and token fallback removal", () => {
       expect(screen.getByText("Mật khẩu xác nhận không khớp.")).toBeInTheDocument();
     });
     expect(signUpSpy).not.toHaveBeenCalled();
+  });
+
+  it("shows the lock in place of the sign-in form, and forgets it when closed", async () => {
+    const user = userEvent.setup();
+    const signIn = vi.spyOn(authApi, "signIn").mockRejectedValue(
+      Object.assign(new Error("refused"), {
+        isAxiosError: true,
+        response: {
+          status: 401,
+          data: {
+            code: "AUTH_ACCOUNT_BLOCKED",
+            message: "Tài khoản đã bị khóa",
+            lock: { reason: "Đăng nội dung sai", lockedAt: null, unlockRequest: null },
+          },
+        },
+      }),
+    );
+    useAuthModalStore.getState().openAuthModal("signin", "u@example.com");
+    renderAuthModal();
+    await user.type(screen.getByLabelText("Mật khẩu"), "Secret123");
+    await user.click(screen.getByRole("button", { name: "Đăng nhập" }));
+
+    expect(await screen.findByText(/Đăng nội dung sai/)).toBeInTheDocument();
+    expect(screen.queryByLabelText("Mật khẩu")).toBeNull();
+    expect(screen.queryByText("Chào mừng trở lại")).toBeNull();
+    expect(screen.queryByText("Tài khoản đã bị khóa")).toBeNull();
+
+    act(() => useAuthModalStore.getState().closeAuthModal());
+    act(() => useAuthModalStore.getState().openAuthModal("signin"));
+    expect(await screen.findByLabelText("Mật khẩu")).toHaveValue("");
+    expect(screen.queryByText(/Đăng nội dung sai/)).toBeNull();
+
+    // Unlocked since: checking again signs in and closes the dialog.
+    await user.type(screen.getByLabelText("Email"), "u@example.com");
+    await user.type(screen.getByLabelText("Mật khẩu"), "Secret123");
+    await user.click(screen.getByRole("button", { name: "Đăng nhập" }));
+    await screen.findByText(/Đăng nội dung sai/);
+    signIn.mockResolvedValue({
+      accessToken: "a",
+      refreshToken: "r",
+      user: { id: 2, email: "u@example.com", userRole: 2 } as never,
+    });
+    await user.click(screen.getByRole("button", { name: /Kiểm tra lại/ }));
+    await waitFor(() => expect(useAuthModalStore.getState().mode).toBeNull());
   });
 });

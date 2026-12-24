@@ -155,6 +155,8 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         throw error;
       }
     },
+    // Its variables hold the password.
+    gcTime: 0,
     onMutate: () => setAuthError(""),
     onSuccess: handleAuthSuccess,
     onError: (error) => {
@@ -180,7 +182,8 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   });
 
   const signIn = useCallback(
-    (values: LoginRequest) => signInMutation.mutateAsync(values),
+    (values: LoginRequest) =>
+      signInMutation.mutateAsync(values).finally(() => signInMutation.reset()),
     [signInMutation],
   );
 

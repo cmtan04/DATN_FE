@@ -26,6 +26,16 @@ describe("portalMockAdapter", () => {
     expect((await callMock("get", "/notifications/me")).data.unreadCount).toBe(0);
   });
 
+  it("lets the locked sample account ask for unlocking once", async () => {
+    const account = { email: "locked@stayhub.vn", password: "Pass1234" };
+    const lock = () => callMock("post", "/auth/sign-in", account).catch((e) => e.response.data.lock);
+    expect(await lock()).toMatchObject({ unlockRequest: null });
+    const ask = () => callMock("post", "/auth/unlock-requests", { ...account, message: "Xin mở" });
+    expect((await ask()).status).toBe(201);
+    expect(await lock()).toMatchObject({ unlockRequest: { status: "PENDING", message: "Xin mở" } });
+    await expect(ask()).rejects.toMatchObject({ response: { status: 409 } });
+  });
+
   it("returns filtered locations and toggles favourite", async () => {
     const res = await callMock("get", "/locations", undefined, { keyword: "Hà Nội" });
     expect(res.status).toBe(200);

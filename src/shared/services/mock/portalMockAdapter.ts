@@ -19,6 +19,7 @@ import {
   type MockReview,
   type MockUserProfile,
 } from "./fixtures";
+import type { UnlockRequest } from "@modules/auth/types";
 import type { LocationDetail, LocationListItem } from "@shared/types/location";
 
 const STORAGE_KEY = "stayhub-fe-mock-state-v1";
@@ -32,7 +33,12 @@ interface MockState {
   reports: Array<{ id: number; reviewId: number; reason: string; note?: string; createdAt: string }>;
   notifications: MockNotification[];
   currentUser: MockUserProfile | null;
+  /** Of the locked sample account. */
+  unlockRequest?: UnlockRequest;
 }
+
+/** Signing in with this email shows the locked state. */
+const LOCKED_EMAIL = "locked@stayhub.vn";
 
 const createInitialState = (): MockState => ({
   favourites: MOCK_LOCATIONS.filter((l) => l.isFavourite).map((l) => l.id),
@@ -177,9 +183,10 @@ const makeError = (
   config: InternalAxiosRequestConfig,
   status: number,
   message: string,
+  extra: object = {},
 ) =>
   new AxiosError(message, "ERR_BAD_REQUEST", config, undefined, {
-    data: { message, statusCode: status },
+    data: { message, statusCode: status, ...extra },
     status,
     statusText: message,
     headers: {},
@@ -224,6 +231,16 @@ export const portalMockAdapter: AxiosAdapter = async (config) => {
     if (email.includes("admin")) {
       throw makeError(config, 403, "Tài khoản Admin không được đăng nhập cổng Khách hàng.");
     }
+    if (email === LOCKED_EMAIL) {
+      throw makeError(config, 401, "Tài khoản đã bị khóa", {
+        code: "AUTH_ACCOUNT_BLOCKED",
+        lock: {
+          reason: "Tài khoản mẫu để xem màn bị khóa",
+          lockedAt: "2026-12-23T03:00:00.000Z",
+          unlockRequest: state.unlockRequest ?? null,
+        },
+      });
+    }
     const user = MOCK_USERS[email] ?? MOCK_USERS["customer@stayhub.vn"];
     state.currentUser = user;
     writeState(state);
@@ -232,6 +249,25 @@ export const portalMockAdapter: AxiosAdapter = async (config) => {
       refreshToken: `mock-refresh-token-${user.id}`,
       user,
     });
+  }
+
+  if (method === "post" && path === "/auth/unlock-requests") {
+    if (String(body.email).toLowerCase() !== LOCKED_EMAIL) {
+      throw makeError(config, 409, "Tài khoản này không bị khóa");
+    }
+    if (state.unlockRequest) {
+      throw makeError(config, 409, "Bạn đã gửi yêu cầu mở khóa. Vui lòng đợi Quản trị viên xử lý.");
+    }
+    state.unlockRequest = {
+      id: 1,
+      message: String(body.message),
+      status: "PENDING",
+      rejectReason: null,
+      createdAt: new Date().toISOString(),
+      decidedAt: null,
+    };
+    writeState(state);
+    return makeResponse(config, state.unlockRequest, 201);
   }
 
   if (method === "post" && (path === "/auth/sign-up" || path === "/auth/owner-register")) {
