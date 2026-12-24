@@ -12,6 +12,8 @@ const timeOf = (value: string) => dayjs(value).format("DD/MM/YYYY HH:mm");
 export interface BlockedAccountProps {
   credentials: LoginRequest;
   lock: AccountLock;
+  /** The last check found it locked again. */
+  isStillLocked: boolean;
   /** Signing in again, which is the only way to learn the present state. */
   isChecking: boolean;
   onAsk: () => void;
@@ -24,6 +26,7 @@ export interface BlockedAccountProps {
 export const BlockedAccount = ({
   credentials,
   lock,
+  isStillLocked,
   isChecking,
   onAsk,
   onAsked,
@@ -72,7 +75,12 @@ export const BlockedAccount = ({
       aria-label="Tài khoản bị khóa"
       className="blocked-account"
     >
-      <Text className="blocked-account__hint">{credentials.email}</Text>
+      <div>
+        <Text className="blocked-account__hint">{credentials.email}</Text>
+        <div role="status">
+          {isStillLocked && !isChecking && "Tài khoản vẫn đang bị khóa."}
+        </div>
+      </div>
       {error && <Alert type="error" showIcon title={error} />}
       <Alert
         type="error"
@@ -119,6 +127,7 @@ export const BlockedAccount = ({
           >
             <Form.Item
               name="message"
+              preserve={false}
               label="Lời nhắn cho quản trị viên"
               rules={[{ required: true, whitespace: true, message: "Vui lòng nhập lời nhắn." }]}
             >

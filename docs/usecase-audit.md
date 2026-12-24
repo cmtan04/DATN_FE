@@ -37,6 +37,7 @@ Standalone routes (`/signin`, `/signup`, `/forgot-password`, `/register-owner`, 
 ### `UC-01.1`: Đăng nhập
 - **Status**: `[PASS]`
 - **Verification (`2026-12-21`)**: Added `aria-label="Đăng nhập"` on `SignIn` submit button (`src/modules/auth/pages/signIn/index.tsx:150`). `signIn/index.test.tsx`, mocked `e2e/uc01-account.spec.ts`, and live `e2e/uc01-live-fullstack.spec.ts` passed.
+- **Update (`2026-12-24`, spec `009-account-unlock-request`)**: a locked account sees the reason and can ask for unlocking. Verified by unit, mocked and live `e2e/uc01-account-unlock*.spec.ts`.
 - **Gap Ref**: Resolved (`FE-02`).
 
 ### `UC-01.2`: Đăng xuất

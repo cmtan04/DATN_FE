@@ -142,16 +142,30 @@ describe("AuthModal parity and token fallback removal", () => {
     expect(await screen.findByLabelText("Mật khẩu")).toHaveValue("");
     expect(screen.queryByText(/Đăng nội dung sai/)).toBeNull();
 
-    // Unlocked since: checking again signs in and closes the dialog.
     await user.type(screen.getByLabelText("Email"), "u@example.com");
     await user.type(screen.getByLabelText("Mật khẩu"), "Secret123");
     await user.click(screen.getByRole("button", { name: "Đăng nhập" }));
     await screen.findByText(/Đăng nội dung sai/);
+
+    // Closed before the answer: nothing pops up over the page.
+    const refusal = await signIn.mock.results[0].value.catch((error: unknown) => error);
+    let refuse: () => void = () => undefined;
+    signIn.mockReturnValueOnce(new Promise((_, reject) => (refuse = () => reject(refusal))));
+    await user.click(screen.getByRole("button", { name: /Kiểm tra lại/ }));
+    act(() => useAuthModalStore.getState().closeAuthModal());
+    await act(async () => refuse());
+    expect(document.querySelector(".ant-message-notice")).toBeNull();
+    act(() => useAuthModalStore.getState().openAuthModal("signin", "u@example.com"));
+    await user.type(await screen.findByLabelText("Mật khẩu"), "Secret123");
+    await user.click(screen.getByRole("button", { name: "Đăng nhập" }));
+    await screen.findByText(/Đăng nội dung sai/);
+
     signIn.mockResolvedValue({
       accessToken: "a",
       refreshToken: "r",
       user: { id: 2, email: "u@example.com", userRole: 2 } as never,
     });
+    // Unlocked since: checking again signs in and closes the dialog.
     await user.click(screen.getByRole("button", { name: /Kiểm tra lại/ }));
     await waitFor(() => expect(useAuthModalStore.getState().mode).toBeNull());
   });

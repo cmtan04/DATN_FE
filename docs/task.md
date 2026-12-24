@@ -1,7 +1,7 @@
 # Session Handoff Task Checklist — `fe-datn`
 
-- **Updated**: `2026-12-21`
-- **Branch**: `006-uc06-portal-reviews` (off `005-uc05-portal-qr-ticket` @ `a5d0c1e`)
+- **Updated**: `2026-12-24`
+- **Branch**: `009-account-unlock-request` (off `develop`)
 - **Mock Mode**: Disabled (`VITE_USE_MOCK=false`).
 - **Audit Doc**: [usecase-audit.md](file:///d:/DATN/CODE/fe-datn/docs/usecase-audit.md) (`24 PASS / 0 PARTIAL / 0 MISMATCH / 0 MISSING / 22 N/A`; **100% of 24 Portal UCs PASS!**)
 - **Gap Doc**: [gap-analysis.md](file:///d:/DATN/CODE/fe-datn/docs/gap-analysis.md)
@@ -69,3 +69,9 @@
   - Every page loaded the notifications twice; now once. Cancelling a booking loaded the list twice; now once. Filters and pages seen in the last 30 seconds are not loaded again.
   - Verified: lint/build `0`, unit `228/228`, mocked E2E `31/31`, live `uc02` `2/2`, `uc03` `1/1`, `uc04` `1/1`, `uc05` `2/2`, `uc07` `5/6` (same test as above, it fails on `develop` too), `uc06` `0/1` (it expects the old message without accents). Independent review: 2 blockers (old hearts, a missed notice); hearts fixed, the notice gap cut from 5 seconds to 1 and only on a page load. The fixes were not reviewed again.
   - Known: a notice sent in the moment between loading the list and opening the stream shows up with the next notice, reconnect or page load.
+- [x] **Unlock requests of locked accounts** (`2026-12-24`, spec [009-account-unlock-request](../specs/009-account-unlock-request/spec.md); needs `be-datn` spec 023 and its migration `1798934400000-account-unlock-request`) -> UC-01.1 `[PASS]`
+  - A locked person sees the reason at sign-in, on the page and in the dialog, and asks for unlocking there. The password stays in memory only; the sign-in mutation no longer keeps it in its cache. Until the migration has run, the sign-in looks as before.
+  - Sample data: sign in as `locked@stayhub.vn`.
+  - Verified: lint/build `0`, unit `252/252`, mocked E2E `32` passed and 1 failed (`uc02-notifications` "opens the booking or the answer", it failed before this work too), live `uc01-account-unlock-live` `1/1` and `uc07` `6/6` on temporary schemas. Independent review: 0 blockers, 2 suggestions, both fixed (not reviewed again).
+  - The live `uc07` test "keeps a waiting question private" now expects `#questions` in the address, so it passes again.
+  - Not checked: a real email.

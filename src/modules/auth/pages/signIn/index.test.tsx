@@ -342,6 +342,19 @@ describe("SignIn: locked account", () => {
     await waitFor(() => expect(client.getMutationCache().getAll()).toEqual([]));
   });
 
+  it("does not offer again a message that was sent without an answer", async () => {
+    await signInLocked();
+    post().mockRejectedValueOnce(Object.assign(new Error("Network Error"), { isAxiosError: true }));
+    ask("Xin mở");
+    await screen.findByText(/Chưa rõ kết quả/);
+    for (const unlockRequest of [request, { ...request, status: "REJECTED", rejectReason: "Chưa đủ" }]) {
+      post().mockRejectedValueOnce(locked({ unlockRequest }));
+      fireEvent.click(button("Kiểm tra lại"));
+      await screen.findByText(unlockRequest.rejectReason ? /Chưa đủ/ : /Đang chờ quản trị viên/);
+    }
+    expect(box()).toHaveValue("");
+  });
+
   it("allows nothing else while sending or checking", async () => {
     await signInLocked();
     let refuse: (error: unknown) => void = () => undefined;
@@ -394,11 +407,12 @@ describe("SignIn: locked account", () => {
   it.each([
     ["too many tries", refusal(429, { message: "Thử lại sau" })],
     ["a crash", refusal(503, { message: "Thử lại sau" })],
-  ])("stays after %s", async (_, error) => {
+    ["no answer", Object.assign(new Error("Network Error"), { isAxiosError: true }), /Không thể kết nối đến máy chủ/],
+  ])("stays after %s", async (_, error, text: string | RegExp = "Thử lại sau") => {
     await signInLocked();
     post().mockRejectedValueOnce(error);
     fireEvent.click(button("Kiểm tra lại"));
-    expect((await screen.findAllByText("Thử lại sau")).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(text)).length).toBeGreaterThan(0);
     expect(screen.getByText(/Đăng nội dung sai/)).toBeInTheDocument();
   });
 
