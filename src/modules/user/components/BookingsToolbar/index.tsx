@@ -27,7 +27,10 @@ export function BookingsToolbar({
   ): number | undefined => {
     if (!summary) return undefined;
     if (key === "all") return summary.allCount;
+    if (key === BookingStatus.CREATED) return summary.createdCount;
+    if (key === BookingStatus.PENDING_PAYMENT) return summary.awaitingPaymentCount;
     if (key === BookingStatus.CONFIRMED) return summary.confirmedCount;
+    if (key === BookingStatus.CHECKED_IN) return summary.checkedInCount;
     if (key === BookingStatus.COMPLETED) return summary.completedCount;
     if (key === BookingStatus.CANCELLED) return summary.cancelledCount;
     if (key === BookingStatus.NO_SHOW) return summary.noShowCount;

@@ -61,3 +61,6 @@
   - The leave warning only caught clicks on links, so a notification or the account menu left an open payment without asking. It now uses `useBlocker`, which covers every in-app navigation; the app moved to `createBrowserRouter` for it.
   - Verified: lint/build `0`, unit `221/221`, mocked E2E `31/31`, live `uc04` `1/1` and `uc07` `5/6`, independent review `0` blockers. The failing `uc07` test ("keeps a waiting question private") fails on `develop` too: it expects an address without `#questions`.
   - Known: Back out of a QR page opened directly by its address is not caught. A notification is marked as read even if the reader then stays.
+- [x] **Counts on the booking filters** (`2026-12-24`, branch `fix/booking-filter-counts`; needs `be-datn` branch `fix/booking-status-counts`)
+  - "Mới tạo", "Chờ thanh toán" and "Đã nhận phòng" never showed a count: the API only sent the first two added together, and the third not at all. An older API leaves them without a count, as before.
+  - Verified: lint/build `0`, unit `222/222`, mocked E2E `10/10` (UC-04, UC-05, UC-07, smoke), live `uc04` `1/1`.
