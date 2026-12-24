@@ -37,6 +37,8 @@ import {
 import { OwnerUpgradeSection } from "@modules/user/components/OwnerUpgradeSection";
 import { authApi } from "../../api/auth.api";
 import { getAuthErrorMessage } from "../../api/auth.errors";
+import { useBlockedSignIn } from "../../hooks/useBlockedSignIn";
+import { BlockedAccount } from "../BlockedAccount";
 
 const { Text, Title } = Typography;
 
@@ -54,8 +56,13 @@ const AuthModalContent = ({
   onClose,
 }: AuthModalContentProps) => {
   const { message } = AntdApp.useApp();
-  const { signIn, isSigningIn } = useAuth();
   const [form] = Form.useForm();
+  const {
+    submit: handleSignIn,
+    error: signInError,
+    isSigningIn,
+    blockedProps,
+  } = useBlockedSignIn({ form, onSignedIn: onClose });
   const [errorText, setErrorText] = useState("");
   const [loading, setLoading] = useState(false);
   const [signUpStep, setSignUpStep] = useState<"info" | "otp">("info");
@@ -99,25 +106,6 @@ const AuthModalContent = ({
       setErrorText(getAuthErrorMessage(err));
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleSignIn = async (values: {
-    email: string;
-    password: string;
-    rememberMe?: boolean;
-  }) => {
-    setErrorText("");
-    try {
-      await signIn({
-        email: values.email.trim(),
-        password: values.password,
-        rememberMe: Boolean(values.rememberMe),
-      });
-      message.success("Đăng nhập thành công.");
-      onClose();
-    } catch (err) {
-      setErrorText(getAuthErrorMessage(err));
     }
   };
 
@@ -284,29 +272,31 @@ const AuthModalContent = ({
 
   return (
     <>
-      <div style={{ marginBottom: 16 }}>
-        {!isAuthTabMode && (
-          <Button
-            type="text"
-            size="small"
-            icon={<ArrowLeftOutlined />}
-            onClick={() => onSwitchMode("signin")}
-            style={{ paddingLeft: 0, marginBottom: 6 }}
-          >
-            Quay lại đăng nhập
-          </Button>
-        )}
-        <Title level={4} style={{ margin: 0, fontWeight: 700, color: "#09090b" }}>
-          {titleText}
-        </Title>
-        <Text type="secondary" style={{ fontSize: 13 }}>
-          {mode === "owner-register"
-            ? "Gửi hồ sơ cơ sở lưu trú để Admin xét duyệt và mở quyền quản trị CMS."
-            : "Đặt phòng linh hoạt theo giờ hoặc theo đêm với vé QR ký số."}
-        </Text>
-      </div>
+      {!blockedProps && (
+        <div style={{ marginBottom: 16 }}>
+          {!isAuthTabMode && (
+            <Button
+              type="text"
+              size="small"
+              icon={<ArrowLeftOutlined />}
+              onClick={() => onSwitchMode("signin")}
+              style={{ paddingLeft: 0, marginBottom: 6 }}
+            >
+              Quay lại đăng nhập
+            </Button>
+          )}
+          <Title level={4} style={{ margin: 0, fontWeight: 700, color: "#09090b" }}>
+            {titleText}
+          </Title>
+          <Text type="secondary" style={{ fontSize: 13 }}>
+            {mode === "owner-register"
+              ? "Gửi hồ sơ cơ sở lưu trú để Admin xét duyệt và mở quyền quản trị CMS."
+              : "Đặt phòng linh hoạt theo giờ hoặc theo đêm với vé QR ký số."}
+          </Text>
+        </div>
+      )}
 
-      {isAuthTabMode && (
+      {isAuthTabMode && !blockedProps && (
         <Segmented
           block
           value={mode}
@@ -328,16 +318,18 @@ const AuthModalContent = ({
         />
       )}
 
-      {errorText && (
+      {(errorText || signInError) && (
         <Alert
           type="error"
           showIcon
-          title={errorText}
+          title={errorText || signInError}
           style={{ marginBottom: 14 }}
         />
       )}
 
-      {mode === "signin" && (
+      {blockedProps && <BlockedAccount {...blockedProps} />}
+
+      {mode === "signin" && !blockedProps && (
         <Form
           form={form}
           layout="vertical"

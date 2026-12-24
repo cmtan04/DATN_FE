@@ -2,6 +2,7 @@ import { axiosClient } from "@shared/services/axiosClient";
 import { getAccessToken } from "../../../shared/services/auth.storage";
 import { AUTH_ENDPOINT } from "./auth.endpoints";
 import type {
+  AskUnlockInput,
   AuthMessageResponse,
   AuthResponse,
   GetOtpRequest,
@@ -10,6 +11,7 @@ import type {
   OwnerRegisterResponse,
   RegisterRequest,
   ResetPasswordRequest,
+  UnlockRequest,
   VerifyEmailRequest,
   VerifyOtpRequest,
 } from "../types";
@@ -22,6 +24,14 @@ export const authApi = {
         ...payload,
         audience: "client",
       },
+    );
+    return data;
+  },
+
+  async askUnlock(payload: AskUnlockInput) {
+    const { data } = await axiosClient.post<UnlockRequest>(
+      AUTH_ENDPOINT.unlockRequests,
+      payload,
     );
     return data;
   },

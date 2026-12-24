@@ -154,4 +154,19 @@ describe("axiosClient 401 refresh & event handling", () => {
     expect(authStorage.getAccessToken()).toBeNull();
     expect(authStorage.getRefreshToken()).toBeNull();
   });
+
+  it("leaves the saved session alone when an unlock request is refused", async () => {
+    authStorage.persistAuthToken({ accessToken: "a", refreshToken: "r" });
+    const refresh = vi.spyOn(axios, "post");
+    axiosClient.defaults.adapter = async (config) => {
+      throw new axios.AxiosError("401", "ERR", config, undefined, {
+        status: 401, statusText: "", data: {}, headers: {}, config,
+      });
+    };
+    await expect(axiosClient.post("/auth/unlock-requests", {})).rejects.toMatchObject({
+      response: { status: 401 },
+    });
+    expect(refresh).not.toHaveBeenCalled();
+    expect(authStorage.getAccessToken()).toBe("a");
+  });
 });
