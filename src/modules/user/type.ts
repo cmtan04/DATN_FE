@@ -99,8 +99,12 @@ export interface UserBookingItem extends BookingFollowUp {
 
 export interface BookingSummaryDto {
   allCount: number;
+  /** createdCount and awaitingPaymentCount together. */
   pendingCount?: number;
+  createdCount?: number;
+  awaitingPaymentCount?: number;
   confirmedCount: number;
+  checkedInCount?: number;
   completedCount: number;
   cancelledCount: number;
   noShowCount?: number;

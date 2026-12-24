@@ -63,11 +63,15 @@ test("runs live full-stack UC-04.1, UC-04.3, and UC-04.5 against real be-datn an
   await expect(page.getByText(createdBooking.bookingCode)).toBeVisible();
   await expect(page.getByRole("button", { name: "Thanh toán tiếp" })).toBeVisible();
 
+  // The filter says how many bookings it lists
+  const newFilter = page.locator(".bookings-toolbar__tag").filter({ hasText: "Mới tạo" });
+  await expect(newFilter.getByTitle("1")).toBeVisible();
+
   // Filter status=0 ("Mới tạo")
   const filterRespPromise = page.waitForResponse(
     (r) => r.url().includes("/booking/me") && r.url().includes("status=0"),
   );
-  await page.locator(".bookings-toolbar__tag").filter({ hasText: "Mới tạo" }).click();
+  await newFilter.click();
   expect((await filterRespPromise).status()).toBe(200);
   await expect(page.getByText(createdBooking.bookingCode)).toBeVisible();
 
