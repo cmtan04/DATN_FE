@@ -170,6 +170,11 @@ async function installUc03Mocks(
     });
   });
 
+  await page.route("**/booking/available-rooms/preview**", (route) => {
+    const { searchParams } = new URL(route.request().url());
+    const count = Number(searchParams.get("count"));
+    return route.fulfill({ json: { availableRooms: Array(count).fill(searchParams.get("bookingType") === "HOURLY" ? 0 : 4) } });
+  });
   await page.route("**/locations/*/toggle-favourite", async (route) => {
     const reqUrl = new URL(route.request().url());
     const segments = reqUrl.pathname.split("/");

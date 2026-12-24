@@ -62,6 +62,49 @@ describe("useUserBookings follow-up actions", () => {
     },
   );
 
+  it("reloads the list once after a cancellation", async () => {
+    vi.spyOn(userApi, "cancelBooking").mockResolvedValue({
+      message: "ok",
+    } as Awaited<ReturnType<typeof userApi.cancelBooking>>);
+    const { hook, list } = await setup();
+
+    act(() => hook.result.current.openCancel(booking));
+    act(() => hook.result.current.handleConfirmCancel({ reason: "x" }));
+
+    await waitFor(() => expect(hook.result.current.cancelTarget).toBeNull());
+    await waitFor(() => expect(hook.result.current.isFetching).toBe(false));
+    expect(list).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks once per filter, and always again when the page opens", async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: 30_000 } },
+    });
+    const list = vi.spyOn(userApi, "getUserBookings").mockResolvedValue({
+      data: [booking],
+      meta: { page: 1, limit: 6, total: 1, totalPages: 1 },
+    } as GetUserBookingsResponse);
+    const open = () =>
+      renderHook(() => useUserBookings(), {
+        wrapper: ({ children }) => (
+          <QueryClientProvider client={client}>
+            <MemoryRouter>{children}</MemoryRouter>
+          </QueryClientProvider>
+        ),
+      });
+    const { result, unmount } = open();
+    await waitFor(() => expect(result.current.isFetching).toBe(false));
+    for (const filter of [3, "all", 3, "all"] as const) {
+      act(() => result.current.handleFilterChange(filter));
+      await waitFor(() => expect(result.current.isFetching).toBe(false));
+    }
+    expect(list).toHaveBeenCalledTimes(2);
+
+    unmount();
+    open();
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(3));
+  });
+
   it("sends a cleaned refund account, then closes the form and reloads", async () => {
     const update = vi
       .spyOn(userApi, "updateRefundAccount")

@@ -61,7 +61,7 @@ export const LocationReviewsSection = ({
   });
 
   const { data: completedBookingsData } = useQuery({
-    queryKey: ["user", "completed-bookings-for-review", location.id],
+    queryKey: ["user-bookings", "completed-for-review", location.id],
     queryFn: () =>
       userApi.getUserBookings({
         status: BookingStatus.COMPLETED,

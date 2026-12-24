@@ -64,3 +64,8 @@
 - [x] **Counts on the booking filters** (`2026-12-24`, branch `fix/booking-filter-counts`; needs `be-datn` branch `fix/booking-status-counts`)
   - "Mới tạo", "Chờ thanh toán" and "Đã nhận phòng" never showed a count: the API only sent the first two added together, and the third not at all. An older API leaves them without a count, as before.
   - Verified: lint/build `0`, unit `222/222`, mocked E2E `10/10` (UC-04, UC-05, UC-07, smoke), live `uc04` `1/1`.
+- [x] **Fewer API calls** (`2026-12-24`, branch `fix/fewer-api-calls`; needs `be-datn` branch `fix/availability-preview`, release that first)
+  - A place asked for free rooms 14 times (once per night); it now asks once through `GET /booking/available-rooms/preview`.
+  - Every page loaded the notifications twice; now once. Cancelling a booking loaded the list twice; now once. Filters and pages seen in the last 30 seconds are not loaded again.
+  - Verified: lint/build `0`, unit `228/228`, mocked E2E `31/31`, live `uc02` `2/2`, `uc03` `1/1`, `uc04` `1/1`, `uc05` `2/2`, `uc07` `5/6` (same test as above, it fails on `develop` too), `uc06` `0/1` (it expects the old message without accents). Independent review: 2 blockers (old hearts, a missed notice); hearts fixed, the notice gap cut from 5 seconds to 1 and only on a page load. The fixes were not reviewed again.
+  - Known: a notice sent in the moment between loading the list and opening the stream shows up with the next notice, reconnect or page load.

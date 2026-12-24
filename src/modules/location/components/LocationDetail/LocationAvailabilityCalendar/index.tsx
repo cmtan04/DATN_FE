@@ -22,7 +22,7 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import dayjs, { type Dayjs } from "dayjs";
 import type { BookingType, LocationDetail } from "../../../types";
 import {
-  getAvailableRooms,
+  getAvailableRoomsPreview,
   getAvailableRoomsDetail,
 } from "../../../api/location.api";
 import { LOCATION_QUERY_KEYS } from "../../../constants/queryKeys";
@@ -137,78 +137,78 @@ export const LocationAvailabilityCalendar = ({
 
   const isRangeReady = hasValidNightly || hasValidHourly;
 
-  // Per-day preview counts for NIGHTLY mode
-  const nightlyPreviewQueries = useQueries({
-    queries:
-      activeMode === "NIGHTLY"
-        ? nightlyDays.map((day) => {
-            const s = day.format("YYYY-MM-DD");
-            const e = day.add(1, "day").format("YYYY-MM-DD");
-            return {
-              queryKey: LOCATION_QUERY_KEYS.availableRooms(
-                location.id,
-                "NIGHTLY",
-                s,
-                e,
-              ),
-              queryFn: () =>
-                getAvailableRooms({
-                  locationId: location.id,
-                  bookingType: "NIGHTLY",
-                  startDate: s,
-                  endDate: e,
-                }),
-              staleTime: 60_000,
-            };
-          })
-        : [],
+  // One request per 14 days, so showing more loads only the new days.
+  const nightlyPreviews = useQueries({
+    queries: Array.from(
+      { length: Math.ceil(visibleDayCount / DEFAULT_VISIBLE_DAYS) },
+      (_, page) => {
+        const from = stripAnchor
+          .add(page * DEFAULT_VISIBLE_DAYS, "day")
+          .format("YYYY-MM-DD");
+        return {
+          queryKey: LOCATION_QUERY_KEYS.availableRoomsPreview(
+            location.id,
+            "NIGHTLY",
+            from,
+            0,
+            DEFAULT_VISIBLE_DAYS,
+          ),
+          queryFn: () =>
+            getAvailableRoomsPreview({
+              locationId: location.id,
+              bookingType: "NIGHTLY",
+              from,
+              count: DEFAULT_VISIBLE_DAYS,
+            }),
+          enabled: activeMode === "NIGHTLY",
+          staleTime: 60_000,
+        };
+      },
+    ),
   });
+  const nightRooms = (index: number) =>
+    nightlyPreviews[Math.floor(index / DEFAULT_VISIBLE_DAYS)].data?.[
+      index % DEFAULT_VISIBLE_DAYS
+    ];
 
   // The API refuses windows below minHours, so preview windows of that length,
   // one starting at each hour. An hour is free if any window over it is.
   const windowHours = Math.max(1, Math.ceil(minHours));
-  const hourlyPreviewQueries = useQueries({
-    queries:
-      activeMode === "HOURLY"
-        ? ONE_HOUR_SLOTS.filter(
-            (slot) => slot.startHour + windowHours <= 23,
-          ).map((slot) => {
-            const slotStart = selectedHourlyDate
-              .hour(slot.startHour)
-              .minute(0)
-              .second(0)
-              .millisecond(0);
-            const slotEnd = slotStart.add(windowHours, "hour");
-            const isPastSlot = slotStart.isBefore(dayjs());
-            const s = slotStart.toISOString();
-            const e = slotEnd.toISOString();
-            return {
-              queryKey: LOCATION_QUERY_KEYS.availableRooms(
-                location.id,
-                "HOURLY",
-                s,
-                e,
-              ),
-              queryFn: () =>
-                getAvailableRooms({
-                  locationId: location.id,
-                  bookingType: "HOURLY",
-                  startTime: s,
-                  endTime: e,
-                }),
-              enabled: !isPastSlot,
-              staleTime: 60_000,
-            };
-          })
-        : [],
+  const hourlyFrom = selectedHourlyDate
+    .hour(ONE_HOUR_SLOTS[0].startHour)
+    .startOf("hour");
+  const windowCount = ONE_HOUR_SLOTS.filter(
+    (slot) => slot.startHour + windowHours <= 23,
+  ).length;
+  const hourlyPreview = useQuery({
+    queryKey: LOCATION_QUERY_KEYS.availableRoomsPreview(
+      location.id,
+      "HOURLY",
+      hourlyFrom.toISOString(),
+      windowHours,
+      windowCount,
+    ),
+    queryFn: () =>
+      getAvailableRoomsPreview({
+        locationId: location.id,
+        bookingType: "HOURLY",
+        from: hourlyFrom.toISOString(),
+        count: windowCount,
+        hours: windowHours,
+      }),
+    // Nothing to ask once the last window of the day has begun.
+    enabled:
+      activeMode === "HOURLY" &&
+      windowCount > 0 &&
+      !hourlyFrom.add(windowCount - 1, "hour").isBefore(dayjs()),
+    staleTime: 60_000,
   });
 
   /** Rooms free in the shortest window from this hour; 0 once it has begun. */
   const roomsFrom = (startHour: number) =>
     selectedHourlyDate.hour(startHour).startOf("hour").isBefore(dayjs())
       ? 0
-      : (hourlyPreviewQueries[startHour - ONE_HOUR_SLOTS[0].startHour]?.data ??
-        0);
+      : (hourlyPreview.data?.[startHour - ONE_HOUR_SLOTS[0].startHour] ?? 0);
 
   /** Start of the free shortest window over this hour, the latest one first. */
   const freeWindowStart = (hour: number) => {
@@ -265,7 +265,7 @@ export const LocationAvailabilityCalendar = ({
 
   const fullNights = new Set(
     nightlyDays
-      .filter((_, index) => nightlyPreviewQueries[index]?.data === 0)
+      .filter((_, index) => nightRooms(index) === 0)
       .map((day) => day.format("YYYY-MM-DD")),
   );
 
@@ -634,10 +634,14 @@ export const LocationAvailabilityCalendar = ({
           <div className="availability-card__slots-list">
             {activeMode === "NIGHTLY"
               ? nightlyDays.map((day, index) => {
-                  const q = nightlyPreviewQueries[index];
-                  const available = q?.data ?? 0;
-                  const isLoading = q?.isFetching && q.data === undefined;
-                  const isError = !isLoading && q?.isError;
+                  const preview =
+                    nightlyPreviews[Math.floor(index / DEFAULT_VISIBLE_DAYS)];
+                  const rooms = nightRooms(index);
+                  const available = rooms ?? 0;
+                  const isLoading =
+                    rooms === undefined && preview.isFetching;
+                  const isError =
+                    rooms === undefined && !isLoading && preview.isError;
                   const isSelected = isDayInSelectedRange(day);
                   const isAvailable = available > 0;
                   const isCheckIn =
@@ -655,7 +659,9 @@ export const LocationAvailabilityCalendar = ({
                       }${isCheckOut ? " is-checkout" : ""}`}
                       disabled={isLoading || (!isError && isBlockedNight(day))}
                       onClick={() =>
-                        isError ? void q.refetch() : handleSelectNightlyDay(day)
+                        isError
+                          ? void preview.refetch()
+                          : handleSelectNightlyDay(day)
                       }
                     >
                       <span className="availability-card__slot-label tabular-nums">
@@ -684,27 +690,20 @@ export const LocationAvailabilityCalendar = ({
                     </button>
                   );
                 })
-              : ONE_HOUR_SLOTS.map((slot, index) => {
-                  const windows = hourlyPreviewQueries.slice(
-                    Math.max(0, index - windowHours + 1),
-                    index + 1,
-                  );
+              : ONE_HOUR_SLOTS.map((slot) => {
                   const available = roomsFrom(freeWindowStart(slot.startHour));
-                  const isLoading =
-                    available === 0 &&
-                    windows.some((q) => q.isFetching && q.data === undefined);
+                  const isLoading = hourlyPreview.isLoading;
                   const slotStart = selectedHourlyDate
                     .hour(slot.startHour)
                     .minute(0)
                     .second(0)
                     .millisecond(0);
                   const isPastSlot = slotStart.isBefore(dayjs());
-                  const failed = windows.filter((q) => q.isError);
                   const isError =
                     !isPastSlot &&
                     !isLoading &&
-                    available === 0 &&
-                    failed.length > 0;
+                    hourlyPreview.data === undefined &&
+                    hourlyPreview.isError;
                   const isSelected = isHourSlotInRange(
                     slot.startHour,
                     slot.endHour,
@@ -724,7 +723,7 @@ export const LocationAvailabilityCalendar = ({
                       }
                       onClick={() =>
                         isError
-                          ? failed.forEach((q) => void q.refetch())
+                          ? void hourlyPreview.refetch()
                           : handleSelectHourSlot(slot.startHour, slot.endHour)
                       }
                     >
@@ -761,7 +760,7 @@ export const LocationAvailabilityCalendar = ({
                 size="small"
                 onClick={() =>
                   setVisibleDayCount((prev) =>
-                    Math.min(MAX_VISIBLE_DAYS, prev + 14),
+                    Math.min(MAX_VISIBLE_DAYS, prev + DEFAULT_VISIBLE_DAYS),
                   )
                 }
                 style={{ marginTop: 4 }}

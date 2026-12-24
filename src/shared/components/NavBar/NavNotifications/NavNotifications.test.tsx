@@ -208,13 +208,13 @@ describe("NavNotifications (UC-02.1 & UC-02.2)", () => {
   });
 
   it.each([
-    ["PAYMENT_SUCCEEDED", { bookingCode: "AB12CD34EF" }, "/user/bookings?search=AB12CD34EF", "Xem đơn đặt phòng"],
-    ["REFUND_BANK_INFO_REQUIRED", { bookingCode: "AB12CD34EF" }, "/user/bookings?search=AB12CD34EF", "Xem đơn đặt phòng"],
-    ["QUESTION_ANSWERED", { locationId: 42 }, "/locations/42#questions", "Xem câu trả lời"],
-    ["REVIEW_REPLIED", { locationId: 42 }, "/locations/42#reviews", "Xem phản hồi"],
-    ["GENERAL", { locationId: 42 }, "/locations/42", "Xem địa điểm"],
-    ["OWNER_APPLICATION_DECIDED", { bookingCode: null, locationId: null }, "/user/profile", "Xem hồ sơ"],
-  ])("opens the page of %s, unread or read, and closes the list", async (type, extra, address, action) => {
+    ["PAYMENT_SUCCEEDED", { bookingCode: "AB12CD34EF" }, "/user/bookings?search=AB12CD34EF", "Xem đơn đặt phòng", ["user-bookings", { page: 1 }]],
+    ["REFUND_BANK_INFO_REQUIRED", { bookingCode: "AB12CD34EF" }, "/user/bookings?search=AB12CD34EF", "Xem đơn đặt phòng", ["user-bookings", { page: 1 }]],
+    ["QUESTION_ANSWERED", { locationId: 42 }, "/locations/42#questions", "Xem câu trả lời", ["locations", "questions", 42]],
+    ["REVIEW_REPLIED", { locationId: 42 }, "/locations/42#reviews", "Xem phản hồi", ["locations", "reviews", 42]],
+    ["GENERAL", { locationId: 42 }, "/locations/42", "Xem địa điểm", ["locations", "detail", "42"]],
+    ["OWNER_APPLICATION_DECIDED", { bookingCode: null, locationId: null }, "/user/profile", "Xem hồ sơ", ["auth", "current-user"]],
+  ])("opens the page of %s, unread or read, and closes the list", async (type, extra, address, action, changed) => {
     const user = userEvent.setup();
     const markRead = vi
       .spyOn(userApi, "markNotificationRead")
@@ -224,12 +224,15 @@ describe("NavNotifications (UC-02.1 & UC-02.2)", () => {
         items: [itemOf({ type, isRead, ...extra })],
         unreadCount: isRead ? 0 : 1,
       });
-      const { unmount } = renderBell(10);
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      client.setQueryData(changed, {});
+      const { unmount } = renderBell(10, client);
       const bell = screen.getByRole("button", { name: "Thông báo" });
       await user.click(bell);
       const row = await screen.findByRole("button", { name: /Tin mới/ });
       expect(row).toHaveTextContent(action);
       await user.click(row);
+      expect(client.getQueryState(changed)?.isInvalidated).toBe(true);
       expect(screen.getByLabelText("Địa chỉ").textContent).toBe(address);
       expect(screen.getByLabelText("Đơn cần mở").textContent).toBe(
         "bookingCode" in extra ? (extra.bookingCode ?? "") : "",

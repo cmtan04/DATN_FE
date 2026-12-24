@@ -292,6 +292,10 @@ test("asks the host in public instead of calling", async ({ page }) => {
   await page.route("**/booking/available-rooms**", (route) =>
     route.fulfill({ json: { availableRooms: 1 } }),
   );
+  await page.route("**/booking/available-rooms/preview**", (route) => {
+    const count = Number(new URL(route.request().url()).searchParams.get("count"));
+    return route.fulfill({ json: { availableRooms: Array(count).fill(1) } });
+  });
   await page.route("**/booking/me**", (route) =>
     route.fulfill({ json: { data: [], meta: {}, summary: {} } }),
   );

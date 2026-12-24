@@ -50,6 +50,9 @@ const SORT_OPTIONS = [
   { label: "Mới nhất", value: "createdAt-DESC" },
 ];
 
+/** Administrators rarely change these lists. */
+const CATALOG_STALE_TIME = 5 * 60_000;
+
 export const LocationFilterDrawer = ({
   open,
   onClose,
@@ -67,11 +70,13 @@ export const LocationFilterDrawer = ({
   const { data: locationTypes } = useQuery({
     queryKey: LOCATION_CATALOG_QUERY_KEYS.types,
     queryFn: getAllLocationType,
+    staleTime: CATALOG_STALE_TIME,
   });
 
   const { data: services } = useQuery({
     queryKey: LOCATION_CATALOG_QUERY_KEYS.services,
     queryFn: getAllServices,
+    staleTime: CATALOG_STALE_TIME,
   });
 
   useEffect(() => {

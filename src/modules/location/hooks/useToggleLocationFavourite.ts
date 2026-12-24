@@ -107,6 +107,8 @@ export const useToggleLocationFavourite = (
 
       void queryClient.invalidateQueries({ queryKey: ["locations", "list"] });
       void queryClient.invalidateQueries({ queryKey: ["locations", "map"] });
+      void queryClient.invalidateQueries({ queryKey: ["locations", "related"] });
+      void queryClient.invalidateQueries({ queryKey: ["map"] });
     },
   });
 

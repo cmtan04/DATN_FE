@@ -37,26 +37,27 @@ export const LOCATION_QUERY_KEYS = {
       filter.sortOrder,
       total,
     ] as const,
-  detail: (id: string | number) => ["locations", "detail", id] as const,
+  // The address has it as text, the data as a number.
+  detail: (id: string | number) => ["locations", "detail", String(id)] as const,
   related: (id: string | number) => ["locations", "related", id] as const,
   types: LOCATION_CATALOG_QUERY_KEYS.types,
   services: LOCATION_CATALOG_QUERY_KEYS.services,
   bookings: (id: string | number) => ["locations", "bookings", id] as const,
-  availableRooms: (
+  availableRoomsPreview: (
     id: string | number,
     bookingType: string,
-    start: string,
-    end: string,
-    roomCount: number = 1,
+    from: string,
+    hours: number,
+    count: number,
   ) =>
     [
       "locations",
       "available-rooms",
       id,
       bookingType,
-      start,
-      end,
-      roomCount,
+      from,
+      hours,
+      count,
     ] as const,
   reviews: (
     id: string | number,
