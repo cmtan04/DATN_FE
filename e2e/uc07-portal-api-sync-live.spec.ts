@@ -228,7 +228,7 @@ test("keeps a waiting question private until the host answers", async ({ page, r
 
   // The place is open already: the answer still has to appear.
   await openNotice(page, "Câu hỏi đã được trả lời");
-  await expect(page).toHaveURL(new RegExp(`${url}$`));
+  await expect(page).toHaveURL(new RegExp(`${url}#questions$`));
   await expect(section.getByText("Có, bếp đủ dụng cụ.")).toBeVisible();
 });
 
