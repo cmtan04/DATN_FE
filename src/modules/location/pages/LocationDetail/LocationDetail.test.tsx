@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { App as AntdApp } from "antd";
@@ -7,6 +7,7 @@ import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { LocationDetail as LocationDetailType } from "@shared/types/location";
 import * as locationApi from "../../api/location.api";
+import { LOCATION_QUERY_KEYS } from "../../constants/queryKeys";
 import { LocationDetail } from "./index";
 
 vi.mock("../../components/LocationDetail/LocationDetailMap", () => ({
@@ -18,11 +19,23 @@ vi.mock("../../components/LocationDetail/LocationAvailabilityCalendar", () => ({
 }));
 
 vi.mock("../../components/LocationDetail/LocationReviewsSection", () => ({
-  LocationReviewsSection: () => <div data-testid="reviews-section">Reviews</div>,
+  LocationReviewsSection: ({ location }: { location: LocationDetailType }) => {
+    useQuery({
+      queryKey: LOCATION_QUERY_KEYS.reviews(location.id),
+      queryFn: () => locationApi.getLocationReviews(location.id, {}),
+    });
+    return <div data-testid="reviews-section">Reviews</div>;
+  },
 }));
 
 vi.mock("../../components/LocationDetail/LocationQuestionsSection", () => ({
-  LocationQuestionsSection: () => <div data-testid="questions-section">Questions</div>,
+  LocationQuestionsSection: ({ locationId }: { locationId: number }) => {
+    useQuery({
+      queryKey: LOCATION_QUERY_KEYS.locationQuestions(locationId),
+      queryFn: () => locationApi.getLocationQuestions(locationId, { page: 1, limit: 5 }),
+    });
+    return <div data-testid="questions-section">Questions</div>;
+  },
 }));
 
 vi.mock("../../components/LocationBookingSummary", () => ({
@@ -74,14 +87,21 @@ const sampleDetail: LocationDetailType = {
   services: [],
 };
 
+type Reviews = Awaited<ReturnType<typeof locationApi.getLocationReviews>>;
+const noReviews = { items: [], total: 0, page: 1, limit: 5 } as unknown as Reviews;
+type Questions = Awaited<ReturnType<typeof locationApi.getLocationQuestions>>;
+const noQuestions = { data: [], meta: { page: 1, limit: 5, total: 0, totalPages: 0 } } as Questions;
+
 describe("LocationDetail page (UC-03.2)", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    vi.spyOn(locationApi, "getLocationReviews").mockResolvedValue(noReviews);
+    vi.spyOn(locationApi, "getLocationQuestions").mockResolvedValue(noQuestions);
   });
 
-  const renderDetailPage = (path = "/locations/15") => {
+  const renderDetailPage = (path = "/locations/15", retry: number | false = false) => {
     const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
+      defaultOptions: { queries: { retry } },
     });
 
     return render(
@@ -114,6 +134,62 @@ describe("LocationDetail page (UC-03.2)", () => {
     await waitFor(() => expect(scrolled).toEqual(["questions"]));
     await userEvent.click(screen.getByRole("link", { name: "Mở lại" }));
     expect(scrolled).toEqual(["questions", "questions"]);
+  });
+
+  describe("scrolling to the answers", () => {
+    const scrolled: string[] = [];
+
+    beforeEach(() => {
+      scrolled.length = 0;
+      Element.prototype.scrollIntoView = function () {
+        scrolled.push(this.id);
+      };
+      vi.spyOn(locationApi, "getLocationDetail").mockResolvedValue(sampleDetail);
+      // Never answers, and must not hold the scroll back.
+      vi.spyOn(locationApi, "getRelatedLocations").mockReturnValue(new Promise(() => {}));
+    });
+
+    it("waits for the reviews above them, and for nothing else", async () => {
+      let answer: (reviews: Reviews) => void = () => {};
+      const reviews = vi
+        .spyOn(locationApi, "getLocationReviews")
+        .mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+
+      renderDetailPage("/locations/15#questions");
+      await waitFor(() => expect(reviews).toHaveBeenCalled());
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(scrolled).toEqual([]);
+
+      answer(noReviews);
+      await waitFor(() => expect(scrolled).toEqual(["questions"]));
+    });
+
+    it("waits for the questions only when the map below them is asked for", async () => {
+      let answer: (questions: Questions) => void = () => {};
+      const questions = vi
+        .spyOn(locationApi, "getLocationQuestions")
+        .mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+
+      const { unmount } = renderDetailPage("/locations/15#questions");
+      await waitFor(() => expect(scrolled).toEqual(["questions"]));
+      unmount();
+
+      questions.mockClear();
+      renderDetailPage("/locations/15#map");
+      await waitFor(() => expect(questions).toHaveBeenCalled());
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(scrolled).toEqual(["questions"]);
+
+      answer(noQuestions);
+      await waitFor(() => expect(scrolled).toEqual(["questions", "map"]));
+    });
+
+    it("does not wait for failed reviews to be tried again", async () => {
+      vi.spyOn(locationApi, "getLocationReviews").mockRejectedValue(new Error("network"));
+      renderDetailPage("/locations/15#questions", 3);
+      // The first new try comes after a second.
+      await waitFor(() => expect(scrolled).toEqual(["questions"]), { timeout: 900 });
+    });
   });
 
   it("normalizes uppercase VIDEO + relative media URLs, renders owner card, room quantity, accented labels, and copies share link", async () => {
