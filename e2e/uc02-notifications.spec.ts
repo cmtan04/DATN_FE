@@ -355,6 +355,10 @@ test("opens the booking or the answer a notification is about, every time it is 
       },
     }),
   );
+  // A broken calendar must not keep the reader from the answer.
+  await page.route("**/booking/available-rooms/preview**", (route) =>
+    route.fulfill({ status: 500, json: { message: "Server error" } }),
+  );
   // Arrives after the page, and pushes the questions further down.
   await page.route("**/location-reviews/location/10**", async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 800));

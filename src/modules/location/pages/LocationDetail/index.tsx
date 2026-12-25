@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { useIsFetching, useQueryClient } from "@tanstack/react-query";
+import { useIsFetching, useQueryClient, type QueryFilters } from "@tanstack/react-query";
 import {
   ClockCircleOutlined,
   QrcodeOutlined,
@@ -33,6 +33,18 @@ const ANCHOR_ITEMS = [
   { href: "#map", label: "Vị trí" },
 ] as const;
 
+/**
+ * What still loads above a section and will push it down: the reviews, and for
+ * the map the questions too. Only first tries: failed ones go on for seconds.
+ */
+const loadingAbove = (hash: string, locationId: number): QueryFilters => ({
+  queryKey: ["locations"],
+  predicate: ({ queryKey: [, part, id], state }) =>
+    id === locationId &&
+    state.fetchFailureCount === 0 &&
+    (part === "reviews" || (part === "questions" && hash === "#map")),
+});
+
 interface LocationDetailViewProps {
   detail: ReturnType<typeof useLocationDetail> & {
     location: LocationDetailData;
@@ -44,17 +56,19 @@ const LocationDetailView = ({ detail }: LocationDetailViewProps) => {
   const { hash, key } = useLocation();
 
   const queryClient = useQueryClient();
-  const fetching = useIsFetching();
+  const fetching = useIsFetching(loadingAbove(hash, location.id));
   const scrolledKey = useRef<string | null>(null);
 
-  // The router does not follow the hash by itself. Wait for the page's data:
-  // reviews that arrive late push the sections below them down. The key changes
-  // on every visit, so opening the same notification again scrolls again.
+  // The router does not follow the hash by itself. Wait for
+  // what loads above the section only: any other slow or broken request must not
+  // keep the reader waiting. The key changes on every visit, so opening the same
+  // notification again scrolls again.
   useEffect(() => {
-    if (!hash || scrolledKey.current === key || queryClient.isFetching()) return;
+    if (!hash || scrolledKey.current === key) return;
+    if (queryClient.isFetching(loadingAbove(hash, location.id))) return;
     scrolledKey.current = key;
     document.getElementById(hash.slice(1))?.scrollIntoView();
-  }, [hash, key, fetching, queryClient]);
+  }, [hash, key, fetching, queryClient, location.id]);
 
   return (
     <main className="location-detail">
