@@ -90,7 +90,7 @@ Standalone routes (`/signin`, `/signup`, `/forgot-password`, `/register-owner`, 
 Counts unchanged (`24 PASS`). Covered by mocked `e2e/uc07-portal-api-sync.spec.ts` (`5/5`) and live `e2e/uc07-portal-api-sync-live.spec.ts` (`5/5`).
 
 - **`UC-02`**: every notification type sent to guests and owners has its own label.
-- **`UC-02`**: clicking a notification opens its booking, its place or the profile (`2026-12-24`).
+- **`UC-02`**: clicking a notification opens its booking, its place or the profile (`2026-12-24`), and reaches the answer even when another part of the page is slow or broken (`2026-12-25`, spec 010).
 - **`UC-02`**: "Đánh dấu tất cả là đã đọc" in the bell marks everything on the web and app side in one request, older pages too (`2026-12-24`, spec 008).
 - **`UC-03`**: review counts on card, map list and detail; disabled location types hidden; public Q&A replaces the call button.
 - **`UC-04.3`, `UC-04.4`**: guest picks a listed bank (typed name if the list fails) and can fix the refund account.

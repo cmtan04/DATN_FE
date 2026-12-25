@@ -1,7 +1,7 @@
 # Session Handoff Task Checklist — `fe-datn`
 
-- **Updated**: `2026-12-24`
-- **Branch**: `009-account-unlock-request` (off `develop`)
+- **Updated**: `2026-12-25`
+- **Branch**: `010-scroll-to-answer` (off `develop`)
 - **Mock Mode**: Disabled (`VITE_USE_MOCK=false`).
 - **Audit Doc**: [usecase-audit.md](file:///d:/DATN/CODE/fe-datn/docs/usecase-audit.md) (`24 PASS / 0 PARTIAL / 0 MISMATCH / 0 MISSING / 22 N/A`; **100% of 24 Portal UCs PASS!**)
 - **Gap Doc**: [gap-analysis.md](file:///d:/DATN/CODE/fe-datn/docs/gap-analysis.md)
@@ -75,3 +75,7 @@
   - Verified: lint/build `0`, unit `252/252`, mocked E2E `32` passed and 1 failed (`uc02-notifications` "opens the booking or the answer", it failed before this work too), live `uc01-account-unlock-live` `1/1` and `uc07` `6/6` on temporary schemas. Independent review: 0 blockers, 2 suggestions, both fixed (not reviewed again).
   - The live `uc07` test "keeps a waiting question private" now expects `#questions` in the address, so it passes again.
   - Not checked: a real email.
+- [x] **A notification goes straight to the answer** (`2026-12-25`, spec [010-scroll-to-answer](../specs/010-scroll-to-answer/spec.md))
+  - The place page waited for every request before it scrolled. When the free rooms preview failed, its retries kept the reader at the top for almost 8 seconds. It now waits only for what loads above the section.
+  - This is why the mocked `uc02-notifications` test "opens the booking or the answer" failed; it now passes with a broken calendar.
+  - Verified: lint/build `0`, unit `255/255`, mocked E2E `33/33`, live `uc07` `6/6` on a temporary schema. Independent review: 0 blockers, 2 suggestions, both done (not reviewed again).
