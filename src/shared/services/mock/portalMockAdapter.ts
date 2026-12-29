@@ -747,6 +747,17 @@ export const portalMockAdapter: AxiosAdapter = async (config) => {
     return makeResponse(config, { message: "Đã gửi báo cáo đánh giá vi phạm (Mock)." }, 201);
   }
 
+  if (path === "/support/contact" && method === "post") {
+    return makeResponse(
+      config,
+      {
+        success: true,
+        message: "Đã gửi yêu cầu hỗ trợ thành công (Mock).",
+      },
+      200,
+    );
+  }
+
   // Fallback for upload / misc
   if (path.startsWith("/upload/")) {
     return makeResponse(config, { url: MOCK_LOCATIONS[0].media?.[0]?.url ?? "" });

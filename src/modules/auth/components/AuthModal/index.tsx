@@ -379,7 +379,15 @@ const AuthModalContent = ({
 
       {mode === "signup" && signUpStep === "info" && (
         <Form form={form} layout="vertical" onFinish={(v) => void handleSignUpInfo(v)}>
-          <Form.Item name="fullName" label="Họ và tên" normalize={trimNormalize} rules={[{ required: true, message: "Nhập họ tên" }]}>
+          <Form.Item
+            name="fullName"
+            label="Họ và tên"
+            rules={[
+              { required: true, message: "Nhập họ tên" },
+              { whitespace: true, message: "Họ tên không được chỉ chứa khoảng trắng." },
+              { max: 255, message: "Họ tên tối đa 255 ký tự." },
+            ]}
+          >
             <Input size="large" prefix={<UserOutlined />} placeholder="Nguyễn Minh Anh" />
           </Form.Item>
           <Form.Item name="email" label="Email" normalize={trimNormalize} rules={[{ required: true, message: "Nhập email" }, { type: "email", message: "Email không hợp lệ." }]}>
@@ -491,7 +499,15 @@ const AuthModalContent = ({
         ) : (
           <Form form={form} layout="vertical" onFinish={(v) => void handleOwnerRegister(v)}>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-              <Form.Item name="fullName" label="Họ và tên" normalize={trimNormalize} rules={[{ required: true, message: "Nhập họ tên" }]}>
+              <Form.Item
+                name="fullName"
+                label="Họ và tên"
+                rules={[
+                  { required: true, message: "Nhập họ tên" },
+                  { whitespace: true, message: "Họ tên không được chỉ chứa khoảng trắng." },
+                  { max: 255, message: "Họ tên tối đa 255 ký tự." },
+                ]}
+              >
                 <Input placeholder="Trần Quốc Bảo" />
               </Form.Item>
               <Form.Item
@@ -568,10 +584,24 @@ const AuthModalContent = ({
             >
               <Input maxLength={6} placeholder="123456" />
             </Form.Item>
-            <Form.Item name="businessName" label="Tên cơ sở kinh doanh" normalize={trimNormalize} rules={[{ required: true, message: "Nhập tên cơ sở" }]}>
+            <Form.Item
+              name="businessName"
+              label="Tên cơ sở kinh doanh"
+              rules={[
+                { required: true, message: "Nhập tên cơ sở" },
+                { whitespace: true, message: "Tên cơ sở không được chỉ chứa khoảng trắng." },
+              ]}
+            >
               <Input placeholder="The Coastal Boutique Stay" />
             </Form.Item>
-            <Form.Item name="businessAddress" label="Địa chỉ cơ sở" normalize={trimNormalize} rules={[{ required: true, message: "Nhập địa chỉ" }]}>
+            <Form.Item
+              name="businessAddress"
+              label="Địa chỉ cơ sở"
+              rules={[
+                { required: true, message: "Nhập địa chỉ" },
+                { whitespace: true, message: "Địa chỉ không được chỉ chứa khoảng trắng." },
+              ]}
+            >
               <Input placeholder="28 Quảng An, Tây Hồ, Hà Nội" />
             </Form.Item>
             <Form.Item
@@ -591,7 +621,7 @@ const AuthModalContent = ({
             >
               <Input placeholder="https://example.com/cccd.jpg" />
             </Form.Item>
-            <Form.Item name="description" label="Mô tả cơ sở (tùy chọn)" normalize={trimNormalize}>
+            <Form.Item name="description" label="Mô tả cơ sở (tùy chọn)">
               <Input.TextArea rows={2} placeholder="Giới thiệu ngắn về cơ sở lưu trú..." />
             </Form.Item>
             <Button type="primary" htmlType="submit" size="large" block loading={loading}>

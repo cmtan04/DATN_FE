@@ -3,11 +3,11 @@ import {
   CalendarOutlined,
   CreditCardOutlined,
   SafetyOutlined,
-  ClockCircleOutlined,
+  QrcodeOutlined,
   PhoneOutlined,
 } from "@ant-design/icons";
 import type { ReactNode } from "react";
-import { SUPPORT_HOTLINE } from "@shared/constants/support";
+import { SUPPORT_EMAIL, SUPPORT_HOTLINE } from "@shared/constants/support";
 
 export interface FaqItem {
   question: string;
@@ -24,73 +24,72 @@ export interface FaqGroup {
 export const FAQ_DATA: FaqGroup[] = [
   {
     key: "account",
-    title: "Tài khoản & Đăng nhập",
+    title: "Tài khoản & Xác thực OTP",
     icon: <UserOutlined />,
     items: [
       {
-        question: "Làm thế nào để đăng ký tài khoản trên StayHub?",
+        question: "Làm thế nào để đăng ký tài khoản StayHub?",
         answer:
-          'Bạn có thể đăng ký tài khoản bằng cách nhấn nút "Đăng ký" trên thanh điều hướng, sau đó điền đầy đủ thông tin cá nhân gồm họ tên, email và mật khẩu. Hệ thống sẽ gửi email xác nhận để kích hoạt tài khoản.',
+          'Nhấn nút "Đăng ký" trên thanh điều hướng, điền họ tên, email, số điện thoại và mật khẩu (tối thiểu 6 ký tự, gồm cả chữ và số). Hệ thống sẽ gửi mã OTP 6 chữ số qua email có hiệu lực trong 5 phút để kích hoạt tài khoản.',
       },
       {
-        question: "Tôi quên mật khẩu, phải làm sao?",
+        question: "Tôi quên mật khẩu thì khôi phục thế nào?",
         answer:
-          'Tại trang đăng nhập, nhấn vào "Quên mật khẩu". Nhập email đã đăng ký, hệ thống sẽ gửi link đặt lại mật khẩu qua email. Link có hiệu lực trong 24 giờ.',
+          'Tại hộp thoại đăng nhập, chọn "Quên mật khẩu" và nhập email đã đăng ký. Nhập mã OTP 6 chữ số gửi về email (hiệu lực 5 phút) để đặt lại mật khẩu mới.',
       },
       {
-        question: "Làm sao để thay đổi thông tin cá nhân?",
+        question: "Làm sao để cập nhật hồ sơ hoặc trở thành chủ nhà?",
         answer:
-          'Đăng nhập vào tài khoản, vào mục "Hồ sơ" trên thanh điều hướng. Tại đây bạn có thể cập nhật ảnh đại diện, họ tên, số điện thoại và các thông tin khác.',
+          'Vào mục "Hồ sơ cá nhân" để cập nhật họ tên, số điện thoại hoặc ảnh đại diện. Nếu muốn đăng cho thuê phòng, chọn "Trở thành chủ nhà" để gửi hồ sơ cơ sở lưu trú cho quản trị viên xét duyệt mở quyền CMS.',
       },
     ],
   },
   {
     key: "booking",
-    title: "Đặt phòng & Sử dụng dịch vụ",
+    title: "Đặt phòng theo giờ & theo đêm",
     icon: <CalendarOutlined />,
     items: [
       {
-        question: "Cách đặt phòng trên StayHub như thế nào?",
+        question: "StayHub hỗ trợ những hình thức đặt phòng nào?",
         answer:
-          'Tìm kiếm địa điểm phù hợp tại trang "Khám phá" hoặc "Bản đồ". Chọn phòng, xem chi tiết, chọn ngày check-in và check-out, sau đó nhấn "Đặt phòng" và tiến hành thanh toán.',
+          "Bạn có thể đặt phòng linh hoạt theo giờ, theo đêm hoặc theo gói ngay trên trang chi tiết địa điểm. Hệ thống kiểm tra tình trạng phòng trống theo thời gian thực để tránh trùng lịch.",
       },
       {
-        question: "Tôi có thể hủy đặt phòng không?",
+        question: "Thời gian giữ chỗ trước khi thanh toán là bao lâu?",
         answer:
-          "Bạn có thể hủy đặt phòng trước thời gian check-in theo chính sách hoàn tiền của từng chỗ nghỉ. Vào mục \"Lịch sử đặt phòng\" trong hồ sơ cá nhân, chọn đơn đặt cần hủy và nhấn \"Hủy đặt phòng\".",
+          "Sau khi tạo đơn, phòng sẽ được giữ chỗ trong 10 phút. Nếu quá thời hạn này chưa hoàn tất chuyển khoản cọc, đơn sẽ tự động hủy và giải phóng phòng cho khách khác.",
       },
       {
-        question: "Làm sao để sửa thông tin đặt phòng sau khi đã đặt?",
+        question: "Tôi có thể hủy đơn đặt phòng ở đâu?",
         answer:
-          "Hiện tại, bạn không thể trực tiếp sửa đơn đặt phòng đã xác nhận. Vui lòng hủy đơn cũ và đặt lại với thông tin mới, hoặc liên hệ đội ngũ hỗ trợ để được trợ giúp.",
+          'Vào mục "Đơn đặt phòng của tôi", chọn đơn cần hủy và nhấn "Hủy đặt phòng". Với đơn đủ điều kiện hoàn tiền cọc, bạn cần nhập thông tin tài khoản ngân hàng để hệ thống xử lý hoàn tiền.',
       },
     ],
   },
   {
     key: "payment",
-    title: "Thanh toán",
+    title: "Thanh toán VietQR / PayOS",
     icon: <CreditCardOutlined />,
     items: [
       {
-        question: "StayHub hỗ trợ những phương thức thanh toán nào?",
+        question: "StayHub hỗ trợ thanh toán bằng phương thức nào?",
         answer:
-          "Chúng tôi hỗ trợ thanh toán qua VNPay (thẻ ATM nội địa, Visa, MasterCard, QR Pay). Các phương thức thanh toán khác sẽ được cập nhật trong tương lai.",
+          "StayHub sử dụng cổng thanh toán PayOS qua mã VietQR. Bạn có thể quét mã hoặc chuyển khoản bằng ứng dụng ngân hàng và ví điện tử hỗ trợ VietQR, với tiền cọc 15% giá trị đơn để xác nhận ngay.",
       },
       {
-        question: "Thanh toán có an toàn không?",
+        question: "Phần còn lại của đơn đặt phòng thanh toán khi nào?",
         answer:
-          "Tất cả giao dịch đều được xử lý qua cổng thanh toán VNPay đạt chuẩn bảo mật quốc tế PCI DSS. StayHub không lưu trữ thông tin thẻ của bạn.",
+          "Bạn chỉ cần thanh toán trước 15% tiền cọc qua VietQR để giữ phòng và nhận vé QR. Phần tiền còn lại được thanh toán trực tiếp cho cơ sở lưu trú khi nhận phòng.",
       },
       {
-        question: "Tôi đã thanh toán nhưng không nhận được xác nhận?",
-        answer:
-          `Nếu tiền đã bị trừ nhưng chưa nhận được email xác nhận, vui lòng kiểm tra mục "Lịch sử đặt phòng" trong tài khoản. Nếu đơn chưa hiển thị, hãy liên hệ ${SUPPORT_HOTLINE ? "hotline" : "email"} hỗ trợ để được xử lý trong vòng 24 giờ.`,
+        question: "Tôi đã chuyển khoản nhưng đơn chưa chuyển sang Đã xác nhận?",
+        answer: `Hệ thống tự động đối soát qua webhook PayOS theo thời gian thực. Nếu sau vài phút trạng thái trong "Đơn đặt phòng của tôi" chưa cập nhật, vui lòng gửi mã đặt phòng qua email ${SUPPORT_EMAIL}${SUPPORT_HOTLINE ? ` hoặc hotline: ${SUPPORT_HOTLINE}` : ""} để được kiểm tra ngay.`,
       },
     ],
   },
   {
     key: "policy",
-    title: "Chính sách & Điều khoản",
+    title: "Chính sách hoàn tiền & Bảo mật",
     icon: <SafetyOutlined />,
     items: [
       {
@@ -99,58 +98,55 @@ export const FAQ_DATA: FaqGroup[] = [
           "Mức hoàn tính trên tiền cọc: hủy trước giờ nhận phòng từ 72 giờ hoàn 100%, từ 24 đến dưới 72 giờ hoàn 50%, dưới 24 giờ không hoàn. Số tiền dự kiến hiện ngay khi bạn hủy đơn.",
       },
       {
-        question: "Thông tin cá nhân của tôi có được bảo mật không?",
+        question: "Nếu cơ sở lưu trú hoặc quản trị viên hủy đơn thì sao?",
         answer:
-          "StayHub cam kết bảo mật thông tin cá nhân của bạn theo quy định pháp luật Việt Nam. Dữ liệu được mã hóa và chỉ sử dụng cho mục đích vận hành dịch vụ. Chúng tôi không chia sẻ thông tin với bên thứ ba khi chưa có sự đồng ý.",
+          'Trường hợp đơn bị quản trị viên hủy vì lý do khách quan từ phía cơ sở, bạn được hoàn 100% tiền cọc. Bạn chỉ cần bổ sung thông tin tài khoản ngân hàng trong mục "Đơn đặt phòng của tôi" để nhận lại tiền.',
       },
       {
-        question: "Điều khoản sử dụng dịch vụ StayHub là gì?",
+        question: "Dữ liệu tài khoản và giao dịch của tôi được bảo vệ thế nào?",
         answer:
-          "Khi sử dụng StayHub, bạn đồng ý tuân thủ các quy định về đặt phòng, thanh toán và hành vi sử dụng nền tảng. Chúng tôi có quyền tạm khóa tài khoản vi phạm để đảm bảo quyền lợi cho cộng đồng người dùng.",
+          "Mật khẩu được mã hóa một chiều, phiên đăng nhập kiểm soát bằng JWT và vé nhận phòng được ký số phía máy chủ. StayHub không lưu trữ thông tin thẻ hay mật khẩu ngân hàng của bạn.",
       },
     ],
   },
   {
     key: "checkin-checkout",
-    title: "Thời gian Check-in / Check-out",
-    icon: <ClockCircleOutlined />,
+    title: "Vé QR & Nhận phòng",
+    icon: <QrcodeOutlined />,
     items: [
       {
-        question: "Giờ check-in và check-out tiêu chuẩn là mấy giờ?",
+        question: "Vé QR nhận phòng lấy ở đâu?",
         answer:
-          "Thời gian check-in tiêu chuẩn từ 14:00 và check-out trước 12:00 trưa hôm sau. Tuy nhiên, mỗi chỗ nghỉ có thể có quy định riêng, bạn nên kiểm tra tại trang chi tiết phòng.",
+          'Ngay sau khi thanh toán cọc thành công, vé QR ký số sẽ xuất hiện trong trang xác nhận và trong mục "Đơn đặt phòng của tôi". Bạn chỉ cần xuất trình mã QR hoặc mã đặt phòng khi tới nơi.',
       },
       {
-        question: "Tôi có thể check-in sớm hoặc check-out muộn không?",
+        question: "Giờ nhận phòng và trả phòng được tính thế nào?",
         answer:
-          "Một số chỗ nghỉ cho phép check-in sớm hoặc check-out muộn tùy thuộc vào tình trạng phòng trống. Bạn nên liên hệ trực tiếp với chủ nhà hoặc đội ngũ hỗ trợ để xác nhận trước.",
+          "Với đặt theo giờ, giờ nhận/trả tuân theo khung giờ bạn đã chọn trên đơn. Với đặt theo đêm, giờ check-in tiêu chuẩn thường từ 14:00 và check-out trước 12:00 hôm sau tùy quy định từng cơ sở.",
       },
       {
-        question: "Nếu tôi đến muộn hơn giờ check-in thì sao?",
+        question: "Tôi muốn hỏi thêm chủ nhà trước khi đặt thì làm sao?",
         answer:
-          "Nếu bạn đến muộn, vui lòng gọi cho chủ phòng theo số trên vé điện tử. Hầu hết chỗ nghỉ đều linh hoạt về giờ nhận phòng, tuy nhiên việc không thông báo có thể dẫn đến hủy đặt phòng.",
+          "Bạn có thể gửi câu hỏi công khai ở mục Hỏi & đáp ngay trên trang chi tiết địa điểm. Sau khi đặt phòng thành công, bạn cũng có thể gọi số điện thoại chủ cơ sở hiển thị trên vé điện tử.",
       },
     ],
   },
   {
     key: "contact",
-    title: "Liên hệ hỗ trợ",
+    title: "Liên hệ & Xử lý sự cố",
     icon: <PhoneOutlined />,
     items: [
       {
-        question: "Tôi có thể liên hệ hỗ trợ bằng cách nào?",
-        answer:
-          `Bạn có thể liên hệ đội ngũ hỗ trợ qua email: support@StayHub.vn${SUPPORT_HOTLINE && ` hoặc hotline: ${SUPPORT_HOTLINE} (8:00 – 22:00 hàng ngày)`}.`,
+        question: "Tôi có thể liên hệ đội ngũ StayHub bằng cách nào?",
+        answer: `Bạn có thể gửi yêu cầu qua biểu mẫu hỗ trợ bên dưới, nhắn email về ${SUPPORT_EMAIL}${SUPPORT_HOTLINE ? ` hoặc gọi hotline: ${SUPPORT_HOTLINE} (8:00 – 22:00 hàng ngày)` : ""}.`,
       },
       {
-        question: "Thời gian phản hồi của đội ngũ hỗ trợ là bao lâu?",
-        answer:
-          `Chúng tôi cam kết phản hồi trong vòng 2 giờ làm việc qua email${SUPPORT_HOTLINE && " và trong 5 phút qua hotline"} trong khung giờ hoạt động (8:00 – 22:00). Các yêu cầu ngoài giờ sẽ được xử lý vào ngày làm việc tiếp theo.`,
+        question: "Thời gian phản hồi yêu cầu hỗ trợ là bao lâu?",
+        answer: `StayHub tiếp nhận và phản hồi email trong vòng 2 giờ làm việc${SUPPORT_HOTLINE ? " và hỗ trợ nhanh trong khung giờ 8:00 – 22:00 qua điện thoại" : ""}. Các yêu cầu gửi ngoài giờ sẽ được ưu tiên xử lý vào sáng hôm sau.`,
       },
       {
-        question: "Tôi gặp sự cố kỹ thuật trên website, báo cho ai?",
-        answer:
-          "Vui lòng gửi mô tả sự cố kèm ảnh chụp màn hình (nếu có) qua email support@StayHub.vn. Đội ngũ kỹ thuật sẽ tiếp nhận và xử lý trong thời gian sớm nhất.",
+        question: "Khi báo lỗi kỹ thuật tôi nên cung cấp thông tin gì?",
+        answer: `Vui lòng nêu rõ thao tác gặp lỗi, mã đặt phòng (nếu có) và email tài khoản qua biểu mẫu bên dưới hoặc gửi về ${SUPPORT_EMAIL} để đội ngũ kỹ thuật kiểm tra nhanh nhất.`,
       },
     ],
   },

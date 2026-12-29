@@ -7,7 +7,7 @@ import {
 } from "@ant-design/icons";
 import { NavLink } from "react-router-dom";
 import { ROUTER_PATH } from "@/app/router/routes";
-import { SUPPORT_HOTLINE } from "@shared/constants/support";
+import { SUPPORT_EMAIL, SUPPORT_HOTLINE } from "@shared/constants/support";
 import "./footer.scss";
 
 interface FooterLink {
@@ -44,8 +44,8 @@ const footerColumns: FooterColumn[] = [
     title: "Liên hệ",
     links: [
       {
-        label: "support@StayHub.vn",
-        href: "mailto:support@StayHub.vn",
+        label: SUPPORT_EMAIL,
+        href: `mailto:${SUPPORT_EMAIL}`,
         icon: <MailOutlined />,
       },
       ...(SUPPORT_HOTLINE
