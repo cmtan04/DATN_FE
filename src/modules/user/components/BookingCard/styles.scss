@@ -30,6 +30,10 @@
     background: $muted;
     aspect-ratio: 1/1 !important;
 
+    @media (max-width: #{$bp-md - 1px}) {
+      aspect-ratio: 16/9 !important;
+    }
+
     &-element {
       width: 100%;
       object-fit: cover;
@@ -173,6 +177,7 @@
       font-weight: 700;
       color: $primary;
       display: block;
+      white-space: nowrap;
     }
 
     .price-nights.ant-typography {

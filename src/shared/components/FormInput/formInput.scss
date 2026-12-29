@@ -20,7 +20,7 @@
     border-radius: $radius-md;
     transition: all 0.3s ease;
     height: 40px;
-    background: #f5f3ef;
+    background: $color-form-input-background;
     border-color: transparent;
 
     &:hover {
@@ -88,8 +88,7 @@
     &:-webkit-autofill:focus,
     &:-webkit-autofill:active {
       -webkit-text-fill-color: $color-text-primary;
-      -webkit-box-shadow: 0 0 0 1000px #fff inset;
-      box-shadow: 0 0 0 1000px #fff inset;
+      box-shadow: 0 0 0 1000px $color-form-input-background inset;
       caret-color: $color-text-primary;
       transition: background-color 5000s ease-in-out 0s;
     }

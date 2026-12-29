@@ -1,19 +1,38 @@
+import { useState } from "react";
 import { Button, Form } from "antd";
 import { LockOutlined } from "@ant-design/icons";
 import { FormPassword } from "@shared/components/FormPassword/formPassword";
+import { PASSWORD_REGEX } from "@/shared/utils/auth-validation";
 import { useUpdateCurrentUser } from "../../hooks/useUpdateCurrentUser";
 
+interface ChangePasswordFormValues {
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+}
+
 export function ChangePasswordForm() {
-  const [pwForm] = Form.useForm();
+  const [pwForm] = Form.useForm<ChangePasswordFormValues>();
+  const [isSaving, setIsSaving] = useState(false);
+  const [formKey, setFormKey] = useState(0);
   const { changePassword } = useUpdateCurrentUser();
 
-  const handleSavePw = () => {
-    pwForm.validateFields().then((values) => {
-      const { password, newPassword } = values;
-      changePassword({ currentPassword: password, newPassword }).then(() => {
-        pwForm.resetFields();
+  const handleSavePw = async () => {
+    try {
+      const values = await pwForm.validateFields();
+      setIsSaving(true);
+      await changePassword({
+        currentPassword: values.currentPassword,
+        newPassword: values.newPassword,
+        confirmPassword: values.confirmPassword,
       });
-    });
+      pwForm.resetFields();
+      setFormKey((prev) => prev + 1);
+    } catch {
+      // Form validation or mutation error hook already surfaces feedback cleanly.
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -23,17 +42,31 @@ export function ChangePasswordForm() {
         <p>Cập nhật mật khẩu để bảo vệ tài khoản của bạn</p>
       </div>
       <div className="profile-panel__body">
-        <Form form={pwForm} layout="vertical" style={{ maxWidth: 400 }}>
+        <Form
+          key={formKey}
+          form={pwForm}
+          layout="vertical"
+          style={{ maxWidth: 400 }}
+          initialValues={{
+            currentPassword: "",
+            newPassword: "",
+            confirmPassword: "",
+          }}
+        >
           <FormPassword
-            label="Mật khẩu"
-            name="password"
+            label="Mật khẩu hiện tại"
+            name="currentPassword"
             size="large"
             vertical
-            placeholder="Nhập mật khẩu"
+            placeholder="Nhập mật khẩu hiện tại"
             formItemProps={{
+              validateFirst: true,
               rules: [
-                { required: true, message: "Vui lòng nhập mật khẩu." },
-                { min: 6, message: "Mật khẩu cần tối thiểu 6 ký tự." },
+                {
+                  required: true,
+                  message: "Vui lòng nhập mật khẩu hiện tại.",
+                },
+                { max: 255, message: "Mật khẩu tối đa 255 ký tự." },
               ],
             }}
           />
@@ -45,9 +78,16 @@ export function ChangePasswordForm() {
             vertical
             placeholder="Nhập mật khẩu mới"
             formItemProps={{
+              validateFirst: true,
               rules: [
-                { required: true, message: "Vui lòng nhập mật khẩu." },
+                { required: true, message: "Vui lòng nhập mật khẩu mới." },
                 { min: 6, message: "Mật khẩu cần tối thiểu 6 ký tự." },
+                { max: 255, message: "Mật khẩu tối đa 255 ký tự." },
+                {
+                  pattern: PASSWORD_REGEX,
+                  message:
+                    "Mật khẩu phải chứa ít nhất 1 chữ cái và 1 chữ số.",
+                },
               ],
             }}
           />
@@ -57,13 +97,13 @@ export function ChangePasswordForm() {
             name="confirmPassword"
             size="large"
             vertical
-            placeholder="Nhập lại mật khẩu"
+            placeholder="Nhập lại mật khẩu mới"
             formItemProps={{
               dependencies: ["newPassword"],
               rules: [
                 {
                   required: true,
-                  message: "Vui lòng xác nhận mật khẩu.",
+                  message: "Vui lòng xác nhận mật khẩu mới.",
                 },
                 ({ getFieldValue }) => ({
                   validator(_, value: string | undefined) {
@@ -82,7 +122,13 @@ export function ChangePasswordForm() {
         </Form>
       </div>
       <div className="profile-action-bar">
-        <Button type="primary" icon={<LockOutlined />} onClick={handleSavePw}>
+        <Button
+          type="primary"
+          icon={<LockOutlined />}
+          loading={isSaving}
+          disabled={isSaving}
+          onClick={handleSavePw}
+        >
           Cập nhật mật khẩu
         </Button>
       </div>

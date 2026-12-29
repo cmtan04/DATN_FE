@@ -1,4 +1,5 @@
 import { axiosClient } from "@shared/services/axiosClient";
+import { cancelBookingTransaction } from "@shared/services/bookingHistory";
 import type {
   CheckoutPaymentRequest,
   CheckoutPaymentResponse,
@@ -20,12 +21,5 @@ export const createCheckout = async (
 
 export const cancelBooking = async (
   payload: CancelBookingRequest,
-): Promise<CancelBookingResponse> => {
-  const response = await axiosClient.post<CancelBookingResponse>(
-    PaymentEndpoint.CANCEL_BOOKING,
-    payload,
-  );
-
-  return response.data;
-};
+): Promise<CancelBookingResponse> => cancelBookingTransaction(payload);
 

@@ -1,183 +1,104 @@
-@use "@/variables" as *;
+@use "@/variables.scss" as *;
 
-.widget {
-  position: sticky;
-  top: 84px;
-  overflow: hidden;
+.booking-summary-card {
+  border-radius: $radius-lg;
   border: 1px solid $border;
-  border-radius: $radius-md;
   background: $card;
-  box-shadow: 0 8px 32px rgba(11, 61, 107, 0.1);
+  box-shadow: 0 6px 24px rgba(9, 9, 11, 0.08);
 
   .ant-card-body {
-    padding: 0;
+    padding: 22px;
   }
-}
 
-.widgetBody {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  padding: 24px;
-}
-
-.widgetPrice {
-  .main {
-    color: $primary;
+  &__price {
     font-family: $font-display;
-    font-size: 1.8rem;
-    font-weight: 700;
-  }
-
-  .per {
-    color: $muted-fg;
-    font-family: $font-body;
-    font-size: 0.85rem;
-  }
-
-  .original {
-    margin-left: 8px;
-    color: $muted-fg;
-    font-family: $font-body;
-    font-size: 0.82rem;
-    text-decoration: line-through;
-  }
-}
-.dateField {
-  label {
-    display: block;
-    margin-bottom: 8px;
-    color: $muted-fg;
-    font-family: $font-body;
-    font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
-
-  .ant-picker,
-  .ant-input-number {
-    width: 100%;
-    border-color: transparent !important;
-    border-radius: $radius-md !important;
-    background: #f5f3ef !important;
-
-    &:hover {
-      border-color: $primary !important;
-    }
-  }
-}
-
-.widgetField {
-  display: flex;
-  flex-direction: row;
-  gap: 12px;
-  justify-content: space-between;
-
-  label {
-    align-self: center;
-    color: $muted-fg;
-    font-family: $font-body;
-    font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
-
-  .ant-picker,
-  .ant-input-number {
-    border-color: transparent !important;
-    border-radius: $radius-md !important;
-    background: #f5f3ef !important;
-
-    &:hover {
-      border-color: $primary !important;
-    }
-  }
-}
-
-.widgetSummary {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-top: 16px;
-  border-top: 1px solid $border;
-
-  .row {
-    display: flex;
-    justify-content: space-between;
-    gap: 16px;
-
-    span {
-      color: $muted-fg;
-      font-family: $font-body;
-      font-size: 0.85rem;
-    }
-
-    strong {
-      color: $foreground;
-      font-family: $font-body;
-      font-size: 0.85rem;
-      text-align: right;
-    }
-  }
-
-  .total {
-    display: flex;
-    justify-content: space-between;
-    gap: 16px;
-    margin-top: 4px;
-
-    span {
-      color: $foreground;
-      font-family: $font-body;
-      font-size: 0.95rem;
-      font-weight: 700;
-    }
-
-    strong {
-      color: $primary;
-      font-family: $font-display;
-      font-size: 1.2rem;
-      font-weight: 700;
-      text-align: right;
-    }
-  }
-}
-
-.widgetNote {
-  margin: 0;
-  color: $muted-fg;
-  font-family: $font-body;
-  font-size: 0.78rem;
-  text-align: center;
-}
-
-.cancelNote {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 12px;
-  border-radius: $radius-md;
-  background: $accent-light;
-
-  .icon {
-    flex-shrink: 0;
-    margin-top: 1px;
-    color: $accent;
-    font-size: 14px;
-  }
-
-  p {
-    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 800;
     color: $foreground;
-    font-family: $font-body;
-    font-size: 0.78rem;
   }
-}
 
-@media (max-width: $bp-lg) {
-  .widget {
-    position: static;
+  &__unit {
+    font-size: 0.92rem;
+    color: $muted-fg;
+  }
+
+  &__schedule {
+    margin: 16px 0 12px;
+    padding: 12px 14px;
+    border-radius: $radius-md;
+    border: 1px solid $border;
+    background: $background;
+  }
+
+  &__schedule-row {
+    display: grid;
+    grid-template-columns: 1fr 1px 1fr;
+    gap: 12px;
+    align-items: center;
+
+    strong {
+      display: block;
+      font-size: 13px;
+      color: $foreground;
+    }
+  }
+
+  &__schedule-divider {
+    width: 1px;
+    height: 30px;
+    background: $border;
+  }
+
+  &__micro {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: $muted-fg;
+    margin-bottom: 2px;
+  }
+
+  &__rooms {
+    padding: 10px 14px;
+    margin-bottom: 14px;
+    border: 1px solid $border;
+    border-radius: $radius-md;
+  }
+
+  &__availability {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 12px;
+    border-radius: $radius-sm;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 14px;
+
+    &.is-ok {
+      background: #f0fdf4;
+      color: #15803d;
+      border: 1px solid #bbf7d0;
+    }
+
+    &.is-full {
+      background: #fef2f2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+    }
+  }
+
+  &__cta {
+    height: 46px !important;
+    font-size: 15px !important;
+    font-weight: 700 !important;
+    border-radius: $radius-md !important;
+  }
+
+  &__deposit {
+    padding: 10px 12px;
+    border-radius: $radius-sm;
+    background: $accent-light;
   }
 }

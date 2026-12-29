@@ -17,7 +17,6 @@ const PROTECTED_PREFIXES = [
   "/profile",
   "/checkout",
   "/payment",
-  "/chat",
 ];
 
 const isProtectedRoute = (pathname: string): boolean => {

@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useMap } from "react-leaflet";
-import type { LocationListItem } from "../../../../location/types";
+import type { LocationListItem } from "@shared/types/location";
 
 /**
  * ============================================================================

@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import { Marker, Popup, useMap } from "react-leaflet";
 import icon from "leaflet/dist/images/marker-icon.png";
 import iconShadow from "leaflet/dist/images/marker-shadow.png";
-import type { LocationListItem } from "../../../../location/types";
+import type { LocationListItem } from "@shared/types/location";
 import { PopupLocationCard } from "../PopupLocationCard";
 
 type LocationId = LocationListItem["id"];

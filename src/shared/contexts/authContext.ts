@@ -1,5 +1,6 @@
 import { createContext } from "react";
 import type {
+  AuthMessageResponse,
   AuthRedirectLocation,
   AuthResponse,
   LoginRequest,
@@ -24,8 +25,8 @@ export interface AuthContextValue {
   closeSessionExpiredModal: () => void;
   setUser: (user: User | null) => void;
   signIn: (values: LoginRequest) => Promise<AuthResponse>;
-  signUp: (values: RegisterRequest) => Promise<AuthResponse>;
-  signOut: (values?: LogoutRequest) => Promise<AuthResponse>;
+  signUp: (values: RegisterRequest) => Promise<AuthMessageResponse>;
+  signOut: (values?: LogoutRequest) => Promise<AuthMessageResponse>;
   openLoginRequired: (
     location: AuthRedirectLocation,
     source?: LoginRequiredSource,

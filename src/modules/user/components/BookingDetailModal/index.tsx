@@ -1,7 +1,7 @@
+import { useState } from "react";
 import {
   Button,
   Col,
-  Divider,
   Flex,
   Image,
   Modal,
@@ -12,16 +12,26 @@ import {
 import {
   CloseCircleOutlined,
   EnvironmentOutlined,
+  QrcodeOutlined,
   ReloadOutlined,
+  StarOutlined,
 } from "@ant-design/icons";
+import { BookingNotice } from "../BookingNotice";
+import { DigitalQrTicketModal } from "../DigitalQrTicketModal";
 import { BookingStatus, type UserBookingItem } from "../../type";
-import { statusConfig } from "../../constants";
+import {
+  getRefundStatusLabel,
+  PAYMENT_STATUS_LABELS,
+  statusConfig,
+} from "../../constants";
 import {
   calculateDeposit,
+  calculateHours,
   calculateNights,
   formatCurrency,
   formatDate,
   formatDateTime,
+  isHoldActive,
 } from "../../utils/booking.utils";
 import { resolveMediaUrl } from "@shared/utils/media";
 import "./styles.scss";
@@ -30,28 +40,55 @@ const { Title, Text } = Typography;
 
 interface BookingDetailModalProps {
   readonly booking: UserBookingItem | null;
+  readonly isReviewed?: boolean;
   readonly onClose: () => void;
   readonly onCancel?: (booking: UserBookingItem) => void;
   readonly onRebook?: (locationId: number) => void;
+  readonly onReview?: (booking: UserBookingItem) => void;
+  readonly onResumePayment?: (bookingCode: string) => void;
+  readonly onUpdateRefundAccount?: (booking: UserBookingItem) => void;
+  readonly onClaimArrival?: (booking: UserBookingItem) => void;
 }
 
 export function BookingDetailModal({
   booking,
+  isReviewed = false,
   onClose,
   onCancel,
   onRebook,
+  onReview,
+  onResumePayment,
+  onUpdateRefundAccount,
+  onClaimArrival,
 }: BookingDetailModalProps) {
+  const [isQrOpen, setIsQrOpen] = useState(false);
+
   if (!booking) return null;
 
+  const isHourly = booking.bookingType === "HOURLY";
   const nights = calculateNights(booking.startDate, booking.endDate);
-  const deposit = calculateDeposit(booking.totalAmount);
+  const hours = calculateHours(booking.startTime, booking.endTime);
+  const deposit =
+    typeof booking.depositAmount === "number"
+      ? booking.depositAmount
+      : calculateDeposit(booking.totalAmount);
+  const paymentStatusLabel =
+    typeof booking.paymentStatus === "number"
+      ? (PAYMENT_STATUS_LABELS[booking.paymentStatus] ?? "Chưa xác định")
+      : "Chưa có thông tin thanh toán";
   const statusInfo = statusConfig[booking.status] || {
     label: "Chờ xử lý",
     color: "orange",
     class: "pending",
   };
 
+  const isUnpaidPending =
+    booking.status === BookingStatus.CREATED ||
+    booking.status === BookingStatus.PENDING_PAYMENT;
+  const canResumePayment = isUnpaidPending && isHoldActive(booking.holdExpiresAt);
   const isConfirmed = booking.status === BookingStatus.CONFIRMED;
+  const isCheckedIn = booking.status === BookingStatus.CHECKED_IN;
+  const canViewQrTicket = isConfirmed || isCheckedIn;
   const isCompleted = booking.status === BookingStatus.COMPLETED;
   const isCancelled = booking.status === BookingStatus.CANCELLED;
 
@@ -74,31 +111,58 @@ export function BookingDetailModal({
     {
       label: "Trạng thái",
       content: (
-        <Tag color={statusInfo.color} bordered={false} className="status-tag">
-          {statusInfo.label}
-        </Tag>
+        <Flex gap={6} wrap="wrap">
+          <Tag color={isHourly ? "blue" : "purple"} bordered={false}>
+            {isHourly ? "Theo giờ" : "Theo đêm"}
+          </Tag>
+          <Tag color={statusInfo.color} bordered={false} className="status-tag">
+            {statusInfo.label}
+          </Tag>
+        </Flex>
       ),
     },
     {
-      label: "Nhận phòng",
-      content: <Text strong>{formatDate(booking.startDate)}</Text>,
+      label: isHourly ? "Bắt đầu" : "Nhận phòng",
+      content: (
+        <Text strong>
+          {isHourly
+            ? formatDateTime(booking.startTime ?? booking.startDate)
+            : formatDate(booking.startDate)}
+        </Text>
+      ),
     },
     {
-      label: "Trả phòng",
-      content: <Text strong>{formatDate(booking.endDate)}</Text>,
+      label: isHourly ? "Kết thúc" : "Trả phòng",
+      content: (
+        <Text strong>
+          {isHourly
+            ? formatDateTime(booking.endTime ?? booking.endDate)
+            : formatDate(booking.endDate)}
+        </Text>
+      ),
     },
     // Row 2 (4 columns)
     {
-      label: "Số đêm",
-      content: <Text strong>{nights} đêm</Text>,
+      label: isHourly ? "Số giờ" : "Số đêm",
+      content: (
+        <Text strong>{isHourly ? `${hours} giờ` : `${nights} đêm`}</Text>
+      ),
     },
     {
       label: "Số phòng",
       content: <Text strong>{booking.roomNumber || 1} phòng</Text>,
     },
     {
-      label: "Giá mỗi đêm",
-      content: <Text strong>{formatCurrency(booking.location?.price)}</Text>,
+      label: isHourly ? "Giá mỗi giờ" : "Giá mỗi đêm",
+      content: (
+        <Text strong>
+          {formatCurrency(
+            isHourly
+              ? (booking.location?.hourlyPrice ?? booking.location?.price)
+              : (booking.location?.nightlyPrice ?? booking.location?.price),
+          )}
+        </Text>
+      ),
     },
     {
       label: "Thời gian đặt",
@@ -113,7 +177,35 @@ export function BookingDetailModal({
       </Button>,
     ];
 
-    if (isConfirmed && onCancel) {
+    if (canResumePayment && onResumePayment) {
+      buttons.push(
+        <Button
+          key="resume-payment"
+          type="primary"
+          onClick={() => {
+            onClose();
+            onResumePayment(booking.bookingCode);
+          }}
+        >
+          Thanh toán tiếp
+        </Button>,
+      );
+    }
+
+    if (canViewQrTicket) {
+      buttons.push(
+        <Button
+          key="qr-ticket"
+          type="primary"
+          icon={<QrcodeOutlined />}
+          onClick={() => setIsQrOpen(true)}
+        >
+          Xem vé QR
+        </Button>,
+      );
+    }
+
+    if ((isConfirmed || isUnpaidPending) && onCancel) {
       buttons.push(
         <Button
           key="cancel"
@@ -125,6 +217,21 @@ export function BookingDetailModal({
           }}
         >
           Hủy đặt phòng
+        </Button>,
+      );
+    }
+
+    if (isCompleted && !isReviewed && onReview) {
+      buttons.push(
+        <Button
+          key="review"
+          icon={<StarOutlined />}
+          onClick={() => {
+            onClose();
+            onReview(booking);
+          }}
+        >
+          Đánh giá
         </Button>,
       );
     }
@@ -179,6 +286,24 @@ export function BookingDetailModal({
           </div>
         </div>
 
+        <BookingNotice
+          booking={booking}
+          onUpdateRefundAccount={
+            onUpdateRefundAccount &&
+            ((target) => {
+              onClose();
+              onUpdateRefundAccount(target);
+            })
+          }
+          onClaimArrival={
+            onClaimArrival &&
+            ((target) => {
+              onClose();
+              onClaimArrival(target);
+            })
+          }
+        />
+
         {/* Details 4x2 Grid using Antd Row and Col */}
         <Row gutter={[12, 12]} className="booking-detail-modal__grid">
           {metaItems.map((item) => (
@@ -192,10 +317,27 @@ export function BookingDetailModal({
             </Col>
           ))}
 
+          {isCancelled && (booking.cancelledByAdmin || booking.cancelReason) && (
+            <Col span={24}>
+              <div className="booking-detail-modal__meta-item">
+                <Text type="secondary" className="meta-label">
+                  {booking.cancelledByAdmin
+                    ? "Quản trị viên đã hủy đơn này"
+                    : "Lý do hủy"}
+                </Text>
+                {booking.cancelReason && (
+                  <div className="meta-value">
+                    <Text>{booking.cancelReason}</Text>
+                  </div>
+                )}
+              </div>
+            </Col>
+          )}
+
           <Col span={24}>
             <div className="booking-detail-modal__meta-item">
               <Text type="secondary" className="meta-label">
-                Ghi chú {isCancelled ? " hủy" : "đặt phòng"}
+                Ghi chú đặt phòng
               </Text>
               <div className="meta-value">
                 <Text italic>{booking.note || "Không có ghi chú"}</Text>
@@ -216,13 +358,29 @@ export function BookingDetailModal({
           </Flex>
 
           <Flex justify="space-between" align="center" className="deposit-row">
-            <Text className="deposit-label">Đã cọc (15%)</Text>
+            <Text className="deposit-label">{paymentStatusLabel}</Text>
             <Text strong className="deposit-value">
               {formatCurrency(deposit)}
             </Text>
           </Flex>
+
+          {booking.refundStatus && (
+            <Flex justify="space-between" align="center" className="deposit-row">
+              <Text className="deposit-label">
+                Hoàn tiền: <span>{getRefundStatusLabel(booking.refundStatus)}</span>
+              </Text>
+              <Text strong className="deposit-value">
+                {formatCurrency(booking.refundAmount ?? 0)}
+              </Text>
+            </Flex>
+          )}
         </div>
       </div>
+      <DigitalQrTicketModal
+        open={isQrOpen}
+        bookingCode={booking.bookingCode}
+        onClose={() => setIsQrOpen(false)}
+      />
     </Modal>
   );
 }

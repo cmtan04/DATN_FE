@@ -1,0 +1,27 @@
+@use "@/color.scss" as *;
+
+.blocked-account {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  font-variant-numeric: tabular-nums;
+
+  &:focus {
+    outline: none;
+  }
+
+  &__hint.ant-typography {
+    color: $text_color_4;
+  }
+
+  // The counter hangs below the box.
+  .ant-input-textarea-show-count {
+    margin-bottom: 24px;
+  }
+
+  // Written by people: keeps their lines, breaks long words.
+  &__text {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}

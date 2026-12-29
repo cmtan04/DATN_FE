@@ -6,6 +6,8 @@ import {
   NavBar,
   SessionExpiredModal,
 } from "@shared/components";
+import { AuthModal } from "@modules/auth/components/AuthModal";
+import { MockModeBanner } from "@shared/components/MockModeBanner";
 import "./webLayout.scss";
 
 export const WebLayout = () => (
@@ -15,7 +17,9 @@ export const WebLayout = () => (
       <Outlet />
     </Layout.Content>
     <Footer />
+    <AuthModal />
     <LoginRequiredModal />
     <SessionExpiredModal />
+    <MockModeBanner />
   </Layout>
 );

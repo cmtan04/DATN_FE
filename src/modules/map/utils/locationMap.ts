@@ -1,4 +1,4 @@
-import type { LocationListItem } from "../../location/types";
+import type { LocationListItem } from "@shared/types/location";
 
 const EARTH_RADIUS_KM = 6_371;
 

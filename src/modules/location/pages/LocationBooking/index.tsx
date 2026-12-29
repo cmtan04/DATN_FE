@@ -104,12 +104,37 @@ export const LocationBooking = () => {
                   </strong>
                 </Descriptions.Item>
               )}
-              <Descriptions.Item label="Ngày nhận phòng">
-                {dayjs(bookingParams.startDate).format("DD/MM/YYYY")}
+              {bookingParams.holdExpiresAt && (
+                <Descriptions.Item label="Hạn giữ chỗ">
+                  <strong>
+                    {dayjs(bookingParams.holdExpiresAt).format("HH:mm DD/MM/YYYY")}
+                  </strong>
+                </Descriptions.Item>
+              )}
+              <Descriptions.Item label="Hình thức thuê">
+                {bookingParams.bookingType === "HOURLY"
+                  ? "Thuê theo giờ"
+                  : "Thuê theo đêm"}
               </Descriptions.Item>
-              <Descriptions.Item label="Ngày trả phòng">
-                {dayjs(bookingParams.endDate).format("DD/MM/YYYY")}
-              </Descriptions.Item>
+              {bookingParams.bookingType === "HOURLY" ? (
+                <>
+                  <Descriptions.Item label="Thời gian bắt đầu">
+                    {dayjs(bookingParams.startTime).format("HH:mm DD/MM/YYYY")}
+                  </Descriptions.Item>
+                  <Descriptions.Item label="Thời gian kết thúc">
+                    {dayjs(bookingParams.endTime).format("HH:mm DD/MM/YYYY")}
+                  </Descriptions.Item>
+                </>
+              ) : (
+                <>
+                  <Descriptions.Item label="Ngày nhận phòng">
+                    {dayjs(bookingParams.startDate).format("DD/MM/YYYY")}
+                  </Descriptions.Item>
+                  <Descriptions.Item label="Ngày trả phòng">
+                    {dayjs(bookingParams.endDate).format("DD/MM/YYYY")}
+                  </Descriptions.Item>
+                </>
+              )}
               <Descriptions.Item label="Số lượng">
                 {bookingParams?.roomNumber || 1} {location.type?.typeUnit}
               </Descriptions.Item>

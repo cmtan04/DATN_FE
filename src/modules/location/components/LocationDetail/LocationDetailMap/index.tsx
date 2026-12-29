@@ -47,19 +47,24 @@ const RefreshMapSize = ({ lat, lng }: { lat: number; lng: number }) => {
 };
 
 export const LocationDetailMap = ({ location }: LocationDetailMapProps) => {
-  const nameQuery = location.name.split(" ").join("+");
   const position: [number, number] = [
     location.address?.lat ?? 0,
     location.address?.lng ?? 0,
   ];
 
   const handleOpenGoogleMaps = () => {
-    const [lat, lng] = position;
-    // Bổ sung thêm tên địa điểm vào query giúp Google Maps hiển thị nhãn tên rõ ràng
-    const query = `${lat},${lng}(${nameQuery})`;
-    const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+    const { lat, lng, fullAddress } = location.address ?? {};
+    // Tìm theo tên quanh tọa độ để mở đúng trang của địa điểm trên Google Maps
+    const path =
+      lat && lng
+        ? `${encodeURIComponent(location.name)}/@${lat},${lng},17z`
+        : encodeURIComponent(fullAddress || location.name);
 
-    window.open(googleMapsUrl, "_blank", "noopener,noreferrer");
+    window.open(
+      `https://www.google.com/maps/search/${path}`,
+      "_blank",
+      "noopener,noreferrer",
+    );
   };
 
   return (

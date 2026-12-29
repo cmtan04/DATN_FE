@@ -12,7 +12,7 @@ import {
   MAP_TILE_SUBDOMAINS,
   MAP_TILE_URL,
 } from "@shared/constants/map";
-import type { LocationListItem } from "../../../location/types";
+import type { LocationListItem } from "@shared/types/location";
 import type { MapCoordinates } from "../../types";
 import { getLocationMapPosition } from "../../utils/locationMap";
 import { ChangeMapView } from "./ChangeMapView";
@@ -48,7 +48,6 @@ const SearchIcon = L.divIcon({
 
 export const LocationMapCanvas = ({
   center,
-  radiusKm,
   visualRadiusKm,
   locations,
   activePopupLocationId,

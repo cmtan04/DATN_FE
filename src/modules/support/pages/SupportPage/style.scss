@@ -1,14 +1,14 @@
 @use "@/_variables.scss" as *;
 
-/* ── Hero Banner ────────────────────────────────────────────────────────── */
 .support-page {
   min-height: 100vh;
   background: $background;
 }
 
+/* ── Hero Banner ────────────────────────────────────────────────────────── */
 .support-page__hero {
   background: linear-gradient(135deg, $primary 0%, $primary-dark 100%);
-  padding: 72px 24px 56px;
+  padding: 64px 24px 56px;
   text-align: center;
   position: relative;
   overflow: hidden;
@@ -17,52 +17,159 @@
     content: "";
     position: absolute;
     inset: 0;
-    background: radial-gradient(
-      circle at 30% 20%,
-      rgba(255, 255, 255, 0.08) 0%,
-      transparent 60%
-    );
+    background:
+      radial-gradient(
+        circle at 20% 25%,
+        rgba(225, 29, 72, 0.2) 0%,
+        transparent 45%
+      ),
+      radial-gradient(
+        circle at 80% 10%,
+        rgba(255, 255, 255, 0.08) 0%,
+        transparent 50%
+      );
     pointer-events: none;
   }
 }
 
 .support-page__hero-content {
   position: relative;
-  max-width: 640px;
+  max-width: 720px;
   margin: 0 auto;
 }
 
-.support-page__hero-icon {
-  font-size: 48px;
-  color: $accent;
-  margin-bottom: 16px;
+.support-page__hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font-family: $font-body;
+  font-size: 0.85rem;
+  font-weight: 500;
+  margin-bottom: 18px;
+
+  .anticon {
+    color: $accent;
+  }
 }
 
 .support-page__hero-title {
   &.ant-typography {
     font-family: $font-display;
     color: #fff;
-    font-size: 2.2rem;
+    font-size: 2.3rem;
     font-weight: 700;
+    letter-spacing: -0.02em;
     margin-bottom: 12px;
   }
 }
 
 .support-page__hero-desc {
   &.ant-typography {
-    color: rgba(255, 255, 255, 0.82);
+    color: rgba(255, 255, 255, 0.84);
     font-family: $font-body;
-    font-size: 1.05rem;
-    line-height: 1.7;
-    margin: 0;
+    font-size: 1rem;
+    line-height: 1.65;
+    max-width: 600px;
+    margin: 0 auto 28px;
   }
 }
 
-/* ── FAQ Section ────────────────────────────────────────────────────────── */
+.support-page__search {
+  max-width: 560px;
+  margin: 0 auto;
+
+  .ant-input-affix-wrapper {
+    border-radius: $radius-md;
+    padding: 10px 14px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+    border-color: transparent;
+  }
+}
+
+/* ── Category Filters ───────────────────────────────────────────────────── */
 .support-page__faq {
   max-width: $bp-xl;
   margin: 0 auto;
-  padding: 48px 24px;
+  padding: 40px 24px 48px;
+}
+
+.support-page__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+
+.support-page__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid $border;
+  background: $card;
+  color: $foreground;
+  font-family: $font-body;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  &:hover {
+    border-color: $primary;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $accent;
+    outline-offset: 2px;
+  }
+}
+
+.support-page__pill--active {
+  background: $primary;
+  border-color: $primary;
+  color: #fff;
+
+  .support-page__pill-icon {
+    color: #fff;
+  }
+
+  .support-page__pill-count {
+    background: rgba(255, 255, 255, 0.18);
+    color: #fff;
+  }
+}
+
+.support-page__pill-icon {
+  display: inline-flex;
+  color: $accent;
+}
+
+.support-page__pill-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: $secondary;
+  color: $muted-fg;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── FAQ Cards ──────────────────────────────────────────────────────────── */
+.support-page__empty-card {
+  border-radius: $radius-lg;
+  box-shadow: $shadow-card;
+  background: $card;
+  padding: 32px 16px;
 }
 
 .support-page__faq-card {
@@ -70,6 +177,7 @@
   box-shadow: $shadow-card;
   background: $card;
   height: 100%;
+  border: 1px solid $border;
   transition: box-shadow 0.25s ease;
 
   &:hover {
@@ -78,6 +186,9 @@
 }
 
 .support-page__faq-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   margin-bottom: 8px;
 }
 
@@ -88,8 +199,8 @@
   width: 40px;
   height: 40px;
   border-radius: $radius-sm;
-  background: $secondary;
-  color: $primary;
+  background: $accent-light;
+  color: $accent;
   font-size: 18px;
   flex-shrink: 0;
 }
@@ -100,8 +211,19 @@
     font-weight: 600;
     color: $foreground;
     margin: 0;
-    font-size: 1.1rem;
+    font-size: 1.05rem;
+    flex: 1;
   }
+}
+
+.support-page__faq-count {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: $muted-fg;
+  background: $secondary;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
 }
 
 .support-page__collapse {
@@ -140,18 +262,27 @@
   }
 }
 
-/* ── Contact Block ──────────────────────────────────────────────────────── */
+/* ── Contact & Form Split Block ─────────────────────────────────────────── */
 .support-page__contact {
   max-width: $bp-xl;
   margin: 0 auto;
-  padding: 0 24px 64px;
+  padding: 0 24px 72px;
+  scroll-margin-top: 24px;
 }
 
 .support-page__contact-card {
+  height: 100%;
   border-radius: $radius-lg;
-  background: linear-gradient(135deg, $primary 0%, $primary-dark 100%);
-  text-align: center;
-  padding: 20px 12px;
+  background: linear-gradient(155deg, $primary 0%, $primary-dark 100%);
+  color: #fff;
+  box-shadow: $shadow-card;
+
+  .ant-card-body {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 28px;
+  }
 }
 
 .support-page__contact-title {
@@ -165,81 +296,173 @@
 
 .support-page__contact-desc {
   &.ant-typography {
-    color: rgba(255, 255, 255, 0.78);
+    color: rgba(255, 255, 255, 0.82);
     font-family: $font-body;
     font-size: 0.95rem;
-    max-width: 480px;
-    margin: 0 auto 28px;
+    line-height: 1.6;
+    margin-bottom: 24px;
   }
 }
 
-.support-page__contact-channels {
-  max-width: 680px;
-  margin: 0 auto;
+.support-page__channels {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 28px;
 }
 
 .support-page__channel {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: 24px 16px;
+  gap: 14px;
+  padding: 16px;
   border-radius: $radius-md;
-  background: rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(8px);
-  transition: background 0.2s ease;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #fff;
+  text-decoration: none;
+  transition: background 0.2s ease, border-color 0.2s ease;
 
   &:hover {
-    background: rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.14);
+    border-color: rgba(255, 255, 255, 0.24);
+    color: #fff;
   }
 
-  &--link {
-    cursor: pointer;
-    text-decoration: none;
+  &:focus-visible {
+    outline: 2px solid $accent;
+    outline-offset: 2px;
   }
 }
 
 .support-page__channel-icon {
-  font-size: 28px;
+  font-size: 22px;
   color: $accent;
+  flex-shrink: 0;
+}
+
+.support-page__channel-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .support-page__channel-label {
   &.ant-typography {
     color: #fff;
-    font-family: $font-body;
-    font-size: 0.95rem;
+    font-size: 0.82rem;
+    font-weight: 600;
   }
 }
 
-.support-page__channel .ant-typography-secondary {
-  color: rgba(255, 255, 255, 0.7) !important;
-  font-size: 0.85rem;
+.support-page__channel-value {
+  &.ant-typography {
+    color: #fff;
+    font-size: 0.95rem;
+    word-break: break-all;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.support-page__channel-hint {
+  &.ant-typography {
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 0.78rem;
+  }
+}
+
+.support-page__sla {
+  list-style: none;
+  margin: auto 0 0;
+  padding: 20px 0 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: rgba(255, 255, 255, 0.88);
+    font-size: 0.88rem;
+
+    .anticon {
+      color: $accent;
+      flex-shrink: 0;
+    }
+  }
+}
+
+.support-page__form-card {
+  height: 100%;
+  border-radius: $radius-lg;
+  background: $card;
+  border: 1px solid $border;
+  box-shadow: $shadow-card;
+
+  .ant-card-body {
+    padding: 28px;
+  }
+}
+
+.support-page__form-title {
+  &.ant-typography {
+    font-family: $font-display;
+    color: $foreground;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+}
+
+.support-page__form-desc {
+  &.ant-typography {
+    color: $muted-fg;
+    font-size: 0.92rem;
+    margin-bottom: 20px;
+  }
+}
+
+.support-page__alert {
+  margin-bottom: 18px;
+}
+
+.support-page__submit {
+  min-width: 190px;
 }
 
 /* ── Responsive ─────────────────────────────────────────────────────────── */
 @media (max-width: #{$bp-md}) {
   .support-page__hero {
-    padding: 56px 20px 40px;
+    padding: 48px 16px 40px;
   }
 
   .support-page__hero-title {
     &.ant-typography {
-      font-size: 1.6rem;
+      font-size: 1.65rem;
     }
   }
 
   .support-page__hero-desc {
     &.ant-typography {
-      font-size: 0.95rem;
+      font-size: 0.94rem;
     }
   }
 
   .support-page__faq {
-    padding: 32px 16px;
+    padding: 28px 16px 36px;
   }
 
   .support-page__contact {
     padding: 0 16px 48px;
+  }
+
+  .support-page__contact-card .ant-card-body,
+  .support-page__form-card .ant-card-body {
+    padding: 20px;
+  }
+
+  .support-page__submit {
+    width: 100%;
   }
 }

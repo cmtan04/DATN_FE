@@ -27,6 +27,7 @@ const getColorByText = (text: string) => {
 
 export function UserAvatar({
   fullName,
+  src,
   className,
   style,
   ...avatarProps
@@ -34,18 +35,18 @@ export function UserAvatar({
   const displayAvatar = fullName ? getAvatarText(fullName) : "";
   const textColor = getColorByText(displayAvatar);
 
-  // Calculate dynamic font size if size is provided as a number
   const customFontSize =
     typeof avatarProps.size === "number" ? avatarProps.size * 0.4 : undefined;
 
   return (
     <Avatar
+      src={src}
+      alt={fullName || "Ảnh đại diện"}
       className={className ? `user-avatar ${className}` : "user-avatar"}
       style={{
-        backgroundColor: "#e5e7eb", // Đổi thành xám đậm hơn để không bị lẫn thành màu trắng trên nền tối
+        backgroundColor: "#e5e7eb",
         color: textColor,
         fontSize: customFontSize,
-
         ...style,
       }}
       {...avatarProps}

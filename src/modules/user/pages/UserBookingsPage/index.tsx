@@ -1,14 +1,23 @@
+import { useState } from "react";
 import { Card, Flex, Pagination, Skeleton } from "antd";
 import { useUserBookings } from "../../hooks/useUserBookings";
+import { ArrivalClaimModal } from "../../components/ArrivalClaimModal";
 import { BookingCard } from "../../components/BookingCard";
 import { BookingDetailModal } from "../../components/BookingDetailModal";
 import { BookingCancelModal } from "../../components/BookingCancelModal";
+import { RefundAccountModal } from "../../components/RefundAccountModal";
 import { BookingsHeader } from "../../components/BookingsHeader";
 import { BookingsToolbar } from "../../components/BookingsToolbar";
 import { BookingsEmpty } from "../../components/BookingsEmpty";
+import { ReviewModal } from "@/modules/location";
+import type { UserBookingItem } from "../../type";
 import "./style.scss";
 
 export function UserBookingsPage() {
+  const [reviewTarget, setReviewTarget] = useState<UserBookingItem | null>(
+    null,
+  );
+  const [reviewedBookingIds, setReviewedBookingIds] = useState<number[]>([]);
   const {
     page,
     limit,
@@ -21,16 +30,27 @@ export function UserBookingsPage() {
     isCancelling,
     detailBooking,
     cancelTarget,
+    refundAccountTarget,
+    isUpdatingRefundAccount,
+    arrivalClaimTarget,
+    isClaimingArrival,
     contextHolder,
     handleFilterChange,
     handlePageChange,
     handleSearchChange,
     handleRebook,
+    handleResumePayment,
     openDetail,
     closeDetail,
     openCancel,
     closeCancel,
     handleConfirmCancel,
+    openRefundAccount,
+    closeRefundAccount,
+    handleConfirmRefundAccount,
+    openArrivalClaim,
+    closeArrivalClaim,
+    handleConfirmArrivalClaim,
   } = useUserBookings();
 
   const renderLoadingSkeleton = () => (
@@ -89,9 +109,14 @@ export function UserBookingsPage() {
           <BookingCard
             key={booking.id}
             booking={booking}
+            isReviewed={reviewedBookingIds.includes(booking.id)}
             onViewDetail={openDetail}
             onCancel={openCancel}
             onRebook={handleRebook}
+            onReview={setReviewTarget}
+            onResumePayment={handleResumePayment}
+            onUpdateRefundAccount={openRefundAccount}
+            onClaimArrival={openArrivalClaim}
           />
         ))}
 
@@ -135,9 +160,16 @@ export function UserBookingsPage() {
       {/* Booking Detail Modal */}
       <BookingDetailModal
         booking={detailBooking}
+        isReviewed={
+          detailBooking ? reviewedBookingIds.includes(detailBooking.id) : false
+        }
         onClose={closeDetail}
         onCancel={openCancel}
         onRebook={handleRebook}
+        onReview={setReviewTarget}
+        onResumePayment={handleResumePayment}
+        onUpdateRefundAccount={openRefundAccount}
+        onClaimArrival={openArrivalClaim}
       />
 
       {/* Booking Cancel Modal */}
@@ -147,6 +179,38 @@ export function UserBookingsPage() {
         onClose={closeCancel}
         onConfirm={handleConfirmCancel}
       />
+
+      {/* Refund Account Modal */}
+      <RefundAccountModal
+        booking={refundAccountTarget}
+        isLoading={isUpdatingRefundAccount}
+        onClose={closeRefundAccount}
+        onConfirm={handleConfirmRefundAccount}
+      />
+
+      {/* Arrival Claim Modal */}
+      <ArrivalClaimModal
+        booking={arrivalClaimTarget}
+        isLoading={isClaimingArrival}
+        onClose={closeArrivalClaim}
+        onConfirm={handleConfirmArrivalClaim}
+      />
+
+      {/* Location Review Modal */}
+      {reviewTarget && (
+        <ReviewModal
+          open={Boolean(reviewTarget)}
+          bookingId={reviewTarget.id}
+          locationId={reviewTarget.location.id}
+          locationName={reviewTarget.location.name}
+          onClose={() => setReviewTarget(null)}
+          onSuccess={(reviewedId) =>
+            setReviewedBookingIds((prev) =>
+              prev.includes(reviewedId) ? prev : [...prev, reviewedId],
+            )
+          }
+        />
+      )}
     </main>
   );
 }

@@ -3,7 +3,9 @@ import {
   StarFilled,
 } from "@ant-design/icons";
 import { Button, Empty, Result, Tag } from "antd";
-import type { LocationListItem } from "../../../location/types";
+import type { LocationListItem } from "@shared/types/location";
+import { isPricedByHour } from "@shared/utils/price";
+import { resolveMediaUrl } from "@shared/utils/media";
 import {
   calculateDistanceKm,
   formatDistance,
@@ -117,7 +119,9 @@ export const LocationResultPanel = ({
     {!isLoading &&
       !isError &&
       locations.map((location) => {
-        const image = location.thumbnailMedia?.url;
+        const image = location.thumbnailMedia?.url
+          ? resolveMediaUrl(location.thumbnailMedia.url)
+          : undefined;
         const isActive = hoveredLocationId === location.id;
         const distance = getItemDistance(location, center);
         const rating = location.averageRating ?? 0;
@@ -143,6 +147,8 @@ export const LocationResultPanel = ({
                     className="location-result-panel__item-rating"
                   >
                     {Number(rating).toFixed(1)}
+                    {(location.reviewCount ?? 0) > 0 &&
+                      ` (${location.reviewCount} đánh giá)`}
                   </Tag>
                 )}
                 {location.type?.name && (
@@ -161,7 +167,10 @@ export const LocationResultPanel = ({
               </span>
 
               <span className="location-result-panel__item-footer">
-                {formatLocationMapPrice(location.price, "đêm")}
+                {formatLocationMapPrice(
+                  location.price,
+                  isPricedByHour(location.priceUnit) ? "giờ" : "đêm",
+                )}
               </span>
             </span>
           </button>

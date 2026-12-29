@@ -1,7 +1,6 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { ROUTER_PATH } from "@app/router/routes";
 import { getLocationByFilter, LOCATION_QUERY_KEYS } from "@modules/location";
 
 export const useUserFavoritesList = () => {

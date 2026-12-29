@@ -1,10 +1,21 @@
 import { axiosClient } from "@shared/services/axiosClient";
+import {
+  cancelBookingTransaction,
+  claimArrival,
+  fetchBookingHistory,
+  fetchBookingTicket,
+  updateRefundAccount,
+  type BookingTicketResponse,
+  type CancelBookingResult,
+} from "@shared/services/bookingHistory";
 import { USER_ENDPOINTS } from "./user.endpoints";
 import type {
   ChangePasswordPayload,
   GetUserBookingsParams,
   GetUserBookingsResponse,
   NotificationItem,
+  NotificationList,
+  OwnerRequestPayload,
   UpdateCurrentUserPayload,
   User,
 } from "../type";
@@ -23,14 +34,18 @@ export const userApi = {
     return data;
   },
 
-  async submitOwnerRequest() {
-    const { data } = await axiosClient.post<User>(USER_ENDPOINTS.OWNER_REQUEST);
+  async submitOwnerRequest(payload: OwnerRequestPayload) {
+    const { data } = await axiosClient.post<User>(
+      USER_ENDPOINTS.OWNER_REQUEST,
+      payload,
+    );
     return data;
   },
 
-  async listNotifications() {
-    const { data } = await axiosClient.get<NotificationItem[]>(
+  async listNotifications(signal?: AbortSignal, page = 1) {
+    const { data } = await axiosClient.get<NotificationList>(
       USER_ENDPOINTS.NOTIFICATIONS,
+      { params: { includeUnreadCount: true, ...(page > 1 && { page }) }, signal },
     );
     return data;
   },
@@ -38,6 +53,13 @@ export const userApi = {
   async markNotificationRead(notificationId: number) {
     const { data } = await axiosClient.patch<NotificationItem>(
       USER_ENDPOINTS.NOTIFICATION_READ(notificationId),
+    );
+    return data;
+  },
+
+  async markAllNotificationsRead() {
+    const { data } = await axiosClient.patch<{ updated: number }>(
+      USER_ENDPOINTS.NOTIFICATIONS_READ_ALL,
     );
     return data;
   },
@@ -55,25 +77,34 @@ export const userApi = {
   async getUserBookings(
     params: GetUserBookingsParams,
   ): Promise<GetUserBookingsResponse> {
-    const { data } = await axiosClient.get<GetUserBookingsResponse>(
-      USER_ENDPOINTS.BOOKINGS,
-      { params },
-    );
-    return data;
+    const res = await fetchBookingHistory(params);
+    return res as unknown as GetUserBookingsResponse;
   },
+
+  async getBookingTicket(
+    bookingCode: string,
+    signal?: AbortSignal,
+  ): Promise<BookingTicketResponse> {
+    return fetchBookingTicket(bookingCode, signal);
+  },
+
+  updateRefundAccount,
+  claimArrival,
 
   async cancelBooking(
     bookingCode: string,
     bankInfo?: {
+      bankBin?: string;
       bankName?: string;
       accountNumber?: string;
       accountHolder?: string;
       reason?: string;
     },
-  ): Promise<void> {
-    await axiosClient.post(USER_ENDPOINTS.CANCEL_BOOKING, {
+  ): Promise<CancelBookingResult> {
+    return cancelBookingTransaction({
       bookingCode,
       reason: bankInfo?.reason || "Người dùng yêu cầu hủy",
+      bankBin: bankInfo?.bankBin,
       bankName: bankInfo?.bankName,
       accountNumber: bankInfo?.accountNumber,
       accountHolder: bankInfo?.accountHolder,

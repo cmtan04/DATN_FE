@@ -2,6 +2,7 @@ import type { AuthResponse } from "@/modules/auth/types";
 import axios, { AxiosError, type InternalAxiosRequestConfig } from "axios";
 import * as authStorage from "@/shared/services/auth.storage";
 import { AUTH_ENDPOINT } from "@/modules/auth/api/auth.endpoints";
+import { isMockModeEnabled, portalMockAdapter } from "./mock";
 
 const baseURL = import.meta.env.VITE_API_BASE_URL || "";
 const AUTH_ENDPOINTS = Object.values(AUTH_ENDPOINT);
@@ -22,15 +23,16 @@ export const axiosClient = axios.create({
     "ngrok-skip-browser-warning": "true",
     "Content-Type": "application/json",
   },
+  ...(isMockModeEnabled() ? { adapter: portalMockAdapter } : {}),
 });
 
 let isRefreshing = false;
 let pendingRequests: PendingRequest[] = [];
 
 export const AUTH_SESSION_EXPIRED_EVENT = "auth:session-expired";
+export const AUTH_TOKEN_REFRESHED_EVENT = "auth:token-refreshed";
 
 const handleSessionExpired = () => {
-  console.log("Phien dang nhap da het han");
   authStorage.clearAuthToken();
   if (typeof window !== "undefined") {
     window.dispatchEvent(new CustomEvent(AUTH_SESSION_EXPIRED_EVENT));
@@ -79,6 +81,14 @@ const refreshAccessToken = async (refreshToken: string) => {
     accessToken: data.accessToken,
     refreshToken: data.refreshToken || refreshToken,
   });
+
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent(AUTH_TOKEN_REFRESHED_EVENT, {
+        detail: { accessToken: data.accessToken },
+      }),
+    );
+  }
 
   return data.accessToken;
 };

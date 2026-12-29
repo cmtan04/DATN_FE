@@ -21,16 +21,30 @@ export const useLocationList = () => {
     const routeState = location.state as {
       location?: string;
       guestCount?: string;
+      region?: string;
     } | null;
-    if (!routeState?.location && !routeState?.guestCount) return;
+    if (
+      !routeState?.location &&
+      !routeState?.guestCount &&
+      !routeState?.region
+    ) {
+      return;
+    }
 
     hasHandledState.current = true;
     const params = new URLSearchParams(searchParams);
+    if (routeState.location?.trim()) {
+      params.set("q", routeState.location.trim());
+    }
     if (routeState.guestCount) {
       params.set("guestCount", routeState.guestCount);
     }
+    if (routeState.region?.trim()) {
+      params.set("region", routeState.region.trim().toLowerCase());
+    }
 
-    navigate(`${ROUTER_PATH.LOCATIONS}?${params.toString()}`, {
+    const query = params.toString();
+    navigate(query ? `${ROUTER_PATH.LOCATIONS}?${query}` : ROUTER_PATH.LOCATIONS, {
       replace: true,
       state: null,
     });
@@ -109,7 +123,8 @@ export const useLocationList = () => {
 
   const openLocationDetail = useCallback(
     (id: string | number) => {
-      navigate(ROUTER_PATH.LOCATION_DETAIL.replace(":id", String(id)));
+      const targetPath = ROUTER_PATH.LOCATION_DETAIL.replace(":id", String(id));
+      navigate(targetPath.startsWith("/") ? targetPath : `/${targetPath}`);
     },
     [navigate],
   );

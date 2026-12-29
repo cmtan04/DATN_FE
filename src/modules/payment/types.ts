@@ -28,7 +28,10 @@ export interface CheckoutPaymentRequest {
 }
 
 export interface CheckoutPaymentResponse {
+  paymentId: number;
   orderCode: number;
+  depositAmount: number;
+  holdExpiresAt: string;
   qrCode: string;
   bankName: string;
   accountName: string;

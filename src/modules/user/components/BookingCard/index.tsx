@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   Button,
   Card,
@@ -14,16 +15,22 @@ import {
   CloseCircleOutlined,
   EnvironmentOutlined,
   EyeOutlined,
+  QrcodeOutlined,
   ReloadOutlined,
+  StarOutlined,
   TeamOutlined,
 } from "@ant-design/icons";
+import { BookingNotice } from "../BookingNotice";
+import { DigitalQrTicketModal } from "../DigitalQrTicketModal";
 import { BookingStatus, type UserBookingItem } from "../../type";
 import { statusConfig } from "../../constants";
 import {
-  calculateDeposit,
+  calculateHours,
   calculateNights,
   formatCurrency,
   formatDate,
+  formatDateTime,
+  isHoldActive,
 } from "../../utils/booking.utils";
 import { resolveMediaUrl } from "@shared/utils/media";
 import "./styles.scss";
@@ -32,16 +39,26 @@ const { Title, Text } = Typography;
 
 interface BookingCardProps {
   readonly booking: UserBookingItem;
+  readonly isReviewed?: boolean;
   readonly onViewDetail: (booking: UserBookingItem) => void;
   readonly onCancel: (booking: UserBookingItem) => void;
   readonly onRebook: (locationId: number) => void;
+  readonly onReview?: (booking: UserBookingItem) => void;
+  readonly onResumePayment?: (bookingCode: string) => void;
+  readonly onUpdateRefundAccount?: (booking: UserBookingItem) => void;
+  readonly onClaimArrival?: (booking: UserBookingItem) => void;
 }
 
 export function BookingCard({
   booking,
+  isReviewed = false,
   onViewDetail,
   onCancel,
   onRebook,
+  onReview,
+  onResumePayment,
+  onUpdateRefundAccount,
+  onClaimArrival,
 }: BookingCardProps) {
   const statusInfo = statusConfig[booking?.status] || {
     label: "Chờ xử lý",
@@ -49,12 +66,21 @@ export function BookingCard({
     class: "pending",
   };
 
+  const isHourly = booking.bookingType === "HOURLY";
   const nights = calculateNights(booking?.startDate, booking?.endDate);
-  const deposit = calculateDeposit(booking?.totalAmount);
+  const hours = calculateHours(booking?.startTime, booking?.endTime);
 
+  const [isQrOpen, setIsQrOpen] = useState(false);
+
+  const isUnpaidPending =
+    booking.status === BookingStatus.CREATED ||
+    booking.status === BookingStatus.PENDING_PAYMENT;
   const isConfirmed = booking.status === BookingStatus.CONFIRMED;
+  const isCheckedIn = booking.status === BookingStatus.CHECKED_IN;
+  const canViewQrTicket = isConfirmed || isCheckedIn;
   const isCompleted = booking.status === BookingStatus.COMPLETED;
   const isCancelled = booking.status === BookingStatus.CANCELLED;
+  const canResumePayment = isUnpaidPending && isHoldActive(booking.holdExpiresAt);
 
   const hotelName = booking.location?.name || "Khách sạn / Homestay";
   const address = booking.location?.address || "Việt Nam";
@@ -66,7 +92,7 @@ export function BookingCard({
     <Card hoverable className="booking-card">
       <Row>
         {/* Thumbnail Image */}
-        <Col span={6} className="booking-card__img">
+        <Col xs={24} md={6} className="booking-card__img">
           <Image
             src={imageUrl}
             alt={hotelName}
@@ -77,7 +103,7 @@ export function BookingCard({
         </Col>
 
         {/* Booking Details */}
-        <Col span={14} className="booking-card__info">
+        <Col xs={24} md={14} className="booking-card__info">
           <div >
             <div className="booking-card__top-row">
               <Flex
@@ -90,13 +116,18 @@ export function BookingCard({
                     {hotelName}
                   </Title>
                 </Tooltip>
-                <Tag
-                  color={statusInfo.color}
-                  bordered={false}
-                  className="status-tag"
-                >
-                  {statusInfo.label}
-                </Tag>
+                <Flex gap={6} align="center">
+                  <Tag color={isHourly ? "blue" : "purple"} bordered={false}>
+                    {isHourly ? "Theo giờ" : "Theo đêm"}
+                  </Tag>
+                  <Tag
+                    color={statusInfo.color}
+                    bordered={false}
+                    className="status-tag"
+                  >
+                    {statusInfo.label}
+                  </Tag>
+                </Flex>
               </Flex>
             </div>
             <Text type="secondary" className="meta-label">
@@ -111,27 +142,31 @@ export function BookingCard({
             <div className="booking-card__meta-item">
               <Text type="secondary" className="meta-label">
                 <CalendarOutlined style={{ marginRight: 4 }} />
-                Nhận phòng
+                {isHourly ? "Bắt đầu" : "Nhận phòng"}
               </Text>
               <Text strong className="meta-val">
-                {formatDate(booking.startDate)}
+                {isHourly
+                  ? formatDateTime(booking.startTime ?? booking.startDate)
+                  : formatDate(booking.startDate)}
               </Text>
             </div>
             <div className="booking-card__meta-item">
               <Text type="secondary" className="meta-label">
                 <CalendarOutlined style={{ marginRight: 4 }} />
-                Trả phòng
+                {isHourly ? "Kết thúc" : "Trả phòng"}
               </Text>
               <Text strong className="meta-val">
-                {formatDate(booking.endDate)}
+                {isHourly
+                  ? formatDateTime(booking.endTime ?? booking.endDate)
+                  : formatDate(booking.endDate)}
               </Text>
             </div>
             <div className="booking-card__meta-item">
               <Text type="secondary" className="meta-label">
-                Số đêm
+                {isHourly ? "Số giờ" : "Số đêm"}
               </Text>
               <Text strong className="meta-val">
-                {nights} đêm
+                {isHourly ? `${hours} giờ` : `${nights} đêm`}
               </Text>
             </div>
             <div className="booking-card__meta-item">
@@ -150,10 +185,16 @@ export function BookingCard({
               Mã đặt phòng: {booking.bookingCode || "—"}
             </Text>
           </div>
+
+          <BookingNotice
+            booking={booking}
+            onUpdateRefundAccount={onUpdateRefundAccount}
+            onClaimArrival={onClaimArrival}
+          />
         </Col>
 
         {/* Actions & Price Panel */}
-        <Col span={4} className="booking-card__actions">
+        <Col xs={24} md={4} className="booking-card__actions">
           <div className="booking-card__price">
             <Text className="price-total">
               {formatCurrency(booking.totalAmount)}
@@ -169,6 +210,38 @@ export function BookingCard({
               Chi tiết
             </Button>
 
+            {canResumePayment && onResumePayment && (
+              <Button
+                type="primary"
+                block
+                onClick={() => onResumePayment(booking.bookingCode)}
+              >
+                Thanh toán tiếp
+              </Button>
+            )}
+
+            {isUnpaidPending && (
+              <Button
+                danger
+                icon={<CloseCircleOutlined />}
+                block
+                onClick={() => onCancel(booking)}
+              >
+                Hủy đặt phòng
+              </Button>
+            )}
+
+            {canViewQrTicket && (
+              <Button
+                type="primary"
+                icon={<QrcodeOutlined />}
+                block
+                onClick={() => setIsQrOpen(true)}
+              >
+                Xem vé QR
+              </Button>
+            )}
+
             {isConfirmed && (
               <Button
                 danger
@@ -177,6 +250,16 @@ export function BookingCard({
                 onClick={() => onCancel(booking)}
               >
                 Hủy đặt phòng
+              </Button>
+            )}
+
+            {isCompleted && !isReviewed && onReview && (
+              <Button
+                icon={<StarOutlined />}
+                block
+                onClick={() => onReview(booking)}
+              >
+                Đánh giá
               </Button>
             )}
 
@@ -193,6 +276,11 @@ export function BookingCard({
           </Flex>
         </Col>
       </Row>
+      <DigitalQrTicketModal
+        open={isQrOpen}
+        onClose={() => setIsQrOpen(false)}
+        bookingCode={booking.bookingCode}
+      />
     </Card>
   );
 }

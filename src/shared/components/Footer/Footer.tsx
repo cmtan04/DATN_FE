@@ -3,11 +3,11 @@ import { Col, Row } from "antd";
 import {
   EnvironmentOutlined,
   MailOutlined,
-  MessageOutlined,
   PhoneOutlined,
 } from "@ant-design/icons";
 import { NavLink } from "react-router-dom";
 import { ROUTER_PATH } from "@/app/router/routes";
+import { SUPPORT_EMAIL, SUPPORT_HOTLINE } from "@shared/constants/support";
 import "./footer.scss";
 
 interface FooterLink {
@@ -44,20 +44,19 @@ const footerColumns: FooterColumn[] = [
     title: "Liên hệ",
     links: [
       {
-        label: "support@hostings.vn",
-        href: "mailto:support@hostings.vn",
+        label: SUPPORT_EMAIL,
+        href: `mailto:${SUPPORT_EMAIL}`,
         icon: <MailOutlined />,
       },
-      {
-        label: "1900 6868",
-        href: "tel:19006868",
-        icon: <PhoneOutlined />,
-      },
-      {
-        label: "Chat trực tuyến",
-        to: ROUTER_PATH.CHAT,
-        icon: <MessageOutlined />,
-      },
+      ...(SUPPORT_HOTLINE
+        ? [
+            {
+              label: SUPPORT_HOTLINE,
+              href: `tel:${SUPPORT_HOTLINE.replace(/[^\d+]/g, "")}`,
+              icon: <PhoneOutlined />,
+            },
+          ]
+        : []),
       {
         label: "Hà Nội, Việt Nam",
         icon: <EnvironmentOutlined />,
@@ -73,9 +72,9 @@ export const Footer = () => {
     <footer className="footer" id="footer">
       <Row gutter={[24, 24]} className="footer__main">
         <Col xs={24} lg={8} className="footer__brand">
-          <div className="footer__logo" aria-label="Hostings">
+          <div className="footer__logo" aria-label="StayHub">
             <span className="footer__logo-mark">H</span>
-            <span className="footer__logo-text">Hostings</span>
+            <span className="footer__logo-text">StayHub</span>
           </div>
           <p className="footer__tagline">
             Nền tảng hỗ trợ tìm kiếm không gian thuê nhanh, rõ thông tin và phù
@@ -123,7 +122,7 @@ export const Footer = () => {
       </Row>
 
       <div className="footer__bottom">
-        <span>© {currentYear} Hostings. All rights reserved.</span>
+        <span>© {currentYear} StayHub. All rights reserved.</span>
       </div>
     </footer>
   );

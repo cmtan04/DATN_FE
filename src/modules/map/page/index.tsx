@@ -1,4 +1,6 @@
-import { Slider } from "antd";
+import { FilterOutlined } from "@ant-design/icons";
+import { Alert, Button, Slider } from "antd";
+import { LocationFilterDrawer } from "@shared/components/LocationFilterDrawer";
 import {
   LocationMapCanvas,
   LocationMapSearch,
@@ -12,11 +14,16 @@ import "./style.scss";
 export const LocationMap = () => {
   const {
     searchState,
+    locationNotice,
     center,
     radiusKm,
     sliderRadiusKm,
     setSliderRadiusKm,
     setRadiusKm,
+    filter,
+    isFilterOpen,
+    setIsFilterOpen,
+    handleFilterApply,
     activePopupLocationId,
     setActivePopupLocationId,
     hoveredLocationId,
@@ -45,7 +52,33 @@ export const LocationMap = () => {
             phòng gần đó.
           </p>
         </div>
+
+        <Button
+          icon={<FilterOutlined aria-hidden="true" />}
+          onClick={() => setIsFilterOpen(true)}
+        >
+          Bộ lọc
+        </Button>
       </div>
+
+      {locationNotice && (
+        <Alert
+          type="info"
+          showIcon
+          message={locationNotice}
+          className="location-map__notice"
+        />
+      )}
+
+      <LocationFilterDrawer
+        open={isFilterOpen}
+        onClose={() => setIsFilterOpen(false)}
+        initialFilter={filter}
+        onApply={handleFilterApply}
+        showRegion={false}
+        showSearchFields
+        drawerOnly
+      />
 
       <div className="location-map__layout">
         <div className="location-map__map-wrap">

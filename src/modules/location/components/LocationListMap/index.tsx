@@ -1,5 +1,3 @@
-import { EnvironmentOutlined, TagOutlined } from "@ant-design/icons";
-import { Button } from "antd";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useEffect, useMemo } from "react";

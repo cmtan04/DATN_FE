@@ -59,6 +59,10 @@
     white-space: nowrap;
   }
 
+  &__notice {
+    margin-bottom: 16px;
+  }
+
   &__layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 360px;

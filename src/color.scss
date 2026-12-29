@@ -1,35 +1,38 @@
-//Font Family
-$font_family_1: "DM Sans", "system-ui", sans-serif;
+// Font Family
+$font_family_1: "Inter", system-ui, sans-serif;
+$font_display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
 
-$text_color_1: #00293a;
-$text_color_2: #f0f2f5;
-$text_color_3: #147ba7;
-$text_color_4: #015e86a1;
+$text_color_1: #09090b;
+$text_color_2: #fafafa;
+$text_color_3: #18181b;
+$text_color_4: #3f3f46;
 
-$black_color: #00293a;
+$black_color: #09090b;
 $white_color: #ffffff;
-$primary_color: #00293a;
-$secondary_color: #00609c;
+$primary_color: #18181b;
+$secondary_color: #3f3f46;
+$accent_color: #e11d48;
 
-$text_alert_1: #e52500;
-$text_alert_2: #007bff;
+$text_alert_1: #dc2626;
+$text_alert_2: #2563eb;
 
-$color-text-primary: #333333;
-$color-border: #d9d9d9;
-$color-blue-5: #1890ff;
-$color-blue-4: #40a9ff;
-$color-blue-6: #096dd9;
-$color-red-5: #ff4d4f;
-$color-orange-5: #faad14;
-$color-green-5: #18ff27;
-$color-gray-2: #f5f5f5;
-$color-gray-6: #bfbfbf;
+$color-text-primary: #09090b;
+$color-text-secondary: #52525b;
+$color-border: #e4e4e7;
+$color-form-input-background: #f4f4f5;
+$color-blue-5: #e11d48;
+$color-blue-4: #f43f5e;
+$color-blue-6: #be123c;
+$color-red-5: #dc2626;
+$color-orange-5: #f59e0b;
+$color-green-5: #16a34a;
+$color-gray-2: #f4f4f5;
+$color-gray-6: #a1a1aa;
 $color-white: #ffffff;
 
-$shadow-focus-blue: rgba(24, 144, 255, 0.2);
-$shadow-error-red: rgba(255, 77, 79, 0.2);
-$shadow-warning-orange: rgba(250, 173, 20, 0.2);
+$shadow-focus-blue: rgba(225, 29, 72, 0.2);
+$shadow-error-red: rgba(220, 38, 38, 0.2);
+$shadow-warning-orange: rgba(245, 158, 11, 0.2);
 
-$background-color: #f7f8f9;
-$background-color-1: #6ba7e44b;
-    
+$background-color: #fafafa;
+$background-color-1: #ffe4e6;

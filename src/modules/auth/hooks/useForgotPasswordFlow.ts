@@ -28,20 +28,23 @@ export const useForgotPasswordFlow = () => {
       return;
     }
 
-    const timer = setInterval(() => {
+    const timer = window.setInterval(() => {
       setCountdown((prev) => (prev > 0 ? prev - 1 : 0));
     }, 1000);
 
-    return () => clearInterval(timer);
+    return () => window.clearInterval(timer);
   }, [countdown]);
 
   const sendOtpMutation = useMutation({
-    mutationFn: (values: GetOtpRequest) => authApi.getOtp(values),
+    mutationFn: (values: GetOtpRequest) =>
+      authApi.getOtp({ email: values.email.trim(), purpose: "RESET" }),
     onMutate: () => {
       setErrorMessage("");
     },
     onSuccess: (_, values) => {
-      setEmail(values.email);
+      const normalizedEmail = values.email.trim();
+      setEmail(normalizedEmail);
+      setResetToken("");
       setStep("otp");
       setCountdown(60);
     },
@@ -52,12 +55,16 @@ export const useForgotPasswordFlow = () => {
 
   const verifyOtpMutation = useMutation({
     mutationFn: (values: VerifyOtpRequest) =>
-      authApi.verifyOtp({ email: values.email, otp: values.otp }),
+      authApi.verifyOtp({
+        email: values.email.trim(),
+        otp: values.otp.trim(),
+        purpose: "RESET",
+      }),
     onMutate: () => {
       setErrorMessage("");
     },
     onSuccess: (data) => {
-      setResetToken(data.resetToken || ""); // Assuming the token is returned in the message response
+      setResetToken(data.resetToken || "");
       setStep("reset");
     },
     onError: (error) => {
@@ -89,7 +96,7 @@ export const useForgotPasswordFlow = () => {
       return;
     }
 
-    await sendOtpMutation.mutateAsync({ email });
+    await sendOtpMutation.mutateAsync({ email, purpose: "RESET" });
   }, [countdown, email, sendOtpMutation]);
 
   const verifyOtp = useCallback(
@@ -100,6 +107,22 @@ export const useForgotPasswordFlow = () => {
   const resetPassword = useCallback(
     (values: ResetPasswordRequest) => resetPasswordMutation.mutateAsync(values),
     [resetPasswordMutation],
+  );
+
+  const resetToEmailStep = useCallback(() => {
+    setResetToken("");
+    setErrorMessage("");
+    setCountdown(0);
+    setStep("email");
+  }, []);
+
+  const invalidateTokenOnEmailChange = useCallback(
+    (nextEmail: string) => {
+      if (nextEmail.trim() !== email && resetToken) {
+        setResetToken("");
+      }
+    },
+    [email, resetToken],
   );
 
   const isSubmitting = useMemo(
@@ -130,5 +153,7 @@ export const useForgotPasswordFlow = () => {
     resendOtp,
     verifyOtp,
     resetPassword,
+    resetToEmailStep,
+    invalidateTokenOnEmailChange,
   };
 };

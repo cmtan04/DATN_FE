@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { App } from "antd";
+import { extractApiErrorMessage } from "@shared/utils/api-error";
 import { userApi } from "../api/user.api";
 import type { UpdateCurrentUserPayload, ChangePasswordPayload } from "../type";
-import { App } from "antd";
 
 export const currentUserQueryKey = ["auth", "current-user"] as const;
 
@@ -17,9 +18,10 @@ export const useUpdateCurrentUser = () => {
     },
     onError: (error) => {
       message.error(
-        error instanceof Error
-          ? error.message
-          : "Đã có lỗi xảy ra khi cập nhật thông tin.",
+        extractApiErrorMessage(
+          error,
+          "Đã có lỗi xảy ra khi cập nhật thông tin.",
+        ),
       );
     },
   });
@@ -32,9 +34,7 @@ export const useUpdateCurrentUser = () => {
     },
     onError: (error) => {
       message.error(
-        error instanceof Error
-          ? error.message
-          : "Đã có lỗi xảy ra khi đổi mật khẩu.",
+        extractApiErrorMessage(error, "Đã có lỗi xảy ra khi đổi mật khẩu."),
       );
     },
   });
